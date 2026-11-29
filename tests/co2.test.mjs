@@ -42,3 +42,10 @@ test("Portfolio und Service-Links",async()=>{
  assert.ok(r.mails[0].text.includes("Heizleistung (kW): 120"));assert.ok(r.mails[0].text.includes("Gewünschter Liefertermin: 01.03.2027"));assert.ok(r.mails[0].text.includes("Anwendung: Wärmepumpe"));assert.ok(r.mails[0].html.includes("&lt;script&gt;test&lt;/script&gt;"));
  assert.ok(!r.mails[0].text.includes("Schallanforderungen"));assert.ok(!r.mails[0].text.includes("KALTWASSER / SOLE"));
  });
+
+test("Kontaktbereich enthält CO₂-Anfragen zusätzlich zu bisherigen Serviceeinstiegen",async()=>{
+ const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
+ const contact=home.slice(home.indexOf('id="kontakt"'),home.indexOf('</section>',home.indexOf('id="kontakt"')));
+ for(const area of ["klima","waermepumpen"])for(const service of ["stoerung","wartung","inbetriebnahme"])assert.ok(contact.includes('href="'+area+'-'+service+'"'));
+ assert.ok(contact.includes('href="/co2/anfrage"'));assert.ok(contact.includes('href="/co2/anfrage?partner=1"'));assert.ok(contact.includes('href="mailto:info@klima-wp.ch"'));
+});

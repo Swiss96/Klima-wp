@@ -23,3 +23,21 @@
 @media(max-width:1200px){.split-header nav{display:none}.split-header .menu-btn{display:block;color:#82e9ff;margin-left:auto}.split-header .header-cta{margin-left:auto}.split-header.mobile-open nav{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:18px;top:100%;left:0;right:0;background:#071b24;padding:24px;border-bottom:1px solid #ffffff25}}
 @media(max-width:800px){.kwp-co2-inner{grid-template-columns:1fr}.kwp-co2-addition{padding:52px 24px}}
 @media(max-width:660px){.kwp-co2-addition{padding-right:53px;padding-left:20px}.kwp-co2-actions a{font-size:.8rem;padding:11px 12px}}
+
+/* Contact section: additional CO2 entry, without replacing legacy service links. */
+#kontakt .kwp-contact-project{margin-top:clamp(30px,4vw,52px);padding:24px 0 0;border-top:1px solid #d9dedb;max-width:520px}
+#kontakt .kwp-contact-label{margin:0 0 12px;color:#1784a6;font-size:.7rem;font-weight:850;letter-spacing:.13em}
+#kontakt .kwp-contact-project h3{font-size:clamp(1.45rem,2.4vw,2.1rem);letter-spacing:-.04em;line-height:1.12;margin:0 0 12px;color:#10251d}
+#kontakt .kwp-contact-project>p:not(.kwp-contact-label){color:#6f7c75;font-size:.94rem;line-height:1.65;margin:0}
+#kontakt .kwp-contact-steps{display:grid;gap:0;margin:20px 0}
+#kontakt .kwp-contact-steps>div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid #e1e3dc}
+#kontakt .kwp-contact-steps>div>span{font-weight:850;font-size:.71rem;color:#1784a6;padding-top:3px}
+#kontakt .kwp-contact-steps strong,#kontakt .kwp-contact-steps small{display:block}
+#kontakt .kwp-contact-steps strong{font-size:.91rem;color:#10251d}
+#kontakt .kwp-contact-steps small{font-size:.78rem;color:#6f7c75;line-height:1.5;margin-top:3px}
+#kontakt .kwp-contact-more{display:inline-flex;align-items:center;gap:12px;color:#126b88;font-size:.87rem;font-weight:800;text-decoration:none}
+#kontakt .kwp-contact-more:hover{text-decoration:underline}
+#kontakt .kwp-contact-co2 .cta-group-label:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;background:linear-gradient(135deg,#1784a6 50%,#cc6835 50%)}
+#kontakt .kwp-contact-co2 a b{color:#126b88;border-color:#cfd3d0}
+#kontakt .kwp-contact-co2 a:hover b{background:#10251d;color:#fff;border-color:#10251d}
+@media(max-width:660px){#kontakt .kwp-contact-project{margin-top:28px;padding-top:20px}#kontakt .kwp-contact-steps>div{padding:10px 0}}
