@@ -56,3 +56,7 @@ Drei Anwendungsbereiche statt fest zugeordneter Maschinen. Herstellerbilder als 
 
 - Kundenformular ohne Regelungswahl, Netzanschluss, max. elektrische Anschlussleistung, Schallanforderungen und Betriebsprofil. Diese Punkte werden intern projektbezogen geklärt.
 - Maschinenbilder: private Vorschau mit fünf exakt erlaubten Hersteller-URLs über eigenen Vorschau-Endpunkt, temporärer Cache im RAM, Fallback zum Original bei Abruffehlern. Keine Bilder in der Produktionswebsite. Direktlink zu den Maschinenbeispielen im Preview, grössere Galerie. Keine Änderung an ERP oder Live. Bildrechte weiterhin offen.
+
+## Systemübersicht v6
+
+Auf Wunsch alle neuen Hersteller-Maschinenbilder, Galerien und den separaten Vorschau-Bildabruf entfernt (auch auf den alten, nicht indexierten Produktdetailseiten). Originales KLIMA-WP-Logo, drei Anwendungsbereiche, Leistungsbereiche und vereinfachtes Anfrageformular unverändert. Bestehende Live-Website und ERP unverändert.

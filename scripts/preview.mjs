@@ -13,57 +13,16 @@ const mime = {".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8
 const redirects = {"/inbetriebnahme":"/waermepumpen-inbetriebnahme","/wartung":"/waermepumpen-wartung","/stoerung":"/waermepumpen-stoerung"};
 const noIndex = {"X-Robots-Tag":"noindex, nofollow","Cache-Control":"no-store"};
 const json = (res,status,body) => {res.writeHead(status,{...noIndex,"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify(body));};
-const previewNotice = '<div role="status" style="padding:8px 14px;background:#fff1c5;color:#382800;text-align:center;font:700 14px system-ui">TESTVORSCHAU – kein echter Versand. · Systemübersicht v5</div>';
-// Exact allowlist of manufacturer images for private preview only.
-const exampleImages = [
-  "https://www.advansor.com/hs-fs/hubfs/Minibooster%20Clipping%20Single%20web.png?height=1000&name=Minibooster+Clipping+Single+web.png&noresize=&width=1500",
-  "https://www.advansor.com/hs-fs/hubfs/ValuePack%20Facelift%20low%20res_3000x2000px-1-1.png?height=1000&name=ValuePack+Facelift+low+res_3000x2000px-1-1.png&noresize=&width=1500",
-  "https://www.advansor.com/hs-fs/hubfs/ValueBox%202x6%20fans%203.png?height=310&name=ValueBox+2x6+fans+3.png&noresize=&width=716",
-  "https://www.advansor.com/hs-fs/hubfs/CuBig%20II%20%281%29%20with%20feet%20web%20%281%29.png?height=310&name=CuBig+II+%281%29+with+feet+web+%281%29.png&noresize=&width=424",
-  "https://www.advansor.com/hs-fs/hubfs/SteelXL%20Heat%20Pump%20low%20res%20web%20%281%29.png?height=761&name=SteelXL+Heat+Pump+low+res+web+%281%29.png&noresize=&width=1500"
-];
-const imageCache = new Map();
-async function serveExampleImage(req,res,id) {
-  const source=exampleImages[id];
-  if(!source){res.writeHead(404,noIndex);return res.end("Bild nicht gefunden");}
-  try{
-    let item=imageCache.get(id);
-    if(!item){
-      const response=await fetch(source,{signal:AbortSignal.timeout(15000),headers:{"Accept":"image/png,image/jpeg,image/webp,image/*","User-Agent":"KLIMA-WP private design preview"}});
-      const type=(response.headers.get("content-type")||"").split(";")[0].toLowerCase();
-      if(!response.ok||!["image/png","image/jpeg","image/webp","image/gif"].includes(type))throw Error("HTTP "+response.status+" "+type);
-      if(Number(response.headers.get("content-length"))>12*1024*1024)throw Error("Bild zu gross");
-      const body=Buffer.from(await response.arrayBuffer());
-      if(body.length>12*1024*1024)throw Error("Bild zu gross");
-      item={type,body};imageCache.set(id,item);
-    }
-    res.writeHead(200,{...noIndex,"Content-Type":item.type});
-    return res.end(req.method==="HEAD"?undefined:item.body);
-  }catch(err){
-    console.warn("Herstellerbild "+id+" nicht verfügbar:",err.message);
-    // If the Codespace cannot access the CDN, let the browser try the original.
-    res.writeHead(302,{...noIndex,Location:source});
-    return res.end();
-  }
-}
+const previewNotice = '<div role="status" style="padding:8px 14px;background:#fff1c5;color:#382800;text-align:center;font:700 14px system-ui">TESTVORSCHAU – kein echter Versand. · Systemübersicht v6</div>';
 function previewHtml(html) {
   // Do not count local preview visits in production analytics.
   return html.replace(/<script\b[^>]*src=["']https:\/\/www\.googletagmanager\.com\/[^"']+["'][^>]*>\s*<\/script>/gi,"")
     .replace(/<script\b[^>]*>\s*window\.dataLayer\s*=[\s\S]*?<\/script>/gi,"")
-    .replace(/<section class="kw-example-gallery" id="maschinenbilder" hidden>/g,'<section class="kw-example-gallery" id="maschinenbilder">')
-    .replace('class="kw-preview-gallery-link" href="#maschinenbilder" hidden','class="kw-preview-gallery-link" href="#maschinenbilder"')
-    .replace(/<figure class="kw-manufacturer-photo" hidden>/g,'<figure class="kw-manufacturer-photo">')
-    .replace(/data-preview-src="(https:\/\/www\.advansor\.com\/hs-fs\/hubfs\/[^"]+)"/g,(_,raw)=>{
-      const index=exampleImages.indexOf(raw.replaceAll("&amp;","&"));
-      return 'src="'+(index>=0?"/__preview/image/"+index:raw)+'"';
-    })
     .replace(/<body\b[^>]*>/i,m=>m+previewNotice);
 }
 const server = http.createServer(async(req,res)=>{
   try {
     const url = new URL(req.url,"http://localhost");
-    const imageMatch=url.pathname.match(/^\/__preview\/image\/([0-4])$/);
-    if(imageMatch && ["GET","HEAD"].includes(req.method))return await serveExampleImage(req,res,Number(imageMatch[1]));
     if (url.pathname === "/api/form") {
       if(req.method!=="POST") return json(res,405,{success:false,error:"Nur POST erlaubt."});
       const chunks=[];let length=0;
