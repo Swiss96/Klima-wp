@@ -101,3 +101,7 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-se
 @media(max-width:850px){.kw-app-grid{grid-template-columns:1fr}.kw-app-card{padding:18px}.kw-app-card h3{margin-bottom:10px}.kw-app-card>p:not(.kw-app-index){margin:12px 0}.kw-app-power{font-size:1.8rem}}
 @media(max-width:480px){.kw-app-grid{gap:10px;margin:16px 0}.kw-app-card{padding:15px}.kw-app-card h3{font-size:1.45rem}.kw-app-power{font-size:1.6rem}}
 
+
+/* Keep the original white-letter logo on a reliably dark background. */
+.kw-header,.kw-footer{background:#071b24!important;color:#f4fbff}.kw-header img,.kw-footer-logo{opacity:1;filter:none}.kw-header nav a:not(.kw-button){color:#f4fbff}.kw-header nav a:not(.kw-button):hover{color:#82e9ff}
+@media(min-width:901px) and (max-width:1150px){.kw-header{gap:16px;padding-inline:22px}.kw-header nav{gap:14px}.kw-header img{width:185px}.kw-header nav a{font-size:.8rem}}

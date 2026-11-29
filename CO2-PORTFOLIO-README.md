@@ -68,3 +68,7 @@ CO₂-Projektmails enthalten verständliche deutsche Bezeichnungen, Einheiten un
 ## Echter Versandtest (separater Worker)
 
 Im Codespace `git pull`, `npm ci` (oder `npm install`, falls kein Lockfile existiert), `npx wrangler login` falls erforderlich und `npm run mailtest:cloud` ausführen. Das Skript führt die Node-Tests aus, deployt ausschliesslich `klima-wp-mailtest`, setzt einen zufällig erzeugten geheimen Zugriffstoken und fragt die URL ab. Nur POST /test mit Token ist erlaubt, keine echten Kundendaten, keine Kalenderzugriffe oder Website-Assets. Der reguläre Anfragehandler erstellt eine fest definierte Testmail inklusive PNG-Anhang an info@klima-wp.ch, mit [TEST – KEIN AUFTRAG] im Betreff. Nach Zustellprüfung `npm run mailtest:delete`. Cloudflare-Account, Berechtigungen und Maildienst müssen vor Ort verfügbar sein. Kein Live-Deployment der Website.
+
+## Korrektur nach Merge: bestehende Website ergänzen, nicht ersetzen
+
+Originale Startseite aus 3bbcd5d wiederhergestellt, inkl. Split-Hero/Slider, aller Servicebereiche, Fachgebiete, NuLite-Fahne, Trust-Abschnitt und bisherigem Footer. Ausschliesslich ergänzender CO₂-Abschnitt, Navigation/Footer-Links und eigene isolierte CSS-Datei. Die vollständige bestätigte CO₂-Übersicht befindet sich auf /co2. Logo-Hintergrund in beiden Stylesheets dunkel. Alte Unterseiten und Worker/API unverändert.

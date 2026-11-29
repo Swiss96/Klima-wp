@@ -27,10 +27,13 @@ test("Datei zu gross",async()=>{const r=await send({},[new File([new Uint8Array(
 test("Maximal fünf Dateien",async()=>{const r=await send({},Array.from({length:6},(_,i)=>new File(["test"],i+".pdf",{type:"application/pdf"})));assert.equal(r.status,413);assert.equal(r.mails.length,0);});
 test("Portfolio und Service-Links",async()=>{
   const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
-  for(const system of ["COOL","HEAT","ENERGY"])assert.ok(home.includes("system="+system));
+  const co2=await readFile(new URL("../public/co2.html",import.meta.url),"utf8");
+  for(const system of ["COOL","HEAT","ENERGY"])assert.ok(co2.includes("system="+system));
+  for(const route of ["/co2","/nulite","/fachpartner"])assert.ok(home.includes('href="'+route+'"'));
+  assert.ok(home.includes('class="split-hero"'));assert.ok(home.includes('class="split-divider"'));
   const form=await readFile(new URL("../public/co2/anfrage.html",import.meta.url),"utf8");
   for(const system of families)assert.ok(form.includes('value="'+system+'"'));
-  for(const area of ["klima","waermepumpen"])for(const service of ["stoerung","wartung","inbetriebnahme"]){assert.ok(home.includes('/'+area+'-'+service));assert.ok((await stat(new URL("../public/"+area+"-"+service+".html",import.meta.url))).isFile());}
+  for(const area of ["klima","waermepumpen"])for(const service of ["stoerung","wartung","inbetriebnahme"]){assert.ok(home.includes('href="'+area+'-'+service+'"')||home.includes('href="/'+area+'-'+service+'"'));assert.ok((await stat(new URL("../public/"+area+"-"+service+".html",import.meta.url))).isFile());}
 });
 
  test("CO₂-Projektmail mit verständlichen Feldnamen und Gruppen",async()=>{

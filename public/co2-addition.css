@@ -1,0 +1,25 @@
+/* Additive CO2 section; no global resets or changes to the legacy layout. */
+.split-header{background:#071b24!important;color:#fff}
+.split-header .brand-logo-img{opacity:1;filter:none}
+.split-header .kwp-co2-nav{color:#82e9ff;font-weight:850;white-space:nowrap}
+.kwp-co2-addition{padding:clamp(48px,7vw,96px) max(28px,calc((100vw - var(--max))/2));background:linear-gradient(140deg,#071b2b,#0b3446 66%,#30241e);color:#f4fbff;scroll-margin-top:100px}
+.kwp-co2-inner{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,5vw,70px);align-items:center}
+.kwp-co2-eyebrow{font-size:.72rem;font-weight:850;letter-spacing:.15em;color:#82e9ff;margin:0 0 18px}
+.kwp-co2-copy h2{font-size:clamp(2.4rem,4.3vw,4.8rem);line-height:.98;letter-spacing:-.06em;margin:0 0 20px}
+.kwp-co2-copy h2 em{font-style:normal;color:#82e9ff}
+.kwp-co2-copy>p:not(.kwp-co2-eyebrow){color:#c6dbe3;line-height:1.65;max-width:65ch}
+.kwp-co2-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:25px}
+.kwp-co2-actions a{display:inline-flex;align-items:center;gap:12px;text-decoration:none;font-weight:800;font-size:.88rem;border-radius:9px;padding:12px 16px;background:#82e9ff;color:#071b24}
+.kwp-co2-actions a+a{background:transparent;color:#fff;border:1px solid #ffffff45}
+.kwp-co2-partner{display:inline-block;margin-top:17px;color:#c6dbe3;font-size:.82rem;text-underline-offset:4px}
+.kwp-co2-areas{display:grid;gap:10px}
+.kwp-co2-areas a{display:flex;flex-direction:column;gap:4px;min-width:0;text-decoration:none;border:1px solid #ffffff25;border-left:3px solid #82e9ff;border-radius:10px;padding:15px 18px;background:#ffffff08;color:#f4fbff}
+.kwp-co2-areas a:nth-child(2){border-left-color:#f08a57}
+.kwp-co2-areas a:nth-child(3){border-left-color:#c6dbe3}
+.kwp-co2-areas span{font-size:.67rem;letter-spacing:.1em;font-weight:850;color:#a9d9e8}
+.kwp-co2-areas a:nth-child(2) span{color:#f5ac83}
+.kwp-co2-areas strong{font-size:clamp(1.2rem,2.3vw,2rem);line-height:1.15;letter-spacing:-.035em}
+.kwp-co2-areas small{font-size:.77rem;color:#b5c9d0}
+@media(max-width:1200px){.split-header nav{display:none}.split-header .menu-btn{display:block;color:#82e9ff;margin-left:auto}.split-header .header-cta{margin-left:auto}.split-header.mobile-open nav{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:18px;top:100%;left:0;right:0;background:#071b24;padding:24px;border-bottom:1px solid #ffffff25}}
+@media(max-width:800px){.kwp-co2-inner{grid-template-columns:1fr}.kwp-co2-addition{padding:52px 24px}}
+@media(max-width:660px){.kwp-co2-addition{padding-right:53px;padding-left:20px}.kwp-co2-actions a{font-size:.8rem;padding:11px 12px}}
