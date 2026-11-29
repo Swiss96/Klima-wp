@@ -38,3 +38,8 @@ Keine npm-Installation für diese beiden Werkzeuge erforderlich. Die Vorschau nu
 
 - Kompakter Einstieg, vier Leistungsfelder, sechs Maschinen in zwei Kategorien, klare Aufteilung KLIMA-WP / Fachbetrieb. Mobile Karten zeigen Bild links und Daten rechts.
 - Originale Herstellerabbildungen mit Quellenhinweis ausschliesslich in lokaler Testvorschau; unveränderte URLs und Logos. Kein Bilddownload ins Repository. Produktions-HTML enthält versteckte Vorschau-Elemente ohne src. Vor öffentlicher Verwendung Bildrechte und Freigabe klären. Keine Behauptung eigener Herstellung oder offizieller Partnerschaft. Vorschau-Server nach Update neu starten.
+
+## Zielgruppen und CHILL-Bild
+
+- Keine Supermärkte oder Lebensmittelproduktion als Zielgruppen im neuen CO₂-Portfolio. KWP POWER auf technische Gewerbe-/Industriekälte, KWP ENERGY auf Hotels, Gewerbegebäude und Industrie ausgerichtet.
+- CHILL zeigt in der Testvorschau das originale CuBig-Verbundfoto aus dem Herstellerprojekt https://www.advansor.com/case-advansorac statt der Modul-Werbegrafik. Das Foto ist ein Herstellerbeispiel, keine eigene Referenz und keine Zusicherung des exakten Lieferumfangs. Bildrechte vor Veröffentlichung weiterhin offen.
