@@ -21,7 +21,8 @@ const CALDAV_LOOKAHEAD_DAYS = 60;
 const ALLOWED_FORM_TYPES = new Set([
   "inbetriebnahme",
   "wartung",
-  "stoerung"
+  "stoerung",
+  "co2_projekt"
 ]);
 
 const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
@@ -60,6 +61,7 @@ const formTitles = {
   wartung: "Neue Wartungsanfrage",
   stoerung: "Neue Störungsmeldung",
   anfrage: "Neue Anfrage",
+  co2_projekt: "Neue CO₂-Projektanfrage",
 };
 
 
@@ -2232,6 +2234,7 @@ async function handleForm(
   }
 
   const bereichTitle =
+    type === "co2_projekt" ? "CO₂-Systeme" :
     bereich === "klima"
       ? "Klima & Kaltwasser"
       : "Wärmepumpen";
@@ -2267,6 +2270,13 @@ async function handleForm(
     );
   }
 
+
+  if (type === "co2_projekt") {
+    const systems = new Set(["COMPACT","POWER","ENERGY","HEAT","CHILL","INDUSTRY"]);
+    if (!systems.has(value(form, "system")) || !["Neuanlage","Anlagenersatz","Erweiterung"].includes(value(form,"projektart")) || !value(form,"firma") || !value(form,"vorname") || !value(form,"name") || !value(form,"standort_ort") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja") {
+      return jsonError("Bitte ergänzen Sie System, Projektart, Standort, Kontaktdaten und Einwilligung.", 400);
+    }
+  }
 
   /* =======================================================
      SERVERSEITIGE TERMINPRÜFUNG FÜR IBN
@@ -2466,7 +2476,7 @@ async function handleForm(
         ? "Wartung"
         : type === "stoerung"
           ? "Störung"
-          : "Anfrage";
+          : type === "co2_projekt" ? "Projektanfrage" : "Anfrage";
 
   const subjectBits = [
     bereichTitle,
@@ -2509,6 +2519,9 @@ async function handleForm(
       );
   }
 
+  else if (type === "co2_projekt") {
+    html = buildStandardEmail(form, title, reference, attachments);
+  }
   else {
     html =
       buildStoerungEmail(
