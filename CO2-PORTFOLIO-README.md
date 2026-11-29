@@ -12,3 +12,10 @@
 - Neue Fachpartnerseite, gemeinsame Navigation und Kontaktwidget auf CO₂-Seiten, vertiefte Anwendungs- und Auslegungsinformationen, mobile CSS-Anpassungen.
 - Anfrage erfasst freiwillig die Kundenrolle und den Fachpartner-Anfragekanal; die bestehende E-Mail-Verarbeitung übernimmt beide Felder ohne ERP.
 - Kein Herstellerbild, keine Hersteller-Typbezeichnung, keine erfundene Leistung, keine behauptete Vertriebspartnerschaft.
+
+## Technische Ausbaustufe
+
+- Technische Leistungsorientierung aus öffentlich zugänglichen Herstellerunterlagen, Stand 29.11.2026; keine verbindlichen Auslegungspunkte. KWP ist Lösungskategorie, keine Fabrikatsangabe. CHILL ist eine Kombination aus Verbund und Flüssigkeitskühlmodul.
+- Referenzbedingungen bei POWER explizit; bei übrigen Maximalwerten Abhängigkeit von Konfiguration und Betriebspunkt erläutert. Keine Herstellerfotos eingebaut.
+- Anfrage ergänzt um Wärmeabgabe und WRG, Quellenvolumenstrom, Betriebsart, Redundanz, Regler, Netzanschluss, Anschlussleistung, min./max. Aussentemperatur und Höhe. Optionale Zahlen werden serverseitig auf plausibles Eingabeformat und breite Wertebereiche geprüft; keine automatische technische Auslegung.
+- E-Mail-Betreff enthält Systemfamilie; keine ERP-Anbindung.
