@@ -29,3 +29,7 @@ Voraussetzung: Node.js 22 oder neuer. Im Entwicklungszweig `feature/co2-portfoli
 - `npm run preview:lan` – Vorschau im gleichen vertrauenswürdigen WLAN; das Terminal zeigt die Adresse für das Smartphone. Nur Testdaten eingeben, mit Ctrl+C beenden.
 
 Keine npm-Installation für diese beiden Werkzeuge erforderlich. Die Vorschau nutzt dieselben HTML/CSS/JS-Dateien und den CO₂-Worker mit simuliertem E-Mail-Binding. Keine Kalenderabfragen, kein echter Versand, keine Produktions-Analytics aus der Vorschau. Sie ersetzt keinen Cloudflare-End-to-End-Test. Keine Änderungen an ERP oder produktivem Deployment.
+
+## Designkorrektur nach Smartphone-Vorschau
+
+- Originales Logo auf dunklem Header/Footer, Originalfarbwelt Eisblau und Kupferorange statt Grün, mobile Navigation als Menü. Startseite wieder mit zwei visuellen Fachwelten und der bestehenden schematischen Maschinenillustration, ohne vorgetäuschte Messwerte. Kein Produktfoto eingebaut. WhatsApp-Schaltfläche bleibt, störende Textblase wird auf den neuen Seiten ausgeblendet. Sechs Produktfamilien, Formulare und Service-Links unverändert.
