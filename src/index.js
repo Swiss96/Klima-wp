@@ -2357,7 +2357,7 @@ async function handleForm(
 
   if (type === "co2_projekt") {
     const numericFields = {
-      heizleistung_kw: [0,100000], nk_leistung_kw: [0,100000], tk_leistung_kw: [0,100000], kaelteleistung_kw: [0,100000], wrg_leistung_kw: [0,100000], quelle_volumenstrom_m3h: [0,100000], anschlussleistung_kw: [0,100000], glykol_prozent: [0,100], standorthoehe_m: [0,5000],
+      heizleistung_kw: [0,100000], nk_leistung_kw: [0,100000], tk_leistung_kw: [0,100000], kaelteleistung_kw: [0,100000], wrg_leistung_kw: [0,100000], quelle_volumenstrom_m3h: [0,100000], glykol_prozent: [0,100], standorthoehe_m: [0,5000],
       heizwasser_vorlauf_c: [-100,150], heizwasser_ruecklauf_c: [-100,150], quelle_eintritt_c: [-100,150], quelle_austritt_c: [-100,150], nk_t0_c: [-100,150], tk_t0_c: [-100,150], kaltwasser_vorlauf_c: [-100,150], kaltwasser_ruecklauf_c: [-100,150], gaskuehler_austritt_c: [-100,150], wrg_vorlauf_c: [-100,150], wrg_ruecklauf_c: [-100,150], aussenluft_auslegung_c: [-100,150], aussenluft_min_c: [-100,150]
     };
     for (const [key, [min,max]] of Object.entries(numericFields)) {
