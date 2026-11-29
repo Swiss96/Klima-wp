@@ -3,5 +3,12 @@
 - Neue KWP-Lösungskategorien und dynamische Projektanfrage, R744 exklusiv für Neuanlagen.
 - Hersteller und konkrete Maschinentypen bleiben in technischen Angeboten korrekt auszuweisen. Keine Herstellerbilder oder unbestätigte Leistungsdaten verwendet.
 - POST /api/form mit co2_projekt; nutzt bestehende E-Mail-Bindung und Upload-Limits. Keine automatische Terminbuchung; kein ERP-Lead und keine Kundenbestätigung per E-Mail in dieser Stufe.
-- Bestehende Service- und NuLite-Seiten bleiben bestehen; strategische Bereinigung separat entscheiden.
-- Vor Freigabe: Vorschau auf Mobil/Desktop, alle sechs Vorauswahlen testen, Fehlerantwort und Upload testen, realen E-Mail-Eingang kontrollieren, rechtliche Angaben und Datenschutz prüfen. ERP-Schnittstelle separat definieren.
+- Bestehende Service- und NuLite-Seiten bleiben bestehen; NuLite wird auf der neuen Startseite nicht mehr beworben. Bestehende URLs und Sitemap-Einträge bleiben bis zu einer expliziten Bereinigungsentscheidung erhalten.
+- Vor Freigabe: Vorschau auf Mobil/Desktop, alle sechs Vorauswahlen testen, Fehlerantwort und Upload testen, realen E-Mail-Eingang kontrollieren, rechtliche Angaben und Datenschutz prüfen. ERP ist ausdrücklich ausserhalb dieses Ausbaus und wird nicht angebunden.
+
+## Zweite Ausbaustufe
+
+- CO₂-zentrierte Startseite mit eigenem schematischem Systemmotiv, sechs Produktkarten, Fachpartnerbereich, Service-Einstieg und Projektablauf. Der bisherige interaktive Split-Hero wird durch den neuen CO₂-Einstieg ersetzt; alle sechs Serviceformular-Links und die bisherigen Service-Anker bleiben erhalten.
+- Neue Fachpartnerseite, gemeinsame Navigation und Kontaktwidget auf CO₂-Seiten, vertiefte Anwendungs- und Auslegungsinformationen, mobile CSS-Anpassungen.
+- Anfrage erfasst freiwillig die Kundenrolle und den Fachpartner-Anfragekanal; die bestehende E-Mail-Verarbeitung übernimmt beide Felder ohne ERP.
+- Kein Herstellerbild, keine Hersteller-Typbezeichnung, keine erfundene Leistung, keine behauptete Vertriebspartnerschaft.
