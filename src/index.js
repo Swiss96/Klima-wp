@@ -21,7 +21,8 @@ const CALDAV_LOOKAHEAD_DAYS = 60;
 const ALLOWED_FORM_TYPES = new Set([
   "inbetriebnahme",
   "wartung",
-  "stoerung"
+  "stoerung",
+  "co2_projekt"
 ]);
 
 const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
@@ -60,6 +61,7 @@ const formTitles = {
   wartung: "Neue Wartungsanfrage",
   stoerung: "Neue Störungsmeldung",
   anfrage: "Neue Anfrage",
+  co2_projekt: "Neue CO₂-Projektanfrage",
 };
 
 
@@ -1988,6 +1990,248 @@ function readableKey(key) {
 }
 
 
+// CO2 inquiries: stable field labels and sections, independent of submitted field order.
+const co2Applications = {"COOL":"Kälteanlage / Direktverdampfung","CHILL":"Kaltwasser / Sole","HEAT":"Wärmepumpe","ENERGY":"Wärme & Kälte","OPEN":"Beratung","COMPACT":"Kälteanlage / Direktverdampfung","POWER":"Kälteanlage / Direktverdampfung","INDUSTRY":"Wärme & Kälte"};
+const co2MailGroups = [
+  [
+    "Projekt",
+    [
+      [
+        "system",
+        "Anwendung"
+      ],
+      [
+        "projektart",
+        "Projektart"
+      ],
+      [
+        "projektname",
+        "Projektname"
+      ],
+      [
+        "standort_ort",
+        "Anlagenstandort"
+      ],
+      [
+        "aufstellung",
+        "Aufstellung"
+      ],
+      [
+        "liefertermin",
+        "Gewünschter Liefertermin"
+      ],
+      [
+        "anfragekanal",
+        "Anfragekanal"
+      ]
+    ]
+  ],
+  [
+    "Kontakt",
+    [
+      [
+        "firma",
+        "Firma"
+      ],
+      [
+        "vorname",
+        "Vorname"
+      ],
+      [
+        "name",
+        "Nachname"
+      ],
+      [
+        "kundenrolle",
+        "Funktion / Fachbetrieb"
+      ],
+      [
+        "email",
+        "E-Mail"
+      ],
+      [
+        "telefon",
+        "Telefon"
+      ]
+    ]
+  ],
+  [
+    "Wärme",
+    [
+      [
+        "waermequelle",
+        "Wärmequelle"
+      ],
+      [
+        "waermeanwendung",
+        "Wärmeanwendung"
+      ],
+      [
+        "heizbetrieb",
+        "Betriebsart"
+      ],
+      [
+        "heizleistung_kw",
+        "Heizleistung (kW)"
+      ],
+      [
+        "heizwasser_vorlauf_c",
+        "Heizwasser Vorlauf (°C)"
+      ],
+      [
+        "heizwasser_ruecklauf_c",
+        "Heizwasser Rücklauf (°C)"
+      ],
+      [
+        "quelle_eintritt_c",
+        "Wärmequelle Eintritt (°C)"
+      ],
+      [
+        "quelle_austritt_c",
+        "Wärmequelle Austritt (°C)"
+      ],
+      [
+        "quelle_volumenstrom_m3h",
+        "Quellenvolumenstrom (m³/h)"
+      ]
+    ]
+  ],
+  [
+    "Direktverdampfung",
+    [
+      [
+        "nk_leistung_kw",
+        "Normal-Kühlleistung (kW)"
+      ],
+      [
+        "nk_t0_c",
+        "NK Verdampfung (°C)"
+      ],
+      [
+        "tk_leistung_kw",
+        "Tief-Kühlleistung (kW)"
+      ],
+      [
+        "tk_t0_c",
+        "TK Verdampfung (°C)"
+      ]
+    ]
+  ],
+  [
+    "Kaltwasser / Sole",
+    [
+      [
+        "kaelteleistung_kw",
+        "Kälteleistung (kW)"
+      ],
+      [
+        "kaltwasser_vorlauf_c",
+        "Kaltwasser Vorlauf (°C)"
+      ],
+      [
+        "kaltwasser_ruecklauf_c",
+        "Kaltwasser Rücklauf (°C)"
+      ],
+      [
+        "kaltwasser_medium",
+        "Medium"
+      ],
+      [
+        "glykol_prozent",
+        "Glykolanteil (%)"
+      ]
+    ]
+  ],
+  [
+    "Wärmeabgabe / Wärmerückgewinnung",
+    [
+      [
+        "waermeabgabe",
+        "Wärmeabgabe"
+      ],
+      [
+        "gaskuehler_austritt_c",
+        "Gaskühleraustritt (°C)"
+      ],
+      [
+        "waermerueckgewinnung",
+        "Wärmerückgewinnung"
+      ],
+      [
+        "wrg_leistung_kw",
+        "WRG-Leistung (kW)"
+      ],
+      [
+        "wrg_vorlauf_c",
+        "WRG Vorlauf (°C)"
+      ],
+      [
+        "wrg_ruecklauf_c",
+        "WRG Rücklauf (°C)"
+      ]
+    ]
+  ],
+  [
+    "Weitere Anforderungen",
+    [
+      [
+        "redundanz",
+        "Redundanz"
+      ],
+      [
+        "abmessungen",
+        "Maximale Abmessungen"
+      ],
+      [
+        "aussenluft_auslegung_c",
+        "Max. Aussentemperatur (°C)"
+      ],
+      [
+        "aussenluft_min_c",
+        "Min. Aussentemperatur (°C)"
+      ],
+      [
+        "standorthoehe_m",
+        "Standorthöhe (m ü. M.)"
+      ]
+    ]
+  ],
+  [
+    "Lieferumfang und Unterlagen",
+    [
+      [
+        "lieferumfang",
+        "Gewünschte Leistungen"
+      ],
+      [
+        "bemerkungen",
+        "Projektbeschreibung"
+      ],
+      [
+        "datennutzung",
+        "Einwilligung zur Anfragebearbeitung"
+      ]
+    ]
+  ]
+];
+function co2Sections(form, attachments) {
+  const sections = co2MailGroups.map(([title,fields]) => [title,fields.map(([key,label]) => {
+    let val = key === "lieferumfang" ? values(form,key).join(", ") : value(form,key);
+    if(key === "system") val = co2Applications[val] || val;
+    if(key === "liefertermin") val = formatDate(val);
+    return [label,val];
+  }).filter(([,val])=>val !== "")]).filter(([,fields])=>fields.length);
+  sections.push(["Anhänge",[["Dateien",attachments.length ? attachments.map(a=>a.filename).join(", ") : "Keine"]]]);
+  return sections;
+}
+function buildCo2Email(form,title,reference,attachments) {
+  return mailWrapper(title,reference,"Neue unverbindliche CO₂-Projektanfrage über klima-wp.ch.",
+    co2Sections(form,attachments).map(([heading,fields])=>section(heading,table(fields.map(([label,val])=>row(label,val)).join("")))).join(""));
+}
+function buildCo2Text(form,title,reference,attachments) {
+  return ["KLIMA-WP",title,reference,"",...co2Sections(form,attachments).flatMap(([heading,fields])=>[heading.toUpperCase(),...fields.map(([label,val])=>label+": "+val),""]),"Automatisch erstellt über klima-wp.ch"].join("\n");
+}
+
 function buildStandardEmail(
   form,
   title,
@@ -2232,6 +2476,7 @@ async function handleForm(
   }
 
   const bereichTitle =
+    type === "co2_projekt" ? "CO₂-Systeme" :
     bereich === "klima"
       ? "Klima & Kaltwasser"
       : "Wärmepumpen";
@@ -2267,6 +2512,13 @@ async function handleForm(
     );
   }
 
+
+  if (type === "co2_projekt") {
+    const systems = new Set(["COOL","OPEN","COMPACT","POWER","ENERGY","HEAT","CHILL","INDUSTRY"]);
+    if (!systems.has(value(form, "system")) || !["Neuanlage","Anlagenersatz","Erweiterung"].includes(value(form,"projektart")) || !value(form,"firma") || !value(form,"vorname") || !value(form,"name") || !value(form,"standort_ort") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja") {
+      return jsonError("Bitte ergänzen Sie System, Projektart, Standort, Kontaktdaten und Einwilligung.", 400);
+    }
+  }
 
   /* =======================================================
      SERVERSEITIGE TERMINPRÜFUNG FÜR IBN
@@ -2344,6 +2596,17 @@ async function handleForm(
     }
   }
 
+
+  if (type === "co2_projekt") {
+    const numericFields = {
+      heizleistung_kw: [0,100000], nk_leistung_kw: [0,100000], tk_leistung_kw: [0,100000], kaelteleistung_kw: [0,100000], wrg_leistung_kw: [0,100000], quelle_volumenstrom_m3h: [0,100000], glykol_prozent: [0,100], standorthoehe_m: [0,5000],
+      heizwasser_vorlauf_c: [-100,150], heizwasser_ruecklauf_c: [-100,150], quelle_eintritt_c: [-100,150], quelle_austritt_c: [-100,150], nk_t0_c: [-100,150], tk_t0_c: [-100,150], kaltwasser_vorlauf_c: [-100,150], kaltwasser_ruecklauf_c: [-100,150], gaskuehler_austritt_c: [-100,150], wrg_vorlauf_c: [-100,150], wrg_ruecklauf_c: [-100,150], aussenluft_auslegung_c: [-100,150], aussenluft_min_c: [-100,150]
+    };
+    for (const [key, [min,max]] of Object.entries(numericFields)) {
+      const raw=value(form,key);
+      if (raw && (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw) || !Number.isFinite(Number(raw)) || Number(raw)<min || Number(raw)>max)) return jsonError("Bitte prüfen Sie die numerischen technischen Angaben.",400);
+    }
+  }
 
   const selectedStatuses =
     form
@@ -2466,13 +2729,14 @@ async function handleForm(
         ? "Wartung"
         : type === "stoerung"
           ? "Störung"
-          : "Anfrage";
+          : type === "co2_projekt" ? "Projektanfrage" : "Anfrage";
 
   const subjectBits = [
     bereichTitle,
     subjectType,
     reference
   ];
+  if (type === "co2_projekt") { const applications = {COOL:"Kälteanlage", CHILL:"Kaltwasser / Sole", HEAT:"Wärmepumpe", ENERGY:"Wärme & Kälte", OPEN:"Beratung", COMPACT:"Kälteanlage", POWER:"Kälteanlage", INDUSTRY:"Wärme & Kälte"}; subjectBits.push(applications[value(form, "system")]); }
 
   if (person) {
     subjectBits.push(person);
@@ -2509,6 +2773,9 @@ async function handleForm(
       );
   }
 
+  else if (type === "co2_projekt") {
+    html = buildCo2Email(form, title, reference, attachments);
+  }
   else {
     html =
       buildStoerungEmail(
@@ -2519,7 +2786,7 @@ async function handleForm(
   }
 
   const text =
-    buildText(
+    type === "co2_projekt" ? buildCo2Text(form, title, reference, attachments) : buildText(
       form,
       title,
       reference,

@@ -1,0 +1,37 @@
+(() => {
+  const form = document.getElementById("kw-project");
+  if (!form) return;
+  const system = document.getElementById("kw-system");
+  const result = document.getElementById("kw-result");
+  const button = form.querySelector('button[type="submit"]');
+  const valid = Array.from(system.options).map(o=>o.value).filter(Boolean);
+  const requested = new URLSearchParams(location.search).get("system");
+  const preset = ({COMPACT:"COOL",POWER:"COOL",INDUSTRY:"ENERGY"})[requested] || requested;
+  if(valid.includes(preset)) system.value = preset;
+  const role = document.getElementById("kw-role");
+  if (role && new URLSearchParams(location.search).get("partner")==="1") { const marker=document.createElement("input"); marker.type="hidden"; marker.name="anfragekanal"; marker.value="Fachpartner"; form.appendChild(marker); }
+  function update() {
+    form.querySelectorAll("[data-systems]").forEach(el=>{
+      const show=el.dataset.systems.split(" ").includes(system.value);
+      el.hidden=!show; el.disabled=!show;
+    });
+  }
+  system.addEventListener("change",update); update();
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!form.reportValidity()) return;
+    const files=Array.from(form.elements.unterlagen.files);
+    if(files.length>5 || files.some(f=>f.size>3*1024*1024) || files.reduce((s,f)=>s+f.size,0)>5*1024*1024){
+      result.textContent="Bitte beachten Sie die Dateigrössen und die maximale Anzahl Anhänge."; return;
+    }
+    button.disabled=true; result.textContent="Anfrage wird gesendet …";
+    try{
+      const response=await fetch(form.action,{method:"POST",body:new FormData(form)});
+      const data=await response.json();
+      if(!response.ok||!data.success) throw new Error(data.error||"Die Anfrage konnte nicht gesendet werden.");
+      result.textContent=(data.preview?"Test erfolgreich. Es wurde keine E-Mail versendet. Testreferenz: ":"Vielen Dank. Ihre Anfrage ist eingegangen. Referenz: ")+data.reference;
+      form.reset(); if(valid.includes(preset)) system.value=preset; update();
+    }catch(err){result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen.";}
+    finally{button.disabled=false;}
+  });
+})();
