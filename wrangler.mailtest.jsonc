@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "klima-wp-mailtest",
+  "main": "src/mailtest.js",
+  "compatibility_date": "2026-08-14",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "destination_address": "info@klima-wp.ch"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

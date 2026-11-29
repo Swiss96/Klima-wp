@@ -7,7 +7,9 @@
     "dev": "wrangler dev",
     "preview": "node scripts/preview.mjs",
     "preview:lan": "node scripts/preview.mjs --lan",
-    "test:co2": "node --test tests/co2.test.mjs"
+    "test:co2": "node --test tests/co2.test.mjs",
+    "mailtest:cloud": "bash scripts/mailtest.sh",
+    "mailtest:delete": "wrangler delete --config wrangler.mailtest.jsonc"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
