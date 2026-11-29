@@ -2272,7 +2272,7 @@ async function handleForm(
 
 
   if (type === "co2_projekt") {
-    const systems = new Set(["COMPACT","POWER","ENERGY","HEAT","CHILL","INDUSTRY"]);
+    const systems = new Set(["COOL","OPEN","COMPACT","POWER","ENERGY","HEAT","CHILL","INDUSTRY"]);
     if (!systems.has(value(form, "system")) || !["Neuanlage","Anlagenersatz","Erweiterung"].includes(value(form,"projektart")) || !value(form,"firma") || !value(form,"vorname") || !value(form,"name") || !value(form,"standort_ort") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja") {
       return jsonError("Bitte ergänzen Sie System, Projektart, Standort, Kontaktdaten und Einwilligung.", 400);
     }
@@ -2494,7 +2494,7 @@ async function handleForm(
     subjectType,
     reference
   ];
-  if (type === "co2_projekt") subjectBits.push("KWP " + value(form, "system"));
+  if (type === "co2_projekt") { const applications = {COOL:"Kälteanlage", CHILL:"Kaltwasser / Sole", HEAT:"Wärmepumpe", ENERGY:"Wärme & Kälte", OPEN:"Beratung", COMPACT:"Kälteanlage", POWER:"Kälteanlage", INDUSTRY:"Wärme & Kälte"}; subjectBits.push(applications[value(form, "system")]); }
 
   if (person) {
     subjectBits.push(person);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import worker from "../src/index.js";
 
-const families=["COMPACT","POWER","ENERGY","HEAT","CHILL","INDUSTRY"];
+const families=["COOL","CHILL","HEAT","ENERGY","OPEN"];
 const base={_form_type:"co2_projekt",projektart:"Neuanlage",firma:"Testbetrieb",vorname:"Test",name:"Person",standort_ort:"7000 Chur",email:"test@example.com",datennutzung:"Ja",system:"HEAT"};
 async function send(patch={},files=[]){
   const form=new FormData();
@@ -16,7 +16,7 @@ async function send(patch={},files=[]){
 for(const system of families)test("CO2: "+system,async()=>{
   const r=await send({system,bemerkungen:"<script>test</script>"});
   assert.equal(r.status,200);assert.equal(r.body.success,true);assert.equal(r.mails.length,1);
-  assert.match(r.body.reference,/^KWP-ANF-/);assert.ok(r.mails[0].subject.includes("KWP "+system));assert.ok(r.mails[0].html.includes("&lt;script&gt;test&lt;/script&gt;"));
+  assert.match(r.body.reference,/^KWP-ANF-/);assert.ok(r.mails[0].subject.includes(({COOL:"Kälteanlage",CHILL:"Kaltwasser / Sole",HEAT:"Wärmepumpe",ENERGY:"Wärme & Kälte",OPEN:"Beratung"})[system]));assert.ok(r.mails[0].html.includes("&lt;script&gt;test&lt;/script&gt;"));
 });
 for(const patch of [{system:"WRONG"},{email:"invalid"},{datennutzung:""},{heizleistung_kw:"-1"},{glykol_prozent:"101"},{wrg_leistung_kw:"abc"},{standorthoehe_m:"5001"}])test("Ungültig: "+JSON.stringify(patch),async()=>{const r=await send(patch);assert.equal(r.status,400);assert.equal(r.mails.length,0);});
 test("Honeypot",async()=>{const r=await send({website:"spam"});assert.equal(r.status,200);assert.equal(r.mails.length,0);});
@@ -27,6 +27,8 @@ test("Datei zu gross",async()=>{const r=await send({},[new File([new Uint8Array(
 test("Maximal fünf Dateien",async()=>{const r=await send({},Array.from({length:6},(_,i)=>new File(["test"],i+".pdf",{type:"application/pdf"})));assert.equal(r.status,413);assert.equal(r.mails.length,0);});
 test("Portfolio und Service-Links",async()=>{
   const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
-  for(const system of families){const name=system.toLowerCase();assert.ok(home.includes('/co2/'+name));const page=await readFile(new URL("../public/co2/"+name+".html",import.meta.url),"utf8");assert.ok(page.includes("system="+system));assert.ok(page.includes("kw-metrics"));}
+  for(const system of ["COOL","HEAT","ENERGY"])assert.ok(home.includes("system="+system));
+  const form=await readFile(new URL("../public/co2/anfrage.html",import.meta.url),"utf8");
+  for(const system of families)assert.ok(form.includes('value="'+system+'"'));
   for(const area of ["klima","waermepumpen"])for(const service of ["stoerung","wartung","inbetriebnahme"]){assert.ok(home.includes('/'+area+'-'+service));assert.ok((await stat(new URL("../public/"+area+"-"+service+".html",import.meta.url))).isFile());}
 });

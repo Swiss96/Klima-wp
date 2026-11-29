@@ -47,3 +47,7 @@ Keine npm-Installation für diese beiden Werkzeuge erforderlich. Die Vorschau nu
 ## Übersicht v3
 
 Einheitliche Vergleichsliste mit Bild, Produktname, Leistung und Einsatzgebiet. Drei Anwendungsgruppen, ein zentraler Anfragebutton; keine wiederholten Produktkarten. Originalbilder weiterhin ausschliesslich im Preview. Nach Änderungen am Vorschau-Server diesen neu starten; Banner v3 zeigt den aktuellen Serverstand. Keine ERP- oder Produktionsänderungen.
+
+## Anwendungsportfolio v4
+
+Drei Anwendungsbereiche statt fest zugeordneter Maschinen. Herstellerbilder als ausdrücklich gekennzeichnete Beispiele in der Testvorschau; keine eigenen Referenzprojekte. Heizleistung 100–5’000 kW anhand Hersteller-FAQ (CuBig II 100–650 kW, SteelXL 650 kW–5 MW); Kälteobergrenze 2,7 MW, kombinierte Plattform 4 MW Wärme (SteelXL). 10 kW ist ein gewählter Anfrage-Orientierungswert, keine bestätigte Mindestleistung. Kleinere Heizleistungen individuell prüfen. Quellen: https://www.advansor.com/en/faq/what-are-the-capacity-ranges-for-advansor-heat-pumps ; https://www.advansor.com/product/steelxl ; https://www.advansor.com/product/minibooster . Anfrage nach Anwendung statt Plattform; alte Werte serverseitig kompatibel. ERP und Live unverändert.

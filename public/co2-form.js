@@ -5,7 +5,8 @@
   const result = document.getElementById("kw-result");
   const button = form.querySelector('button[type="submit"]');
   const valid = Array.from(system.options).map(o=>o.value).filter(Boolean);
-  const preset = new URLSearchParams(location.search).get("system");
+  const requested = new URLSearchParams(location.search).get("system");
+  const preset = ({COMPACT:"COOL",POWER:"COOL",INDUSTRY:"ENERGY"})[requested] || requested;
   if(valid.includes(preset)) system.value = preset;
   const role = document.getElementById("kw-role");
   if (role && new URLSearchParams(location.search).get("partner")==="1") { const marker=document.createElement("input"); marker.type="hidden"; marker.name="anfragekanal"; marker.value="Fachpartner"; form.appendChild(marker); }
