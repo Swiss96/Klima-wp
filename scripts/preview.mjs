@@ -13,7 +13,7 @@ const mime = {".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8
 const redirects = {"/inbetriebnahme":"/waermepumpen-inbetriebnahme","/wartung":"/waermepumpen-wartung","/stoerung":"/waermepumpen-stoerung"};
 const noIndex = {"X-Robots-Tag":"noindex, nofollow","Cache-Control":"no-store"};
 const json = (res,status,body) => {res.writeHead(status,{...noIndex,"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify(body));};
-const previewNotice = '<div role="status" style="padding:8px 14px;background:#fff1c5;color:#382800;text-align:center;font:700 14px system-ui">TESTVORSCHAU – kein echter Versand. Bitte nur Testdaten verwenden.</div>';
+const previewNotice = '<div role="status" style="padding:8px 14px;background:#fff1c5;color:#382800;text-align:center;font:700 14px system-ui">TESTVORSCHAU – kein echter Versand. · Produktübersicht v3</div>';
 function previewHtml(html) {
   // Do not count local preview visits in production analytics.
   return html.replace(/<script\b[^>]*src=["']https:\/\/www\.googletagmanager\.com\/[^"']+["'][^>]*>\s*<\/script>/gi,"")

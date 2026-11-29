@@ -43,3 +43,7 @@ Keine npm-Installation für diese beiden Werkzeuge erforderlich. Die Vorschau nu
 
 - Keine Supermärkte oder Lebensmittelproduktion als Zielgruppen im neuen CO₂-Portfolio. KWP POWER auf technische Gewerbe-/Industriekälte, KWP ENERGY auf Hotels, Gewerbegebäude und Industrie ausgerichtet.
 - CHILL zeigt in der Testvorschau das originale CuBig-Verbundfoto aus dem Herstellerprojekt https://www.advansor.com/case-advansorac statt der Modul-Werbegrafik. Das Foto ist ein Herstellerbeispiel, keine eigene Referenz und keine Zusicherung des exakten Lieferumfangs. Bildrechte vor Veröffentlichung weiterhin offen.
+
+## Übersicht v3
+
+Einheitliche Vergleichsliste mit Bild, Produktname, Leistung und Einsatzgebiet. Drei Anwendungsgruppen, ein zentraler Anfragebutton; keine wiederholten Produktkarten. Originalbilder weiterhin ausschliesslich im Preview. Nach Änderungen am Vorschau-Server diesen neu starten; Banner v3 zeigt den aktuellen Serverstand. Keine ERP- oder Produktionsänderungen.
