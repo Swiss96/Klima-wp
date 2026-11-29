@@ -54,3 +54,26 @@ test("CO₂ SEO: verlinkte Anwendungsseiten mit eigenen Canonicals und Sitemap",
  const co2=await readFile(new URL("../public/co2.html",import.meta.url),"utf8");const sitemap=await readFile(new URL("../public/sitemap.xml",import.meta.url),"utf8");
  for(const slug of ["co2-kaelteanlagen","co2-waermepumpen","co2-energiezentralen"]){const page=await readFile(new URL("../public/"+slug+".html",import.meta.url),"utf8");assert.ok(co2.includes('href="/'+slug+'"'));assert.ok(sitemap.includes("https://klima-wp.ch/"+slug+"</loc>"));assert.ok(page.includes('rel="canonical" href="https://klima-wp.ch/'+slug+'"'));assert.equal((page.match(/<h1\b/g)||[]).length,1);for(const match of page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))JSON.parse(match[1]);}
 });
+
+ test("CO₂ conversion eligibility excludes honeypot and invalid submissions",async()=>{
+  assert.equal((await send()).body.conversionEligible,true);
+  assert.notEqual((await send({website:"spam"})).body.conversionEligible,true);
+  assert.notEqual((await send({email:"bad"})).body.conversionEligible,true);
+ });
+ test("Google Ads conversion requires consent, real success and unique reference",async()=>{
+  const source=await readFile(new URL("../public/measurement.js",import.meta.url),"utf8");
+  function setup(choice,hostname="klima-wp.ch"){
+    const window={}, appended=[];
+    const document={readyState:"loading",addEventListener(){},createElement(){return {};},head:{append(el){appended.push(el);}}};
+    new Function("window","location","document","localStorage",source)(window,{hostname},document,{getItem:()=>choice});
+    return {window,appended,events:()=>Array.from(window.dataLayer||[]).map(x=>Array.from(x)).filter(x=>x[0]==="event"&&x[1]==="conversion")};
+  }
+  const success={success:true,conversionEligible:true,reference:"KWP-ANF-20261129203500-ABC123"};
+  const denied=setup("deny");assert.equal(denied.appended.length,0);assert.equal(denied.window.kwpMeasurement.trackQuote(success),false);
+  const absent=setup(null);assert.equal(absent.appended.length,0);assert.equal(absent.window.kwpMeasurement.trackQuote(success),false);
+  const preview=setup("allow","preview.invalid");assert.equal(preview.appended.length,0);assert.equal(preview.window.kwpMeasurement,undefined);
+  const allowed=setup("allow");assert.equal(allowed.appended.length,1);
+  for(const data of [{...success,preview:true},{...success,success:false},{...success,conversionEligible:false},{...success,reference:"INVALID"}])assert.equal(allowed.window.kwpMeasurement.trackQuote(data),false);
+  assert.equal(allowed.window.kwpMeasurement.trackQuote(success),true);assert.equal(allowed.window.kwpMeasurement.trackQuote(success),false);
+  assert.equal(allowed.events().length,1);assert.deepEqual(allowed.events()[0][2],{send_to:"AW-18603099184/pSDYCPL09MEdELCI06ZF",value:1,currency:"CHF",transaction_id:success.reference});
+ });

@@ -19,7 +19,7 @@
   system.addEventListener("change",update); update();
   form.addEventListener("submit",async e=>{
     e.preventDefault();
-    if(!form.reportValidity()) return;
+    if(button.disabled||!form.reportValidity()) return;
     const files=Array.from(form.elements.unterlagen.files);
     if(files.length>5 || files.some(f=>f.size>3*1024*1024) || files.reduce((s,f)=>s+f.size,0)>5*1024*1024){
       result.textContent="Bitte beachten Sie die Dateigrössen und die maximale Anzahl Anhänge."; return;
@@ -30,6 +30,8 @@
       const data=await response.json();
       if(!response.ok||!data.success) throw new Error(data.error||"Die Anfrage konnte nicht gesendet werden.");
       result.textContent=(data.preview?"Test erfolgreich. Es wurde keine E-Mail versendet. Testreferenz: ":"Vielen Dank. Ihre Anfrage ist eingegangen. Referenz: ")+data.reference;
+      // Tracking must never change the outcome of a successful submission.
+      try{window.kwpMeasurement?.trackQuote(data);}catch{}
       form.reset(); if(valid.includes(preset)) system.value=preset; update();
     }catch(err){result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen.";}
     finally{button.disabled=false;}

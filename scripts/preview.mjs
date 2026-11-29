@@ -16,7 +16,7 @@ const json = (res,status,body) => {res.writeHead(status,{...noIndex,"Content-Typ
 const previewNotice = '<div role="status" style="padding:8px 14px;background:#fff1c5;color:#382800;text-align:center;font:700 14px system-ui">TESTVORSCHAU – kein echter Versand. · Systemübersicht v6</div>';
 function previewHtml(html) {
   // Do not count local preview visits in production analytics.
-  return html.replace(/<script\b[^>]*src=["']https:\/\/www\.googletagmanager\.com\/[^"']+["'][^>]*>\s*<\/script>/gi,"")
+  return html.replace(/<script\b[^>]*src=["\']\/measurement\.js["\'][^>]*>\s*<\/script>/gi,"").replace(/<script\b[^>]*src=["']https:\/\/www\.googletagmanager\.com\/[^"']+["'][^>]*>\s*<\/script>/gi,"")
     .replace(/<script\b[^>]*>\s*window\.dataLayer\s*=[\s\S]*?<\/script>/gi,"")
     .replace(/<body\b[^>]*>/i,m=>m+previewNotice);
 }

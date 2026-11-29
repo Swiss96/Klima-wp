@@ -72,3 +72,7 @@ Im Codespace `git pull`, `npm ci` (oder `npm install`, falls kein Lockfile exist
 ## Korrektur nach Merge: bestehende Website ergänzen, nicht ersetzen
 
 Originale Startseite aus 3bbcd5d wiederhergestellt, inkl. Split-Hero/Slider, aller Servicebereiche, Fachgebiete, NuLite-Fahne, Trust-Abschnitt und bisherigem Footer. Ausschliesslich ergänzender CO₂-Abschnitt, Navigation/Footer-Links und eigene isolierte CSS-Datei. Die vollständige bestätigte CO₂-Übersicht befindet sich auf /co2. Logo-Hintergrund in beiden Stylesheets dunkel. Alte Unterseiten und Worker/API unverändert.
+
+## Google Ads: Angebotsanfrage
+
+Google Ads AW-18603099184, Label pSDYCPL09MEdELCI06ZF. Das Event wird ausschliesslich bei erfolgreichem CO₂-Formularversand mit conversionEligible=true, ohne Preview, nach freiwilliger Zustimmung auf der Produktivdomain ausgelöst. Referenz als transaction_id zur Deduplizierung, CHF 1 symbolischer Messwert. Keine Formular-Kontaktdaten im Event. Bestehende Google-Tags auf bereits getaggten Seiten durch gemeinsamen zustimmungsabhängigen Loader ersetzt; keine personalisierte Werbung konfiguriert. Ablehnung und Widerruf jederzeit möglich, keine Einschränkung der Formulare. Vor Kampagnenstart Live-Mail und Tag Assistant prüfen, Conversion-Zählmethode 'Eine' setzen, automatische Enhanced Conversions bzw. automatische Erfassung von Nutzerdaten im Google-Konto prüfen/deaktivieren. Vollständige Datenschutzerklärung separat prüfen. Keine Änderung an ERP oder Serviceformularlogik.

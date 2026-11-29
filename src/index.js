@@ -2834,6 +2834,8 @@ async function handleForm(
 
       reference,
 
+      ...(type === "co2_projekt" ? { conversionEligible: true } : {}),
+
       messageId:
         result.messageId
     }, {
