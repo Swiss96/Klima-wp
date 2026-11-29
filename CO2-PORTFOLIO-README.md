@@ -19,3 +19,13 @@
 - Referenzbedingungen bei POWER explizit; bei übrigen Maximalwerten Abhängigkeit von Konfiguration und Betriebspunkt erläutert. Keine Herstellerfotos eingebaut.
 - Anfrage ergänzt um Wärmeabgabe und WRG, Quellenvolumenstrom, Betriebsart, Redundanz, Regler, Netzanschluss, Anschlussleistung, min./max. Aussentemperatur und Höhe. Optionale Zahlen werden serverseitig auf plausibles Eingabeformat und breite Wertebereiche geprüft; keine automatische technische Auslegung.
 - E-Mail-Betreff enthält Systemfamilie; keine ERP-Anbindung.
+
+## Sichere lokale Vorschau
+
+Voraussetzung: Node.js 22 oder neuer. Im Entwicklungszweig `feature/co2-portfolio-anfrage` ausführen:
+
+- `npm run test:co2` – Backend- und Verlinkungstests ohne echten Versand.
+- `npm run preview` – http://localhost:8788 auf dem Computer.
+- `npm run preview:lan` – Vorschau im gleichen vertrauenswürdigen WLAN; das Terminal zeigt die Adresse für das Smartphone. Nur Testdaten eingeben, mit Ctrl+C beenden.
+
+Keine npm-Installation für diese beiden Werkzeuge erforderlich. Die Vorschau nutzt dieselben HTML/CSS/JS-Dateien und den CO₂-Worker mit simuliertem E-Mail-Binding. Keine Kalenderabfragen, kein echter Versand, keine Produktions-Analytics aus der Vorschau. Sie ersetzt keinen Cloudflare-End-to-End-Test. Keine Änderungen an ERP oder produktivem Deployment.

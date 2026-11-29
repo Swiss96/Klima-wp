@@ -28,7 +28,7 @@
       const response=await fetch(form.action,{method:"POST",body:new FormData(form)});
       const data=await response.json();
       if(!response.ok||!data.success) throw new Error(data.error||"Die Anfrage konnte nicht gesendet werden.");
-      result.textContent="Vielen Dank. Ihre Anfrage ist eingegangen. Referenz: "+data.reference;
+      result.textContent=(data.preview?"Test erfolgreich. Es wurde keine E-Mail versendet. Testreferenz: ":"Vielen Dank. Ihre Anfrage ist eingegangen. Referenz: ")+data.reference;
       form.reset(); if(valid.includes(preset)) system.value=preset; update();
     }catch(err){result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen.";}
     finally{button.disabled=false;}
