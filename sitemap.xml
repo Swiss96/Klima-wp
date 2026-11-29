@@ -15,12 +15,9 @@
   <url><loc>https://klima-wp.ch/nulite-fehlercodes</loc></url>
   <url><loc>https://klima-wp.ch/nulite-rs485-modbus</loc></url>
   <url><loc>https://klima-wp.ch/co2</loc></url>
-
-
-
-
-
-
   <url><loc>https://klima-wp.ch/co2/anfrage</loc></url>
   <url><loc>https://klima-wp.ch/fachpartner</loc></url>
+  <url><loc>https://klima-wp.ch/co2-kaelteanlagen</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://klima-wp.ch/co2-waermepumpen</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://klima-wp.ch/co2-energiezentralen</loc><lastmod>2026-11-29</lastmod></url>
 </urlset>

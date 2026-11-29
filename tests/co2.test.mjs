@@ -49,3 +49,8 @@ test("Kontaktbereich enthält CO₂-Anfragen zusätzlich zu bisherigen Serviceei
  for(const area of ["klima","waermepumpen"])for(const service of ["stoerung","wartung","inbetriebnahme"])assert.ok(contact.includes('href="'+area+'-'+service+'"'));
  assert.ok(contact.includes('href="/co2/anfrage"'));assert.ok(contact.includes('href="/co2/anfrage?partner=1"'));assert.ok(contact.includes('href="mailto:info@klima-wp.ch"'));
 });
+
+test("CO₂ SEO: verlinkte Anwendungsseiten mit eigenen Canonicals und Sitemap",async()=>{
+ const co2=await readFile(new URL("../public/co2.html",import.meta.url),"utf8");const sitemap=await readFile(new URL("../public/sitemap.xml",import.meta.url),"utf8");
+ for(const slug of ["co2-kaelteanlagen","co2-waermepumpen","co2-energiezentralen"]){const page=await readFile(new URL("../public/"+slug+".html",import.meta.url),"utf8");assert.ok(co2.includes('href="/'+slug+'"'));assert.ok(sitemap.includes("https://klima-wp.ch/"+slug+"</loc>"));assert.ok(page.includes('rel="canonical" href="https://klima-wp.ch/'+slug+'"'));assert.equal((page.match(/<h1\b/g)||[]).length,1);for(const match of page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))JSON.parse(match[1]);}
+});
