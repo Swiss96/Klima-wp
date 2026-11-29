@@ -18,6 +18,8 @@ function previewHtml(html) {
   // Do not count local preview visits in production analytics.
   return html.replace(/<script\b[^>]*src=["']https:\/\/www\.googletagmanager\.com\/[^"']+["'][^>]*>\s*<\/script>/gi,"")
     .replace(/<script\b[^>]*>\s*window\.dataLayer\s*=[\s\S]*?<\/script>/gi,"")
+    .replace(/<figure class="kw-manufacturer-photo" hidden>/g,'<figure class="kw-manufacturer-photo">')
+    .replace(/data-preview-src="(https:\/\/www\.advansor\.com\/hs-fs\/hubfs\/[^"]+)"/g,'src="$1"')
     .replace(/<body\b[^>]*>/i,m=>m+previewNotice);
 }
 const server = http.createServer(async(req,res)=>{

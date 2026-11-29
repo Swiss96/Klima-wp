@@ -33,3 +33,8 @@ Keine npm-Installation für diese beiden Werkzeuge erforderlich. Die Vorschau nu
 ## Designkorrektur nach Smartphone-Vorschau
 
 - Originales Logo auf dunklem Header/Footer, Originalfarbwelt Eisblau und Kupferorange statt Grün, mobile Navigation als Menü. Startseite wieder mit zwei visuellen Fachwelten und der bestehenden schematischen Maschinenillustration, ohne vorgetäuschte Messwerte. Kein Produktfoto eingebaut. WhatsApp-Schaltfläche bleibt, störende Textblase wird auf den neuen Seiten ausgeblendet. Sechs Produktfamilien, Formulare und Service-Links unverändert.
+
+## Produktkatalog und Leistungsübersicht
+
+- Kompakter Einstieg, vier Leistungsfelder, sechs Maschinen in zwei Kategorien, klare Aufteilung KLIMA-WP / Fachbetrieb. Mobile Karten zeigen Bild links und Daten rechts.
+- Originale Herstellerabbildungen mit Quellenhinweis ausschliesslich in lokaler Testvorschau; unveränderte URLs und Logos. Kein Bilddownload ins Repository. Produktions-HTML enthält versteckte Vorschau-Elemente ohne src. Vor öffentlicher Verwendung Bildrechte und Freigabe klären. Keine Behauptung eigener Herstellung oder offizieller Partnerschaft. Vorschau-Server nach Update neu starten.
