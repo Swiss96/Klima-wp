@@ -1990,6 +1990,248 @@ function readableKey(key) {
 }
 
 
+// CO2 inquiries: stable field labels and sections, independent of submitted field order.
+const co2Applications = {"COOL":"Kälteanlage / Direktverdampfung","CHILL":"Kaltwasser / Sole","HEAT":"Wärmepumpe","ENERGY":"Wärme & Kälte","OPEN":"Beratung","COMPACT":"Kälteanlage / Direktverdampfung","POWER":"Kälteanlage / Direktverdampfung","INDUSTRY":"Wärme & Kälte"};
+const co2MailGroups = [
+  [
+    "Projekt",
+    [
+      [
+        "system",
+        "Anwendung"
+      ],
+      [
+        "projektart",
+        "Projektart"
+      ],
+      [
+        "projektname",
+        "Projektname"
+      ],
+      [
+        "standort_ort",
+        "Anlagenstandort"
+      ],
+      [
+        "aufstellung",
+        "Aufstellung"
+      ],
+      [
+        "liefertermin",
+        "Gewünschter Liefertermin"
+      ],
+      [
+        "anfragekanal",
+        "Anfragekanal"
+      ]
+    ]
+  ],
+  [
+    "Kontakt",
+    [
+      [
+        "firma",
+        "Firma"
+      ],
+      [
+        "vorname",
+        "Vorname"
+      ],
+      [
+        "name",
+        "Nachname"
+      ],
+      [
+        "kundenrolle",
+        "Funktion / Fachbetrieb"
+      ],
+      [
+        "email",
+        "E-Mail"
+      ],
+      [
+        "telefon",
+        "Telefon"
+      ]
+    ]
+  ],
+  [
+    "Wärme",
+    [
+      [
+        "waermequelle",
+        "Wärmequelle"
+      ],
+      [
+        "waermeanwendung",
+        "Wärmeanwendung"
+      ],
+      [
+        "heizbetrieb",
+        "Betriebsart"
+      ],
+      [
+        "heizleistung_kw",
+        "Heizleistung (kW)"
+      ],
+      [
+        "heizwasser_vorlauf_c",
+        "Heizwasser Vorlauf (°C)"
+      ],
+      [
+        "heizwasser_ruecklauf_c",
+        "Heizwasser Rücklauf (°C)"
+      ],
+      [
+        "quelle_eintritt_c",
+        "Wärmequelle Eintritt (°C)"
+      ],
+      [
+        "quelle_austritt_c",
+        "Wärmequelle Austritt (°C)"
+      ],
+      [
+        "quelle_volumenstrom_m3h",
+        "Quellenvolumenstrom (m³/h)"
+      ]
+    ]
+  ],
+  [
+    "Direktverdampfung",
+    [
+      [
+        "nk_leistung_kw",
+        "Normal-Kühlleistung (kW)"
+      ],
+      [
+        "nk_t0_c",
+        "NK Verdampfung (°C)"
+      ],
+      [
+        "tk_leistung_kw",
+        "Tief-Kühlleistung (kW)"
+      ],
+      [
+        "tk_t0_c",
+        "TK Verdampfung (°C)"
+      ]
+    ]
+  ],
+  [
+    "Kaltwasser / Sole",
+    [
+      [
+        "kaelteleistung_kw",
+        "Kälteleistung (kW)"
+      ],
+      [
+        "kaltwasser_vorlauf_c",
+        "Kaltwasser Vorlauf (°C)"
+      ],
+      [
+        "kaltwasser_ruecklauf_c",
+        "Kaltwasser Rücklauf (°C)"
+      ],
+      [
+        "kaltwasser_medium",
+        "Medium"
+      ],
+      [
+        "glykol_prozent",
+        "Glykolanteil (%)"
+      ]
+    ]
+  ],
+  [
+    "Wärmeabgabe / Wärmerückgewinnung",
+    [
+      [
+        "waermeabgabe",
+        "Wärmeabgabe"
+      ],
+      [
+        "gaskuehler_austritt_c",
+        "Gaskühleraustritt (°C)"
+      ],
+      [
+        "waermerueckgewinnung",
+        "Wärmerückgewinnung"
+      ],
+      [
+        "wrg_leistung_kw",
+        "WRG-Leistung (kW)"
+      ],
+      [
+        "wrg_vorlauf_c",
+        "WRG Vorlauf (°C)"
+      ],
+      [
+        "wrg_ruecklauf_c",
+        "WRG Rücklauf (°C)"
+      ]
+    ]
+  ],
+  [
+    "Weitere Anforderungen",
+    [
+      [
+        "redundanz",
+        "Redundanz"
+      ],
+      [
+        "abmessungen",
+        "Maximale Abmessungen"
+      ],
+      [
+        "aussenluft_auslegung_c",
+        "Max. Aussentemperatur (°C)"
+      ],
+      [
+        "aussenluft_min_c",
+        "Min. Aussentemperatur (°C)"
+      ],
+      [
+        "standorthoehe_m",
+        "Standorthöhe (m ü. M.)"
+      ]
+    ]
+  ],
+  [
+    "Lieferumfang und Unterlagen",
+    [
+      [
+        "lieferumfang",
+        "Gewünschte Leistungen"
+      ],
+      [
+        "bemerkungen",
+        "Projektbeschreibung"
+      ],
+      [
+        "datennutzung",
+        "Einwilligung zur Anfragebearbeitung"
+      ]
+    ]
+  ]
+];
+function co2Sections(form, attachments) {
+  const sections = co2MailGroups.map(([title,fields]) => [title,fields.map(([key,label]) => {
+    let val = key === "lieferumfang" ? values(form,key).join(", ") : value(form,key);
+    if(key === "system") val = co2Applications[val] || val;
+    if(key === "liefertermin") val = formatDate(val);
+    return [label,val];
+  }).filter(([,val])=>val !== "")]).filter(([,fields])=>fields.length);
+  sections.push(["Anhänge",[["Dateien",attachments.length ? attachments.map(a=>a.filename).join(", ") : "Keine"]]]);
+  return sections;
+}
+function buildCo2Email(form,title,reference,attachments) {
+  return mailWrapper(title,reference,"Neue unverbindliche CO₂-Projektanfrage über klima-wp.ch.",
+    co2Sections(form,attachments).map(([heading,fields])=>section(heading,table(fields.map(([label,val])=>row(label,val)).join("")))).join(""));
+}
+function buildCo2Text(form,title,reference,attachments) {
+  return ["KLIMA-WP",title,reference,"",...co2Sections(form,attachments).flatMap(([heading,fields])=>[heading.toUpperCase(),...fields.map(([label,val])=>label+": "+val),""]),"Automatisch erstellt über klima-wp.ch"].join("\n");
+}
+
 function buildStandardEmail(
   form,
   title,
@@ -2532,7 +2774,7 @@ async function handleForm(
   }
 
   else if (type === "co2_projekt") {
-    html = buildStandardEmail(form, title, reference, attachments);
+    html = buildCo2Email(form, title, reference, attachments);
   }
   else {
     html =
@@ -2544,7 +2786,7 @@ async function handleForm(
   }
 
   const text =
-    buildText(
+    type === "co2_projekt" ? buildCo2Text(form, title, reference, attachments) : buildText(
       form,
       title,
       reference,

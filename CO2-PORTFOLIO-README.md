@@ -60,3 +60,7 @@ Drei Anwendungsbereiche statt fest zugeordneter Maschinen. Herstellerbilder als 
 ## Systemübersicht v6
 
 Auf Wunsch alle neuen Hersteller-Maschinenbilder, Galerien und den separaten Vorschau-Bildabruf entfernt (auch auf den alten, nicht indexierten Produktdetailseiten). Originales KLIMA-WP-Logo, drei Anwendungsbereiche, Leistungsbereiche und vereinfachtes Anfrageformular unverändert. Bestehende Live-Website und ERP unverändert.
+
+## Anfrage-E-Mail und Freigabe
+
+CO₂-Projektmails enthalten verständliche deutsche Bezeichnungen, Einheiten und getrennte Abschnitte für Projekt, Kontakt, Wärme, Direktverdampfung, Kaltwasser, WRG, weitere Anforderungen, Lieferumfang und Anhänge. Nicht ausgefüllte Abschnitte entfallen. Kein ERP und keine automatische externe Lieferantenanfrage. Bestehende Service-Mailformate unverändert. Vor Live-Freigabe echter Versand, Datenschutz/Anbieterangaben und technische Leistungsbereiche abschliessend bestätigen.

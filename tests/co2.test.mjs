@@ -32,3 +32,10 @@ test("Portfolio und Service-Links",async()=>{
   for(const system of families)assert.ok(form.includes('value="'+system+'"'));
   for(const area of ["klima","waermepumpen"])for(const service of ["stoerung","wartung","inbetriebnahme"]){assert.ok(home.includes('/'+area+'-'+service));assert.ok((await stat(new URL("../public/"+area+"-"+service+".html",import.meta.url))).isFile());}
 });
+
+ test("CO₂-Projektmail mit verständlichen Feldnamen und Gruppen",async()=>{
+ const r=await send({system:"HEAT",heizleistung_kw:"120",heizwasser_vorlauf_c:"70",heizwasser_ruecklauf_c:"35",liefertermin:"2027-03-01",bemerkungen:"<script>test</script>"});
+ assert.equal(r.status,200);assert.equal(r.mails[0].to,"info@klima-wp.ch");assert.equal(r.mails[0].replyTo,"test@example.com");
+ assert.ok(r.mails[0].text.includes("Heizleistung (kW): 120"));assert.ok(r.mails[0].text.includes("Gewünschter Liefertermin: 01.03.2027"));assert.ok(r.mails[0].text.includes("Anwendung: Wärmepumpe"));assert.ok(r.mails[0].html.includes("&lt;script&gt;test&lt;/script&gt;"));
+ assert.ok(!r.mails[0].text.includes("Schallanforderungen"));assert.ok(!r.mails[0].text.includes("KALTWASSER / SOLE"));
+ });
