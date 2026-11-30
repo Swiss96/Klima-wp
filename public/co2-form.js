@@ -11,6 +11,9 @@
   const applications = new Map([["building","Gebäudeheizung"],["process","Prozesswärme"],["water","Brauchwarmwasser"],["network","Fernwärme"]]);
   function applyPreset(){
     if(valid.includes(preset)) system.value = preset;
+    const roles=new Map([["heating","Heizungsbauer"],["cooling","Kälteanlagenbauer"],["engineering","Ingenieurbüro"]]);
+    const role=roles.get(params.get("role"));
+    if(params.get("partner")==="1"&&role) form.elements.kundenrolle.value=role;
     if(preset!=="HEAT") return;
     const application=applications.get(params.get("application"));
     if(application) form.elements.waermeanwendung.value=application;
@@ -26,6 +29,7 @@
     });
   }
   system.addEventListener("change",update); update();
+  form.addEventListener("invalid",e=>{const details=e.target.closest("details");if(details)details.open=true;},true);
   form.addEventListener("submit",async e=>{
     e.preventDefault();
     if(button.disabled||!form.reportValidity()) return;
