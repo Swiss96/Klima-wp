@@ -13,3 +13,11 @@ test("Grosswärmepumpen: geführter Einstieg und gültige Formularvorauswahl",as
  assert.ok(script.includes("applyPreset();"));
  assert.ok(html.includes("kw-heat-technical-inner"));
 });
+
+test("Customer journey: products, service and optional project details",async()=>{
+ const home=await read("index.html"),form=await read("co2/anfrage.html"),service=await read("service.html");
+ for(const route of ["/co2-waermepumpen","/co2-kaelteanlagen","/co2-energiezentralen","/service"])assert.ok(home.includes('href="'+route+'"'));
+ for(const slug of ["co2-kaelteanlagen","co2-energiezentralen"]){const html=await read(slug+".html");for(const id of ["anwendung","nutzen","projekt","technik"])assert.ok(html.includes('id="'+id+'"'));assert.ok(html.indexOf('id="projekt"')<html.indexOf('id="technik"'));}
+ assert.ok(form.indexOf('id="kw-kontakt"')<form.indexOf('id="kw-technische-angaben"'));
+ assert.ok(service.includes("kw-service-entry"));
+});
