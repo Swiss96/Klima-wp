@@ -7,7 +7,16 @@
   const valid = Array.from(system.options).map(o=>o.value).filter(Boolean);
   const requested = new URLSearchParams(location.search).get("system");
   const preset = ({COMPACT:"COOL",POWER:"COOL",INDUSTRY:"ENERGY"})[requested] || requested;
-  if(valid.includes(preset)) system.value = preset;
+  const params = new URLSearchParams(location.search);
+  const applications = new Map([["building","Gebäudeheizung"],["process","Prozesswärme"],["water","Brauchwarmwasser"],["network","Fernwärme"]]);
+  function applyPreset(){
+    if(valid.includes(preset)) system.value = preset;
+    if(preset!=="HEAT") return;
+    const application=applications.get(params.get("application"));
+    if(application) form.elements.waermeanwendung.value=application;
+    if(params.get("project")==="replacement") form.elements.projektart.value="Anlagenersatz";
+  }
+  applyPreset();
   const role = document.getElementById("kw-role");
   if (role && new URLSearchParams(location.search).get("partner")==="1") { const marker=document.createElement("input"); marker.type="hidden"; marker.name="anfragekanal"; marker.value="Fachpartner"; form.appendChild(marker); }
   function update() {
@@ -32,7 +41,7 @@
       result.textContent=(data.preview?"Test erfolgreich. Es wurde keine E-Mail versendet. Testreferenz: ":"Vielen Dank. Ihre Anfrage ist eingegangen. Referenz: ")+data.reference;
       // Tracking must never change the outcome of a successful submission.
       try{window.kwpMeasurement?.trackQuote(data);}catch{}
-      form.reset(); if(valid.includes(preset)) system.value=preset; update();
+      form.reset(); applyPreset(); update();
     }catch(err){result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen.";}
     finally{button.disabled=false;}
   });
