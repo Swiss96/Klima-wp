@@ -1,0 +1,1 @@
+(()=>{const anchors=new Set(["service","stoerung","inbetriebnahme","wartung","kontakt","fachgebiete","klima","waermepumpen","vorteile","ablauf"]);function redirect(){const h=location.hash.slice(1);if(anchors.has(h))location.replace("/service"+location.search+"#"+h);}redirect();window.addEventListener("hashchange",redirect);})();

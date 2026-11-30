@@ -26,7 +26,7 @@ test("Unzulässiger Dateityp",async()=>{const r=await send({},[new File(["test"]
 test("Datei zu gross",async()=>{const r=await send({},[new File([new Uint8Array(4*1024*1024)],"plan.pdf",{type:"application/pdf"})]);assert.equal(r.status,415);assert.equal(r.mails.length,0);});
 test("Maximal fünf Dateien",async()=>{const r=await send({},Array.from({length:6},(_,i)=>new File(["test"],i+".pdf",{type:"application/pdf"})));assert.equal(r.status,413);assert.equal(r.mails.length,0);});
 test("Portfolio und Service-Links",async()=>{
-  const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
+  const home=await readFile(new URL("../public/service.html",import.meta.url),"utf8");
   const co2=await readFile(new URL("../public/co2.html",import.meta.url),"utf8");
   for(const system of ["COOL","HEAT","ENERGY"])assert.ok(co2.includes("system="+system));
   for(const route of ["/co2","/nulite","/fachpartner"])assert.ok(home.includes('href="'+route+'"'));
@@ -44,7 +44,7 @@ test("Portfolio und Service-Links",async()=>{
  });
 
 test("Kontaktbereich enthält CO₂-Anfragen zusätzlich zu bisherigen Serviceeinstiegen",async()=>{
- const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
+ const home=await readFile(new URL("../public/service.html",import.meta.url),"utf8");
  const contact=home.slice(home.indexOf('id="kontakt"'),home.indexOf('</section>',home.indexOf('id="kontakt"')));
  for(const area of ["klima","waermepumpen"])for(const service of ["stoerung","wartung","inbetriebnahme"])assert.ok(contact.includes('href="'+area+'-'+service+'"'));
  assert.ok(contact.includes('href="/co2/anfrage"'));assert.ok(contact.includes('href="/co2/anfrage?partner=1"'));assert.ok(contact.includes('href="mailto:info@klima-wp.ch"'));
@@ -77,3 +77,5 @@ test("CO₂ SEO: verlinkte Anwendungsseiten mit eigenen Canonicals und Sitemap",
   assert.equal(allowed.window.kwpMeasurement.trackQuote(success),true);assert.equal(allowed.window.kwpMeasurement.trackQuote(success),false);
   assert.equal(allowed.events().length,1);assert.deepEqual(allowed.events()[0][2],{send_to:"AW-18603099184/pSDYCPL09MEdELCI06ZF",value:1,currency:"CHF",transaction_id:success.reference});
  });
+
+test("CO2 start page and separate service area",async()=>{const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");assert.ok(home.includes('href="/service"'));assert.ok(home.includes('href="/co2/anfrage"'));assert.ok(!home.includes("nulite-side-flag"));assert.ok(!home.includes("Zusätzlich"));assert.ok(!home.includes('class="split-hero"'));const service=await readFile(new URL("../public/service.html",import.meta.url),"utf8");assert.ok(!service.includes("nulite-side-flag"));assert.ok(service.includes('class="split-hero"'));const sitemap=await readFile(new URL("../public/sitemap.xml",import.meta.url),"utf8");assert.ok(sitemap.includes("https://klima-wp.ch/service</loc>"));});
