@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL("../public/", import.meta.url));
 const lan = process.argv.includes("--lan");
 const port = Number(process.env.PORT || 8788);
 const max = 8 * 1024 * 1024;
-const mime = {".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json",".xml":"application/xml",".txt":"text/plain; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp"};
+const mime = {".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".json":"application/json",".xml":"application/xml",".txt":"text/plain; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp"};
 const redirects = {"/inbetriebnahme":"/waermepumpen-inbetriebnahme","/wartung":"/waermepumpen-wartung","/stoerung":"/waermepumpen-stoerung"};
 const noIndex = {"X-Robots-Tag":"noindex, nofollow","Cache-Control":"no-store"};
 const json = (res,status,body) => {res.writeHead(status,{...noIndex,"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify(body));};
