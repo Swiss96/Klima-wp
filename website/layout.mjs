@@ -13,7 +13,7 @@ export function renderPreview(page, content){
  const footerInfo=["/anwendungen","/wissen","/fachpartner","/ueber-uns"].map(path=>link(path,page)).join("");
  const title=escape(page.description?page.title:page.title+" | KLIMA-WP");
  const description=page.description?'<meta name="description" content="'+escape(page.description)+'">':"";
- const extraStyle=page.stylesheet=== "/home.css"?'<link rel="stylesheet" href="/home.css">':"";
+ const extraStyle=["/home.css","/heat.css"].includes(page.stylesheet)?'<link rel="stylesheet" href="'+page.stylesheet+'">':"";
  return `<!doctype html>
 <html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0B2534"><title>${title}</title>${description}<link rel="stylesheet" href="/foundation.css">${extraStyle}<script src="/foundation.js" defer></script></head>
 <body><a class="skip" href="#main">Zum Inhalt</a>
