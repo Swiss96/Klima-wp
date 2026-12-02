@@ -1,9 +1,14 @@
-import { pages, primary, systems } from "./pages.mjs";
+import { pages, primary, systems, serviceSections, menuLabels } from "./pages.mjs";
 const escape = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function link(path,page,label,cls=""){const item=pages.find(p=>p.path===path);if(!item)throw Error("Unknown page "+path);return '<a href="'+path+'"'+(cls?' class="'+cls+'"':'')+(page.path===path?' aria-current="page"':'')+'>'+escape(label??item.title)+'</a>'}
 export function renderPreview(page, content){
  if(!pages.some(p=>p.path===page.path))throw Error("Unknown page");
- const nav=primary.map(path=>link(path,page)).join("");
+ const nav=primary.map(path=>{
+  if(path!=="/co2"&&path!=="/service")return link(path,page,menuLabels[path]);
+  const active=path==="/co2"?page.group==="systems":page.path==="/service";
+  const children=path==="/co2"?systems.map(p=>link(p,page)).join(""):serviceSections.map(([id,label])=>'<a href="/service#'+id+'">'+escape(label)+'</a>').join("");
+  return '<details class="nav-group'+(active?' current-group':'')+'"><summary>'+escape(menuLabels[path])+' <span aria-hidden="true">⌄</span></summary><div class="nav-dropdown">'+link(path,page,"Übersicht")+children+'</div></details>';
+ }).join("");
  const footerSystems=systems.map(path=>link(path,page)).join("");
  const footerInfo=["/anwendungen","/wissen","/fachpartner","/ueber-uns"].map(path=>link(path,page)).join("");
  const title=escape(page.description?page.title:page.title+" | KLIMA-WP");

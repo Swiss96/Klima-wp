@@ -1,0 +1,4 @@
+# Verbindliche Menüstruktur
+Startseite → Produkte & Systeme (CO₂-Grosswärmepumpen, CO₂-Kälteanlagen, CO₂-Energiezentralen) → Dienstleistungen (Technische Auslegung, Lieferung, Inbetriebnahme, Wartung, Störungsdienst) → CO₂-Wissen → Über uns → Fachpartner → Projekt anfragen.
+
+Die Menübezeichnungen und Reihenfolge entsprechen dem vom Nutzer erneut vorgelegten Strukturvorschlag. Anwendungen bleibt eine verlinkte Unterseite und ein Startseitenabschnitt, kein Hauptmenüpunkt. Dienstleistungen verweisen auf Abschnitte der bestehenden URL /service; keine neuen indexierbaren URLs. Fernüberwachung bleibt Bestandteil der Betreuung eigener gelieferter Anlagen. Die Dropdowns enthalten zusätzlich einen Übersichtslink zu ihrer jeweiligen Hauptseite. Änderungen an der vereinbarten Navigation nur nach Freigabe.
