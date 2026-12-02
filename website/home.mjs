@@ -7,8 +7,8 @@ export const homeContent=`
  <div class="container hero-grid">
   <div class="hero-copy">
    <p class="kicker">KLIMA-WP · CO₂-Spezialist · Schweiz</p>
-   <h1 id="hero-title">CO₂-Wärmepumpen und Kälteanlagen.<span>Wir denken Energie weiter.</span></h1>
-   <p class="lead">Wärme erzeugen, zuverlässig kühlen und vorhandene Energie besser nutzen. Wir liefern bewährte CO₂-Anlagen, abgestimmt auf Ihre Anforderungen und wirtschaftlich gedacht – von der Auslegung bis zum Betrieb.</p>
+   <h1 id="hero-title">CO₂-Wärmepumpen und Kälteanlagen.</h1><p class="hero-claim">Wir denken Energie weiter.</p>
+   <p class="lead">Bewährte CO₂-Anlagen für Industrie, Gewerbe und Energieversorgung. Bedarfsgerecht ausgelegt, wirtschaftlich gedacht und langfristig betreut.</p>
    <div class="actions"><a class="button primary" href="/co2/anfrage">Projekt besprechen <span aria-hidden="true">↗</span></a><a class="button secondary" href="#leistungskatalog">Unsere Anlagen entdecken <span aria-hidden="true">↓</span></a></div>
   </div>
   <aside class="hero-orientation" aria-label="Direkt zur passenden Anlage">
