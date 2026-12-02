@@ -12,3 +12,7 @@
 .heat-hero~section h2,.heat-hero~section h3{overflow-wrap:anywhere}
 
 .heat-facts .shared-plant-photo{margin-bottom:20px}.heat-facts .shared-plant-photo img{aspect-ratio:16/10;object-position:center}.heat-hero .heat-split{align-items:center}@media(max-width:850px){.heat-hero .heat-split{align-items:start}}
+
+/* Keep both cold-system entry points visible early, without changing other products. */
+.cold-hero .heat-split{align-items:start}
+@media(max-width:380px){.cold-hero .heat-crumb{margin-bottom:10px}.cold-hero .heat-claim{font-size:1.125rem;margin-bottom:8px}.cold-hero .lead{margin-bottom:12px}.cold-hero .actions{gap:8px}.cold-hero{padding-block:18px 28px}}
