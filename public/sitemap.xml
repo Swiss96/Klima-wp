@@ -1,20 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://klima-wp.ch/</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://klima-wp.ch/service</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://klima-wp.ch/waermepumpen</loc></url>
-  <url><loc>https://klima-wp.ch/klima-kaltwasser</loc></url>
-  <url><loc>https://klima-wp.ch/waermepumpen-inbetriebnahme</loc></url>
-  <url><loc>https://klima-wp.ch/waermepumpen-wartung</loc></url>
-  <url><loc>https://klima-wp.ch/waermepumpen-stoerung</loc></url>
-  <url><loc>https://klima-wp.ch/klima-inbetriebnahme</loc></url>
-  <url><loc>https://klima-wp.ch/klima-wartung</loc></url>
-  <url><loc>https://klima-wp.ch/klima-stoerung</loc></url>
-  <url><loc>https://klima-wp.ch/nulite</loc></url>
-  <url><loc>https://klima-wp.ch/nulite-r290</loc></url>
-  <url><loc>https://klima-wp.ch/nulite-modelle</loc></url>
-  <url><loc>https://klima-wp.ch/nulite-fehlercodes</loc></url>
-  <url><loc>https://klima-wp.ch/nulite-rs485-modbus</loc></url>
+  <url><loc>https://klima-wp.ch/</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://klima-wp.ch/service</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://klima-wp.ch/co2</loc></url>
   <url><loc>https://klima-wp.ch/co2/anfrage</loc></url>
   <url><loc>https://klima-wp.ch/fachpartner</loc></url>
@@ -35,4 +22,5 @@
   <url><loc>https://klima-wp.ch/planungsrechner</loc></url>
   <url><loc>https://klima-wp.ch/projektcheckliste</loc></url>
   <url><loc>https://klima-wp.ch/projektbeispiel</loc></url>
+  <url><loc>https://klima-wp.ch/ueber-uns</loc><lastmod>2026-12-02</lastmod></url>
 </urlset>
