@@ -9,7 +9,9 @@
     "preview:lan": "node scripts/preview.mjs --lan",
     "test:co2": "node --test tests/co2.test.mjs tests/planungsrechner.test.mjs tests/fachportal.test.mjs",
     "mailtest:cloud": "bash scripts/mailtest.sh",
-    "mailtest:delete": "wrangler delete --config wrangler.mailtest.jsonc"
+    "mailtest:delete": "wrangler delete --config wrangler.mailtest.jsonc",
+    "rebuild:preview": "node website/build-preview.mjs",
+    "test:rebuild": "node --test website/foundation.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
