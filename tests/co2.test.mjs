@@ -25,15 +25,16 @@ test("PDF-Anhang",async()=>{const r=await send({},[new File(["%PDF-1.4 test"],"p
 test("Unzulässiger Dateityp",async()=>{const r=await send({},[new File(["test"],"plan.exe",{type:"application/octet-stream"})]);assert.equal(r.status,415);assert.equal(r.mails.length,0);});
 test("Datei zu gross",async()=>{const r=await send({},[new File([new Uint8Array(4*1024*1024)],"plan.pdf",{type:"application/pdf"})]);assert.equal(r.status,415);assert.equal(r.mails.length,0);});
 test("Maximal fünf Dateien",async()=>{const r=await send({},Array.from({length:6},(_,i)=>new File(["test"],i+".pdf",{type:"application/pdf"})));assert.equal(r.status,413);assert.equal(r.mails.length,0);});
-test("Portfolio und Service-Links",async()=>{
-  const home=await readFile(new URL("../public/service.html",import.meta.url),"utf8");
-  const co2=await readFile(new URL("../public/co2.html",import.meta.url),"utf8");
-  for(const system of ["COOL","HEAT","ENERGY"])assert.ok(co2.includes("system="+system));
-  for(const route of ["/co2","/nulite","/fachpartner"])assert.ok(home.includes('href="'+route+'"'));
-  assert.ok(home.includes('class="split-hero"'));assert.ok(home.includes('class="split-divider"'));
-  const form=await readFile(new URL("../public/co2/anfrage.html",import.meta.url),"utf8");
-  for(const system of families)assert.ok(form.includes('value="'+system+'"'));
-  for(const area of ["klima","waermepumpen"])for(const service of ["stoerung","wartung","inbetriebnahme"]){assert.ok(home.includes('href="'+area+'-'+service+'"')||home.includes('href="/'+area+'-'+service+'"'));assert.ok((await stat(new URL("../public/"+area+"-"+service+".html",import.meta.url))).isFile());}
+test("Portfolio und Anlagenservice",async()=>{
+ const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
+ const service=await readFile(new URL("../public/service.html",import.meta.url),"utf8");
+ const co2=await readFile(new URL("../public/co2.html",import.meta.url),"utf8");
+ for(const system of ["COOL","HEAT","ENERGY"])assert.ok(co2.includes("system="+system));
+ for(const route of ["/co2","/service","/fachpartner"])assert.ok(home.includes('href="'+route+'"'));
+ assert.ok(service.includes("Fernüberwachung"));
+ assert.ok(service.includes("von KLIMA-WP gelieferten Anlagen"));
+ const form=await readFile(new URL("../public/co2/anfrage.html",import.meta.url),"utf8");
+ for(const system of families)assert.ok(form.includes('value="'+system+'"'));
 });
 
  test("CO₂-Projektmail mit verständlichen Feldnamen und Gruppen",async()=>{
@@ -43,11 +44,11 @@ test("Portfolio und Service-Links",async()=>{
  assert.ok(!r.mails[0].text.includes("Schallanforderungen"));assert.ok(!r.mails[0].text.includes("KALTWASSER / SOLE"));
  });
 
-test("Kontaktbereich enthält CO₂-Anfragen zusätzlich zu bisherigen Serviceeinstiegen",async()=>{
- const home=await readFile(new URL("../public/service.html",import.meta.url),"utf8");
- const contact=home.slice(home.indexOf('id="kontakt"'),home.indexOf('</section>',home.indexOf('id="kontakt"')));
- for(const area of ["klima","waermepumpen"])for(const service of ["stoerung","wartung","inbetriebnahme"])assert.ok(contact.includes('href="'+area+'-'+service+'"'));
- assert.ok(contact.includes('href="/co2/anfrage"'));assert.ok(contact.includes('href="/co2/anfrage?partner=1"'));assert.ok(contact.includes('href="mailto:info@klima-wp.ch"'));
+test("Anlagenservice: Kontakt zum eigenen Anlagenbestand",async()=>{
+ const service=await readFile(new URL("../public/service.html",import.meta.url),"utf8");
+ const contact=service.slice(service.indexOf('id="kontakt"'),service.indexOf('</section>',service.indexOf('id="kontakt"')));
+ assert.ok(contact.includes('href="mailto:info@klima-wp.ch"'));
+ assert.ok(contact.includes('href="tel:+41794181889"'));
 });
 
 test("CO₂ SEO: verlinkte Anwendungsseiten mit eigenen Canonicals und Sitemap",async()=>{
@@ -78,4 +79,20 @@ test("CO₂ SEO: verlinkte Anwendungsseiten mit eigenen Canonicals und Sitemap",
   assert.equal(allowed.events().length,1);assert.deepEqual(allowed.events()[0][2],{send_to:"AW-18603099184/pSDYCPL09MEdELCI06ZF",value:1,currency:"CHF",transaction_id:success.reference});
  });
 
-test("CO2 start page and separate service area",async()=>{const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");assert.ok(home.includes('href="/service"'));assert.ok(home.includes('href="/co2/anfrage"'));assert.ok(!home.includes("nulite-side-flag"));assert.ok(!home.includes("Zusätzlich"));assert.ok(!home.includes('class="split-hero"'));const service=await readFile(new URL("../public/service.html",import.meta.url),"utf8");assert.ok(!service.includes("nulite-side-flag"));assert.ok(service.includes('class="split-hero"'));const sitemap=await readFile(new URL("../public/sitemap.xml",import.meta.url),"utf8");assert.ok(sitemap.includes("https://klima-wp.ch/service</loc>"));});
+test("CO2 start page and separate service area",async()=>{const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");assert.ok(home.includes('href="/service"'));assert.ok(home.includes('href="/co2/anfrage"'));assert.ok(!home.includes("nulite-side-flag"));assert.ok(!home.includes("Zusätzlich"));assert.ok(!home.includes('class="split-hero"'));const service=await readFile(new URL("../public/service.html",import.meta.url),"utf8");assert.ok(!service.includes("nulite-side-flag"));assert.ok(service.includes('kw-service-entry'));const sitemap=await readFile(new URL("../public/sitemap.xml",import.meta.url),"utf8");assert.ok(sitemap.includes("https://klima-wp.ch/service</loc>"));});
+
+
+test("SEO: retired offers return 410 and obsolete product routes return 301",async()=>{
+ const retired=["waermepumpen","klima-kaltwasser","waermepumpen-inbetriebnahme","waermepumpen-wartung","waermepumpen-stoerung","klima-inbetriebnahme","klima-wartung","klima-stoerung","nulite","nulite-r290","nulite-modelle","nulite-fehlercodes","nulite-rs485-modbus","inbetriebnahme","wartung","stoerung"];
+ const replacements={"co2/heat":"/co2-waermepumpen","co2/compact":"/co2-kaelteanlagen","co2/power":"/co2-kaelteanlagen","co2/industry":"/co2","co2/energy":"/co2-energiezentralen","co2/chill":"/co2-kaelteanlagen"};
+ for(const route of [...retired,...Object.keys(replacements)])for(const suffix of ["",".html","/"]){
+   const response=await worker.fetch(new Request("https://klima-wp.ch/"+route+suffix+"?utm_source=test"),{});
+   if(retired.includes(route)){assert.equal(response.status,410);assert.equal(response.headers.get("X-Robots-Tag"),"noindex");}
+   else{assert.equal(response.status,301);assert.equal(response.headers.get("Location"),"https://klima-wp.ch"+replacements[route]+"?utm_source=test");}
+ }
+ const map=await readFile(new URL("../public/sitemap.xml",import.meta.url),"utf8");
+ const rootMap=await readFile(new URL("../sitemap.xml",import.meta.url),"utf8");assert.equal(map,rootMap);
+ const urls=[...map.matchAll(/<loc>https:\/\/klima-wp\.ch([^<]*)<\/loc>/g)].map(m=>m[1]);
+ assert.equal(urls.length,new Set(urls).size);
+ for(const path of urls){assert.ok(!retired.includes(path.slice(1)));assert.ok(!Object.hasOwn(replacements,path.slice(1)));const page=await readFile(new URL("../public/"+(path==="/"?"index":path.slice(1))+".html",import.meta.url),"utf8");assert.ok(page.includes('rel="canonical" href="https://klima-wp.ch'+path+'"'));assert.ok(!/<meta[^>]*name="robots"[^>]*content="[^"]*noindex/i.test(page));}
+});

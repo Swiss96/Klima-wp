@@ -1,3 +1,4 @@
+import { seoRoute } from "./seo-routes.js";
 const RECIPIENT = "info@klima-wp.ch";
 const SENDER = "auftraege@klima-wp.ch";
 
@@ -2874,28 +2875,12 @@ export default {
       new URL(request.url);
 
 
-    /* -----------------------------------------------------
-       PERMANENTE SEO-WEITERLEITUNGEN WÄRMEPUMPEN
-       ----------------------------------------------------- */
-
-    const wpRedirects = {
-      "/inbetriebnahme": "/waermepumpen-inbetriebnahme",
-      "/inbetriebnahme.html": "/waermepumpen-inbetriebnahme",
-      "/wartung": "/waermepumpen-wartung",
-      "/wartung.html": "/waermepumpen-wartung",
-      "/stoerung": "/waermepumpen-stoerung",
-      "/stoerung.html": "/waermepumpen-stoerung"
-    };
-
-    const wpRedirectTarget = wpRedirects[url.pathname];
-
-    if (wpRedirectTarget) {
-      return Response.redirect(
-        new URL(wpRedirectTarget, url.origin).toString(),
-        301
-      );
+    // Retired offers and consolidated product pages; keep API behavior intact.
+    if (request.method === "GET" || request.method === "HEAD") {
+      const seo = seoRoute(url);
+      if (seo?.status === 301) return Response.redirect(seo.location, 301);
+      if (seo?.status === 410) return new Response(request.method === "HEAD" ? null : '<!doctype html><html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Angebot nicht mehr verfügbar | KLIMA-WP</title><h1>Dieses Angebot ist nicht mehr verfügbar.</h1><p>KLIMA-WP konzentriert sich auf CO₂-Systeme.</p><p><a href="/co2">Aktuelles Anlagenangebot entdecken</a></p></html>', {status:410,headers:{"Content-Type":"text/html; charset=utf-8","X-Robots-Tag":"noindex","Cache-Control":"no-cache"}});
     }
-
 
     /* -----------------------------------------------------
        TERMINVERFÜGBARKEIT

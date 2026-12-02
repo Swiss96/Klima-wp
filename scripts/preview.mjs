@@ -4,13 +4,13 @@ import { resolve, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { networkInterfaces } from "node:os";
 import worker from "../src/index.js";
+import { seoRoute } from "../src/seo-routes.js";
 
 const root = fileURLToPath(new URL("../public/", import.meta.url));
 const lan = process.argv.includes("--lan");
 const port = Number(process.env.PORT || 8788);
 const max = 8 * 1024 * 1024;
 const mime = {".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".json":"application/json",".xml":"application/xml",".txt":"text/plain; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp"};
-const redirects = {"/inbetriebnahme":"/waermepumpen-inbetriebnahme","/wartung":"/waermepumpen-wartung","/stoerung":"/waermepumpen-stoerung"};
 const noIndex = {"X-Robots-Tag":"noindex, nofollow","Cache-Control":"no-store"};
 const json = (res,status,body) => {res.writeHead(status,{...noIndex,"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify(body));};
 const previewNotice = '<div role="status" style="padding:8px 14px;background:#fff1c5;color:#382800;text-align:center;font:700 14px system-ui">TESTVORSCHAU – kein echter Versand. · Systemübersicht v6</div>';
@@ -45,8 +45,9 @@ const server = http.createServer(async(req,res)=>{
     if(!["GET","HEAD"].includes(req.method))return json(res,405,{success:false});
     const decoded=decodeURIComponent(url.pathname);
     const clean=decoded.replace(/\/+$/,"")||"/";
-    const redirect=redirects[clean.replace(/\.html$/,"")];
-    if(redirect){res.writeHead(302,{...noIndex,Location:redirect});return res.end();}
+    const seo=seoRoute(url);
+    if(seo?.status===301){res.writeHead(301,{...noIndex,Location:seo.location});return res.end();}
+    if(seo?.status===410){res.writeHead(410,noIndex);return res.end("Dieses Angebot ist nicht mehr verfügbar.");}
     const target=resolve(root,"."+clean);
     if(target!==resolve(root)&&!target.startsWith(resolve(root)+sep))return json(res,403,{success:false});
     const candidates=clean==="/"?[resolve(root,"index.html")]:[target,target+".html",resolve(target,"index.html")];
