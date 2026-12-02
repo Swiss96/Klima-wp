@@ -6,9 +6,11 @@ export function renderPreview(page, content){
  const nav=primary.map(path=>link(path,page)).join("");
  const footerSystems=systems.map(path=>link(path,page)).join("");
  const footerInfo=["/anwendungen","/wissen","/fachpartner","/ueber-uns"].map(path=>link(path,page)).join("");
- const title=escape(page.title+" | KLIMA-WP");
+ const title=escape(page.description?page.title:page.title+" | KLIMA-WP");
+ const description=page.description?'<meta name="description" content="'+escape(page.description)+'">':"";
+ const extraStyle=page.stylesheet=== "/home.css"?'<link rel="stylesheet" href="/home.css">':"";
  return `<!doctype html>
-<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0B2534"><title>${title}</title><link rel="stylesheet" href="/foundation.css"><script src="/foundation.js" defer></script></head>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0B2534"><title>${title}</title>${description}<link rel="stylesheet" href="/foundation.css">${extraStyle}<script src="/foundation.js" defer></script></head>
 <body><a class="skip" href="#main">Zum Inhalt</a>
 <header class="site-header"><div class="container header-inner"><a class="brand" href="/" aria-label="KLIMA-WP Startseite"><img src="/assets/klima-wp-logo-header.png" alt="KLIMA-WP"></a><button class="menu-toggle" type="button" aria-controls="navigation" aria-expanded="false" hidden>Menü <span aria-hidden="true">☰</span></button><nav class="navigation" id="navigation" aria-label="Hauptnavigation">${nav}${link("/co2/anfrage",page,"Projekt anfragen","button primary")}</nav></div></header>
 <div class="preview-note">Entwicklungsansicht · Inhalte werden seitenweise freigegeben. Kein Tracking, kein Formularversand.</div>
