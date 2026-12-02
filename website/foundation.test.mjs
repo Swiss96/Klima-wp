@@ -4,3 +4,6 @@ test("Shared layout is complete and preview cannot index or track",()=>{for(cons
 
 import {homeContent,homeMeta} from "./home.mjs";
 test("Homepage: seven agreed sections in order and valid internal links",()=>{const ids=[...homeContent.matchAll(/<section[^>]*id="([^"]+)"/g)].map(m=>m[1]);assert.deepEqual(ids,homeSections);assert.equal((homeContent.match(/<h1\b/g)||[]).length,1);for(const m of homeContent.matchAll(/href="(\/[^"]*)"/g))assert.ok(pages.some(p=>p.path===m[1]),m[1]);const html=renderPreview({...pages[0],...homeMeta,stylesheet:"/home.css"},homeContent);assert.ok(html.includes("<title>"+homeMeta.title+"</title>"));assert.ok(html.includes('name="description"'));assert.ok(html.includes('href="/home.css"'));assert.ok(html.includes("noindex,nofollow"));});
+
+import {renderHomeContent} from "./home.mjs";
+test("Homepage photo is optional and has descriptive alt text",()=>{assert.ok(!renderHomeContent().includes("home-plant.jpg"));const html=renderHomeContent({hasPlantPhoto:true});assert.ok(html.includes('src="/assets/home-plant.jpg"'));assert.ok(html.includes('alt="Verdichterverbund'));assert.ok(!html.includes("<!-- home-plant-photo -->"));});

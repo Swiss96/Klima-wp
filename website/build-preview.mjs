@@ -1,17 +1,22 @@
-import { mkdir, writeFile, copyFile, rm } from "node:fs/promises";
+import { mkdir, writeFile, copyFile, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pages, homeSections } from "./pages.mjs";
 import { renderPreview, escape } from "./layout.mjs";
-import {homeContent,homeMeta} from "./home.mjs";
+import {renderHomeContent,homeMeta} from "./home.mjs";
 const root=fileURLToPath(new URL("../.rebuild-preview/",import.meta.url));
 const here=fileURLToPath(new URL("./",import.meta.url));
 await rm(root,{recursive:true,force:true});
 await mkdir(join(root,"assets"),{recursive:true});
 for(const file of ["foundation.css","foundation.js","home.css"])await copyFile(join(here,file),join(root,file));
 await copyFile(join(here,"../public/assets/klima-wp-logo-header.png"),join(root,"assets/klima-wp-logo-header.png"));
+// The user-supplied image can be added locally, after permission to publish is verified.
+const photoSource=join(here,"assets/home-plant.jpg");
+let hasPlantPhoto=false;
+try{hasPlantPhoto=(await stat(photoSource)).isFile();}catch(error){if(error.code!=="ENOENT")throw error;}
+if(hasPlantPhoto)await copyFile(photoSource,join(root,"assets/home-plant.jpg"));
 for(const page of pages){
- const content=page.path==="/"?homeContent:'<section class="section dark"><div class="container"><p class="kicker">KLIMA-WP · Seitenstruktur</p><h1>'+escape(page.title)+'</h1></div></section><section class="section container"><p class="preview-placeholder">Die Inhalte dieser Seite werden in einem eigenen, abgestimmten Schritt entwickelt.</p></section>';
+ const content=page.path==="/"?renderHomeContent({hasPlantPhoto}):'<section class="section dark"><div class="container"><p class="kicker">KLIMA-WP · Seitenstruktur</p><h1>'+escape(page.title)+'</h1></div></section><section class="section container"><p class="preview-placeholder">Die Inhalte dieser Seite werden in einem eigenen, abgestimmten Schritt entwickelt.</p></section>';
  const file=join(root,page.path==="/"?"index.html":page.path.slice(1),"index.html");
  // Root is a file, other routes use directory index files.
  const target=page.path==="/"?join(root,"index.html"):file;

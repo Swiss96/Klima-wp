@@ -12,6 +12,7 @@ export const homeContent=`
    <div class="actions"><a class="button primary" href="/co2/anfrage">Projekt besprechen <span aria-hidden="true">↗</span></a><a class="button secondary" href="#leistungskatalog">Unsere Anlagen entdecken <span aria-hidden="true">↓</span></a></div>
   </div>
   <aside class="hero-orientation" aria-label="Direkt zur passenden Anlage">
+   <!-- home-plant-photo -->
    <p class="kicker">Was möchten Sie erreichen?</p>
    <a href="/co2-waermepumpen"><span class="route-number">01</span><span><strong>Wärme erzeugen</strong><small>CO₂-Grosswärmepumpen</small></span><span aria-hidden="true">↗</span></a>
    <a href="/co2-kaelteanlagen"><span class="route-number">02</span><span><strong>Kälte bereitstellen</strong><small>CO₂-Kälteanlagen</small></span><span aria-hidden="true">↗</span></a>
@@ -52,3 +53,9 @@ export const homeContent=`
 <section class="section dark" id="kontakt" aria-labelledby="contact-title">
  <div class="container split-section contact-grid"><div><p class="kicker">Ihr nächstes Projekt</p><h2 id="contact-title">Was möchten Sie mit CO₂ erreichen?</h2><p class="lead">Eine erste Idee genügt. Erzählen Sie uns von Ihrem Vorhaben – wir besprechen gemeinsam die nächsten Schritte.</p><a class="button primary" href="/co2/anfrage">Projekt unverbindlich anfragen <span aria-hidden="true">↗</span></a></div><div class="contact-direct"><h3>Lieber direkt Kontakt aufnehmen?</h3><a href="tel:+41794181889">079 418 18 89</a><a href="mailto:info@klima-wp.ch">info@klima-wp.ch</a><a href="https://wa.me/41794181889">Per WhatsApp schreiben <span aria-hidden="true">↗</span></a><p>KLIMA-WP · Schweizweit</p></div></div>
 </section>`;
+
+// Optional local photograph. Never render a broken image when the asset is absent.
+export function renderHomeContent({hasPlantPhoto=false}={}){
+ const photo=hasPlantPhoto?'<figure class="hero-photo"><img src="/assets/home-plant.jpg" alt="Verdichterverbund mit Rohrleitungen in einem Technikraum"><figcaption>Einblick in industrielle CO₂-Anlagentechnik.</figcaption></figure>':"";
+ return homeContent.replace("<!-- home-plant-photo -->",photo);
+}
