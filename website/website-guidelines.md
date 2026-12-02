@@ -35,3 +35,6 @@ Navigation exakt gemäss navigation.md. Anwendungen bleiben Unterseite, keine Ha
 ## Freigabe und Qualität
 Seiten einzeln entwickeln. Keine Live-Veröffentlichung ohne Freigabe. Bestehende relevante URLs, SEO-Weiterleitungen, Anfrage-Backend und Conversion-Tracking erhalten.
 Vertrauensnachweise müssen überprüfbar sein. Keine erfundenen Referenzen, Zertifikate, Kundenbewertungen oder Mitarbeiterzahlen. Bildrechte, tatsächliche Leistungsfähigkeit, Datenschutzhinweise und notwendige rechtliche Angaben vor Veröffentlichung klären. Fundamentals zurückgestellt, nicht Teil der Website.
+
+## Vorläufige Bildsprache
+Bis weiteres freigegebenes Bildmaterial vorliegt, dient das vorhandene Verdichterfoto als einheitlicher Platzhalter für alle Seiten der Entwicklungsvorschau. Pro Seite später gezielt ersetzen. Keine Aussage, dass das Foto eine bestimmte Maschine oder ein KLIMA-WP-Referenzprojekt zeigt. Bildrechte vor Veröffentlichung prüfen.

@@ -10,3 +10,5 @@
 .heat-details summary,.heat-details a,.heat-specs dd,.heat-facts dd{overflow-wrap:anywhere}
 @media(max-width:600px){.heat-hero{padding-block:22px 32px}.heat-crumb{font-size:.75rem;gap:4px 8px;margin-bottom:16px}.heat-hero .kicker{font-size:.75rem;margin-bottom:10px}.heat-hero h1{font-size:clamp(1.625rem,6.6vw,2.125rem);line-height:1.12}.heat-claim{font-size:1.25rem;line-height:1.2;margin-bottom:12px}.heat-hero .lead{font-size:1rem;line-height:1.4;margin-bottom:16px}.heat-hero .actions{gap:10px}.heat-hero .button{min-height:50px;padding:10px 12px}.heat-facts{padding:16px}.heat-grid a{max-width:100%}.heat-contact .button{max-width:100%;overflow-wrap:anywhere}}
 .heat-hero~section h2,.heat-hero~section h3{overflow-wrap:anywhere}
+
+.heat-facts .shared-plant-photo{margin-bottom:20px}.heat-facts .shared-plant-photo img{aspect-ratio:16/10;object-position:center}.heat-hero .heat-split{align-items:center}@media(max-width:850px){.heat-hero .heat-split{align-items:start}}
