@@ -9,7 +9,7 @@ const here=fileURLToPath(new URL("./",import.meta.url));
 await rm(root,{recursive:true,force:true});
 await mkdir(join(root,"assets"),{recursive:true});
 for(const file of ["foundation.css","foundation.js","home.css"])await copyFile(join(here,file),join(root,file));
-await copyFile(join(here,"../public/assets/klima-wp-logo-header.png"),join(root,"assets/klima-wp-logo-header.png"));
+await copyFile(join(here,"assets/klima-wp-logo-header.png"),join(root,"assets/klima-wp-logo-header.png"));
 // The user-supplied image can be added locally, after permission to publish is verified.
 const photoSource=join(here,"assets/home-plant.jpg");
 let hasPlantPhoto=false;

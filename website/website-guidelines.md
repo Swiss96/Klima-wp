@@ -6,6 +6,7 @@ Stand 2. Dezember 2026. Zusammenführung der im Projekt gemeinsam erarbeiteten W
 - Mission: Wir schaffen wirtschaftliche, zuverlässige und zukunftsfähige Wärme- und Kältelösungen mit CO₂. Mit spezialisierter Fachkompetenz begleiten wir unsere Kunden von der ersten Projektidee bis zum laufenden Betrieb.
 - Positionierung: Schweizer Spezialist für CO₂-Wärme- und Kältetechnologie.
 - Markenbotschaft: Wir denken Energie weiter.
+- Logo: Bildmarke und Schriftzug KLIMA-WP mit bisherigen Markenfarben, ohne Untertitel. Helle Schriftvariante auf dunklem Hintergrund. Keine zusätzlichen Claims im Logo.
 - Werte: Spezialisierung, Innovation, Qualität, Wirtschaftlichkeit, Partnerschaft.
 - Qualitätsanspruch bedeutet nicht Premiumpreis. Standardisierung, wo wirtschaftlich; Anpassung, wo sinnvoll. Keine Positionierung als ausschliesslicher Sonderanlagenanbieter.
 - Eigenständiger Systemanbieter; die interne Auswahl der Produktionspartner bleibt intern. Keine Behauptung eigener Fertigung; notwendige Hersteller- und Konformitätsangaben bleiben erhalten.

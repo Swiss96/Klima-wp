@@ -56,6 +56,6 @@ export const homeContent=`
 
 // Optional local photograph. Never render a broken image when the asset is absent.
 export function renderHomeContent({hasPlantPhoto=false}={}){
- const photo=hasPlantPhoto?'<figure class="hero-photo"><img src="/assets/home-plant.jpg" alt="Verdichterverbund mit Rohrleitungen in einem Technikraum"><figcaption>Einblick in industrielle CO₂-Anlagentechnik.</figcaption></figure>':"";
+ const photo=hasPlantPhoto?'<figure class="hero-photo"><img src="/assets/home-plant.jpg" width="960" height="600" alt="Verdichterreihe mit Rohrleitungen in einem Technikraum"><figcaption>Einblick in industrielle CO₂-Anlagentechnik.</figcaption></figure>':"";
  return homeContent.replace("<!-- home-plant-photo -->",photo);
 }
