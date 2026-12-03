@@ -10,7 +10,7 @@ function schema(page,title,description){
  const author={"@id":organization};
  const graph=[];
  if(page.path==="/"){
-  graph.push({"@type":"Organization","@id":organization,name:"KLIMA-WP",url:origin+"/",logo:origin+"/assets/klima-wp-logo.png",email:"info@klima-wp.ch",telephone:"+41794181889",areaServed:{"@type":"Country",name:"Schweiz"},description});
+  graph.push({"@type":"Organization","@id":organization,name:"KLIMA-WP",url:origin+"/",logo:origin+"/assets/klima-wp-logo.png",email:"info@klima-wp.ch",areaServed:{"@type":"Country",name:"Schweiz"},description});
   graph.push({"@type":"WebSite","@id":website,url:origin+"/",name:"KLIMA-WP",publisher:author,inLanguage:"de-CH"});
   graph.push({"@type":"ItemList",name:"CO₂-Produkte und Systeme",itemListElement:systems.map((path,i)=>({"@type":"ListItem",position:i+1,item:{"@type":"Service",name:pages.find(p=>p.path===path).title,url:origin+path,provider:author,areaServed:{"@type":"Country",name:"Schweiz"}}}))});
  }

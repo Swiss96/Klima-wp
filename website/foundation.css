@@ -24,3 +24,6 @@
 
 /* Subtle photographic presentation only: original machine details and image files stay unchanged. */
 .hero-photo img,.shared-plant-photo img{filter:brightness(1.02) contrast(1.035) saturate(1.02)}
+
+/* Keep one primary project contact path; WhatsApp remains a discreet footer option. */
+#kontakt .contact-grid:has(> :only-child),#kontakt .heat-split:has(> :only-child){grid-template-columns:minmax(0,1fr)}#kontakt .contact-grid:has(> :only-child)>div,#kontakt .heat-split:has(> :only-child)>div{max-width:76ch}.site-footer .footer-whatsapp{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;width:fit-content;min-height:40px;padding:8px 12px;border:1px solid currentColor;border-radius:4px;text-decoration:none}.site-footer .footer-whatsapp:hover{text-decoration:underline}

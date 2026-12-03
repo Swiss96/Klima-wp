@@ -51,7 +51,7 @@ export const homeContent=`
  <a class="text-link" href="/fachpartner">Zusammenarbeit für Fachpartner <span aria-hidden="true">↗</span></a></div>
 </section>
 <section class="section dark" id="kontakt" aria-labelledby="contact-title">
- <div class="container split-section contact-grid"><div><p class="kicker">Ihr nächstes Projekt</p><h2 id="contact-title">Was möchten Sie mit CO₂ erreichen?</h2><p class="lead">Ob erste Projektidee oder konkrete Ausschreibung: Projektunterlagen und vollständige Leistungsdaten sind für den ersten Kontakt nicht zwingend erforderlich.</p><a class="button primary" href="/co2/anfrage">Projekt unverbindlich anfragen <span aria-hidden="true">↗</span></a></div><div class="contact-direct"><h3>Lieber direkt Kontakt aufnehmen?</h3><a href="tel:+41794181889">079 418 18 89</a><a href="mailto:info@klima-wp.ch">info@klima-wp.ch</a><a href="https://wa.me/41794181889">Per WhatsApp schreiben <span aria-hidden="true">↗</span></a><p>KLIMA-WP · Schweizweit</p></div></div>
+ <div class="container split-section contact-grid"><div><p class="kicker">Ihr nächstes Projekt</p><h2 id="contact-title">Was möchten Sie mit CO₂ erreichen?</h2><p class="lead">Ob erste Projektidee oder konkrete Ausschreibung: Projektunterlagen und vollständige Leistungsdaten sind für den ersten Kontakt nicht zwingend erforderlich.</p><a class="button primary" href="/co2/anfrage">Projekt unverbindlich anfragen <span aria-hidden="true">↗</span></a></div></div>
 </section>`;
 
 // Optional local photograph. Never render a broken image when the asset is absent.
