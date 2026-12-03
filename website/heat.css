@@ -65,3 +65,6 @@
 
 /* Application navigation provides an immediate decision cue. */
 .apps-nav a{display:flex;flex-direction:column;justify-content:center;gap:8px}.apps-nav a span{font-size:.875rem;font-weight:400;color:var(--muted)}.planning-decision .partner-interface{margin-bottom:24px}
+
+/* Editorial index: let the existing article cards fill the available space. */
+.knowledge-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.knowledge-grid article:only-child{max-width:760px}.knowledge-grid article:only-child p{max-width:70ch}.inquiry-aside li strong{line-height:1.4}.inquiry-aside ol{margin-block:20px 28px}
