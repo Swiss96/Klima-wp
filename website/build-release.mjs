@@ -5,14 +5,17 @@ import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {pages} from "./pages.mjs";
 import {renderRelease} from "./release.mjs";
+import {reviewPhotoSet} from "./photo-set.mjs";
+import {imageFor} from "./photography.mjs";
 const repo=fileURLToPath(new URL("../",import.meta.url));
 const source=join(repo,"public"),preview=join(repo,".rebuild-preview"),root=join(repo,".rebuild-release");
 const output=join(root,"public");
-if(process.env.KWP_PRIVATE_IMAGE_DIR)throw Error("Private photo set is preview-only until image rights and release are approved.");
+const hasReviewedPhotos=Boolean(process.env.KWP_PRIVATE_IMAGE_DIR);
 await rm(root,{recursive:true,force:true});
 await mkdir(root,{recursive:true});
 await cp(source,output,{recursive:true});
 for(const file of ["foundation.css","foundation.js","home.css","heat.css","assets/home-plant.jpg","assets/klima-wp-logo-header.png"])await cp(join(preview,file),join(output,file));
+if(hasReviewedPhotos)for(const key of Object.keys(reviewPhotoSet))await cp(join(preview,"assets",key+".webp"),join(output,"assets",key+".webp"));
 const formSource=await readFile(join(source,"co2-form.js"),"utf8");
 // Keep existing POST, validation and tracking; only enable the initially disabled button after initialization.
 const before='  system.addEventListener("change",update); update();';
@@ -42,6 +45,8 @@ for(const {path,file} of entries){
  if(!html.includes('href="https://klima-wp.ch'+path+'"')||!html.includes('content="index,follow,max-image-preview:large"')||(html.match(/<h1\b/g)||[]).length!==1)throw Error("Release metadata "+path);
  for(const m of html.matchAll(/\b(?:href|src)="([^"]+)"/g)){const p=m[1].split(/[?#]/)[0];if(p.startsWith("/")&&/\.(?:css|js|mjs|png|jpg|jpeg|webp|svg|ico|woff2)$/.test(p)&&!(await stat(join(output,p.slice(1)))).isFile())throw Error("Missing asset "+p)}
  JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+ if(hasReviewedPhotos){const photo=imageFor(path);if(photo&&!html.includes('src="/assets/'+photo+'.webp"'))throw Error("Missing reviewed photo: "+path);if(html.includes('src="/assets/home-plant.jpg"'))throw Error("Unreviewed placeholder: "+path);}
+ if(/href="tel:|079\s*418\s*18\s*89|Lieber direkt Kontakt aufnehmen\?/i.test(html))throw Error("Unwanted phone contact: "+path);
 }
-await writeFile(join(root,"RELEASE-NOT-APPROVED.json"),JSON.stringify({approved:false,entries,blockers:["Bildrechte / finale Bilder","Anbieterangaben und Datenschutz","Native Build und Browser","Echter Versand und Tracking","Explizite Nutzerfreigabe"],notes:"Nur lokales Artefakt. Nicht öffentlich bereitstellen oder deployen. Worker und Routing bleiben unverändert."},null,2));
+await writeFile(join(root,"RELEASE-NOT-APPROVED.json"),JSON.stringify({approved:false,entries,imageSet:hasReviewedPhotos?"reviewed-six-local-photos":"placeholder-only",blockers:[...(hasReviewedPhotos?["Bildrechte bestätigen"]:["Geprüften Bildsatz einsetzen","Bildrechte bestätigen"]),"Datenschutz-/Anbieterpflichten nicht abschliessend geklärt","Echter Versand und Tracking","Explizite Nutzerfreigabe"],notes:"Nur lokales Artefakt. Nicht öffentlich bereitstellen oder deployen. Worker und Routing bleiben unverändert."},null,2));
 console.log("Lokaler Release-Kandidat (nicht freigegeben):",root,entries.length,"Seiten");

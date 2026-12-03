@@ -33,3 +33,12 @@ jobs:
           path: .rebuild-review/KLIMA-WP-Abnahme.html
           if-no-files-found: error
           retention-days: 7
+      - name: Package exact source for local release preparation (no private photographs)
+        run: git archive --format=zip --output=.rebuild-review/KLIMA-WP-release-source.zip HEAD website public src tests package.json wrangler.jsonc
+      - name: Upload local build source
+        uses: actions/upload-artifact@v4
+        with:
+          name: KLIMA-WP-release-source
+          path: .rebuild-review/KLIMA-WP-release-source.zip
+          if-no-files-found: error
+          retention-days: 7

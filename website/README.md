@@ -18,3 +18,6 @@ Startseite (sieben definierte Abschnitte), Grosswärmepumpen, Kälteanlagen, Ene
 
 ## Release-Prüfung
 Der Workflow auf website-rebuild führt die nativen Builds und bestehenden Tests sowie Offline-Tests der Erfolgsmessung aus. Keine Zugangsdaten, keine E-Mail, kein Deployment. Der Release-Kandidat bleibt ausserhalb von public/. Letzte KI-Glättung der Anlagenfotos verworfen; keine neuen Bilder öffentlich abgelegt. Eine grüne CI ersetzt weder visuelle Abnahme noch echte Versandprüfung oder Nutzungsrechte.
+
+## Lokaler Produktionskandidat mit abgenommenem Bildsatz
+Die sechs Fotos der Abnahmeversion sind in photo-set.mjs über SHA-256 identifiziert. Die korrigierte Sensorikdatei wird unter ihrem kanonischen Namen sensorik.webp verwendet. `KWP_PRIVATE_IMAGE_DIR=/pfad/zu/lokalen/fotos npm run rebuild:release-candidate` erzeugt den Kandidaten ausserhalb public/; keine Veröffentlichung, keine Übertragung der Bilddateien zu GitHub. Der normale CI-Kandidat ohne Bildsatz ist ausdrücklich nur ein Platzhalter-Kandidat. Der Workflow archiviert die bereits im Repository vorhandenen Quelldateien für lokale Builds. RELEASE-NOT-APPROVED.json bleibt bis zu einer ausdrücklichen Freigabe bestehen. Bildrechte und rechtliche Angaben sind nicht bestätigt. Produktivstand main wurde nicht geändert.

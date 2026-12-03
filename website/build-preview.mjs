@@ -19,6 +19,7 @@ import {renderPlanning} from "./planning.mjs";
 import {preserveLegacyAnchors} from "./legacy-anchors.mjs";
 import {auditPreview} from "./audit-preview.mjs";
 import {images,applyPhotography,removePhotoCaptions} from "./photography.mjs";
+import {loadReviewPhotos} from "./photo-set.mjs";
 const root=fileURLToPath(new URL("../.rebuild-preview/",import.meta.url));
 const here=fileURLToPath(new URL("./",import.meta.url));
 await rm(root,{recursive:true,force:true});
@@ -31,8 +32,12 @@ await copyFile(photoSource,join(root,"assets/home-plant.jpg"));
 for(const file of ["planungsrechner.mjs","projektcheckliste.js"])await copyFile(join(here,"../public",file),join(root,file));
 const available=new Set();
 const privateImages=process.env.KWP_PRIVATE_IMAGE_DIR;
-if(privateImages)for(const key of Object.keys(images)){
- await copyFile(join(privateImages,key+".webp"),join(root,"assets",key+".webp"));available.add(key);
+if(privateImages){
+ const verified=await loadReviewPhotos(privateImages);
+ for(const key of Object.keys(images)){
+  if(!verified.has(key))throw Error("Missing reviewed photo: "+key);
+  await writeFile(join(root,"assets",key+".webp"),verified.get(key));available.add(key);
+ }
 }
 const hasPlantPhoto=true;
 const mainPages=new Map([
