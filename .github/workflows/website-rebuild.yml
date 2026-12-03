@@ -24,3 +24,12 @@ jobs:
         run: npm run rebuild:release-candidate
       - name: Offline consent and conversion checks
         run: node --test website/release-tracking.test.mjs
+      - name: Offline acceptance preview (existing placeholder photo only)
+        run: node website/export-review.mjs
+      - name: Upload acceptance preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: KLIMA-WP-Abnahme
+          path: .rebuild-review/KLIMA-WP-Abnahme.html
+          if-no-files-found: error
+          retention-days: 7

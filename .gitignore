@@ -3,3 +3,5 @@
 klima-wp-private-assets/
 .rebuild-preview/
 .rebuild-release/
+
+.rebuild-review/
