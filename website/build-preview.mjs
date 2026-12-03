@@ -18,7 +18,7 @@ import {renderArticle} from "./articles.mjs";
 import {renderPlanning} from "./planning.mjs";
 import {preserveLegacyAnchors} from "./legacy-anchors.mjs";
 import {auditPreview} from "./audit-preview.mjs";
-import {images,applyPhotography} from "./photography.mjs";
+import {images,applyPhotography,removePhotoCaptions} from "./photography.mjs";
 const root=fileURLToPath(new URL("../.rebuild-preview/",import.meta.url));
 const here=fileURLToPath(new URL("./",import.meta.url));
 await rm(root,{recursive:true,force:true});
@@ -54,7 +54,7 @@ for(const page of pages){
  if(!entry)throw Error("Missing page content: "+page.path);
  const target=page.path==="/"?join(root,"index.html"):join(root,page.path.slice(1),"index.html");
  await mkdir(dirname(target),{recursive:true});
- await writeFile(target,renderPreview({...page,...entry.meta,stylesheet:entry.stylesheet??"/heat.css"},preserveLegacyAnchors(page.path,applyPhotography(page.path,entry.content,available))));
+ await writeFile(target,renderPreview({...page,...entry.meta,stylesheet:entry.stylesheet??"/heat.css"},preserveLegacyAnchors(page.path,removePhotoCaptions(applyPhotography(page.path,entry.content,available)))));
 }
 await writeFile(join(root,"robots.txt"),"User-agent: *\nDisallow: /\n");
 console.log("Isolierte Designvorschau:",root,await auditPreview(root));

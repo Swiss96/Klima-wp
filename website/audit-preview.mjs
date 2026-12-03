@@ -18,6 +18,7 @@ export async function auditPreview(root=previewRoot){
   if(/preview-placeholder|placeholder-page-hero|measurement\.js|\/api\/form/.test(html))fail(path,"Placeholder or production integration");
   if(path==="/"&&!/src="\/assets\/(?:home-plant\.jpg|verdichter\.webp)"/.test(html))fail(path,"Missing home photo");
   if(path!=="/"&&html.includes('src="/assets/home-plant.jpg"'))fail(path,"Repeated generic photograph");
+  if(/<figcaption\b/.test(html))fail(path,"Visible image caption");
   if(!html.includes('name="description"'))fail(path,"Missing description");
   for(const id of Object.keys(legacyAnchors[path]||{}))if(!ids.includes(id))fail(path,"Missing legacy anchor "+id);
   docs.set(path,{html,ids:new Set(ids)});

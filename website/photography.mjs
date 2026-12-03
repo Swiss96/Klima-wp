@@ -24,3 +24,8 @@ if(!key||!available.has(key)){if(path==="/")return content;return content.replac
 const [w,h,alt,caption]=images[key];
 return content.replace(re,(_,cls)=>'<figure class="'+cls+' selected-photo selected-photo-'+key+'"><img src="/assets/'+key+'.webp" width="'+w+'" height="'+h+'" alt="'+alt+'" decoding="async"><figcaption>'+caption+'</figcaption></figure>');
 }
+
+// No visible captions on photographs; alt text and technical image semantics remain.
+export function removePhotoCaptions(content){
+ return content.replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/g,figure=>/<img\b/.test(figure)?figure.replace(/<figcaption\b[^>]*>[\s\S]*?<\/figcaption>/g,""):figure);
+}
