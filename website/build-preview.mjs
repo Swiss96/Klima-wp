@@ -9,6 +9,7 @@ import {coldContent,coldMeta} from "./cold.mjs";
 import {energyContent,energyMeta} from "./energy.mjs";
 import {overviewContent,overviewMeta} from "./overview.mjs";
 import {serviceContent,serviceMeta} from "./service.mjs";
+import {appsContent,appsMeta} from "./applications.mjs";
 import {placeholderPhoto} from "./placeholder-photo.mjs";
 const root=fileURLToPath(new URL("../.rebuild-preview/",import.meta.url));
 const here=fileURLToPath(new URL("./",import.meta.url));
@@ -21,13 +22,13 @@ const photoSource=join(here,"assets/home-plant.jpg");
 await copyFile(photoSource,join(root,"assets/home-plant.jpg"));
 const hasPlantPhoto=true;
 for(const page of pages){
- const content=page.path==="/"?renderHomeContent({hasPlantPhoto}):page.path==="/co2-waermepumpen"?heatContent:page.path==="/co2-kaelteanlagen"?coldContent:page.path==="/co2-energiezentralen"?energyContent:page.path==="/co2"?overviewContent:page.path==="/service"?serviceContent:'<section class="section dark"><div class="container placeholder-page-hero"><div><p class="kicker">KLIMA-WP · Seitenstruktur</p><h1>'+escape(page.title)+'</h1></div>'+placeholderPhoto+'</div></section><section class="section container"><p class="preview-placeholder">Die Inhalte dieser Seite werden in einem eigenen, abgestimmten Schritt entwickelt.</p></section>';
+ const content=page.path==="/"?renderHomeContent({hasPlantPhoto}):page.path==="/co2-waermepumpen"?heatContent:page.path==="/co2-kaelteanlagen"?coldContent:page.path==="/co2-energiezentralen"?energyContent:page.path==="/co2"?overviewContent:page.path==="/service"?serviceContent:page.path==="/anwendungen"?appsContent:'<section class="section dark"><div class="container placeholder-page-hero"><div><p class="kicker">KLIMA-WP · Seitenstruktur</p><h1>'+escape(page.title)+'</h1></div>'+placeholderPhoto+'</div></section><section class="section container"><p class="preview-placeholder">Die Inhalte dieser Seite werden in einem eigenen, abgestimmten Schritt entwickelt.</p></section>';
  const pageContent=content;
  const file=join(root,page.path==="/"?"index.html":page.path.slice(1),"index.html");
  // Root is a file, other routes use directory index files.
  const target=page.path==="/"?join(root,"index.html"):file;
  await mkdir(dirname(target),{recursive:true});
- await writeFile(target,renderPreview(page.path==="/"?{...page,...homeMeta,stylesheet:"/home.css"}:page.path==="/co2-waermepumpen"?{...page,...heatMeta,stylesheet:"/heat.css"}:page.path==="/co2-kaelteanlagen"?{...page,...coldMeta,stylesheet:"/heat.css"}:page.path==="/co2-energiezentralen"?{...page,...energyMeta,stylesheet:"/heat.css"}:page.path==="/co2"?{...page,...overviewMeta,stylesheet:"/heat.css"}:page.path==="/service"?{...page,...serviceMeta,stylesheet:"/heat.css"}:page,pageContent));
+ await writeFile(target,renderPreview(page.path==="/"?{...page,...homeMeta,stylesheet:"/home.css"}:page.path==="/co2-waermepumpen"?{...page,...heatMeta,stylesheet:"/heat.css"}:page.path==="/co2-kaelteanlagen"?{...page,...coldMeta,stylesheet:"/heat.css"}:page.path==="/co2-energiezentralen"?{...page,...energyMeta,stylesheet:"/heat.css"}:page.path==="/co2"?{...page,...overviewMeta,stylesheet:"/heat.css"}:page.path==="/service"?{...page,...serviceMeta,stylesheet:"/heat.css"}:page.path==="/anwendungen"?{...page,...appsMeta,stylesheet:"/heat.css"}:page,pageContent));
 }
 await writeFile(join(root,"robots.txt"),"User-agent: *\nDisallow: /\n");
 console.log("Isolierte Designvorschau: "+root+" (23 Seiten, noindex, keine Produktionsskripte).");
