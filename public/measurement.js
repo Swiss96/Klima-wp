@@ -26,6 +26,7 @@
       if(choice!=="allow"||!loaded||!data||data.success!==true||data.conversionEligible!==true||data.preview||typeof data.reference!=="string"||!/^KWP-ANF-[A-Z0-9-]+$/.test(data.reference)||counted.has(data.reference))return false;
       counted.add(data.reference);
       gtag("event","conversion",{send_to:"AW-18603099184/pSDYCPL09MEdELCI06ZF",value:1.0,currency:"CHF",transaction_id:data.reference});
+      gtag("event","generate_lead",{send_to:ga});
       return true;
     }
   };
