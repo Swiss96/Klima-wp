@@ -18,6 +18,7 @@ import {renderArticle} from "./articles.mjs";
 import {renderPlanning} from "./planning.mjs";
 import {preserveLegacyAnchors} from "./legacy-anchors.mjs";
 import {auditPreview} from "./audit-preview.mjs";
+import {images,applyPhotography} from "./photography.mjs";
 const root=fileURLToPath(new URL("../.rebuild-preview/",import.meta.url));
 const here=fileURLToPath(new URL("./",import.meta.url));
 await rm(root,{recursive:true,force:true});
@@ -28,6 +29,11 @@ await copyFile(join(here,"assets/klima-wp-logo-header.png"),join(root,"assets/kl
 const photoSource=join(here,"assets/home-plant.jpg");
 await copyFile(photoSource,join(root,"assets/home-plant.jpg"));
 for(const file of ["planungsrechner.mjs","projektcheckliste.js"])await copyFile(join(here,"../public",file),join(root,file));
+const available=new Set();
+const privateImages=process.env.KWP_PRIVATE_IMAGE_DIR;
+if(privateImages)for(const key of Object.keys(images)){
+ await copyFile(join(privateImages,key+".webp"),join(root,"assets",key+".webp"));available.add(key);
+}
 const hasPlantPhoto=true;
 const mainPages=new Map([
  ["/",{content:renderHomeContent({hasPlantPhoto}),meta:homeMeta,stylesheet:"/home.css"}],
@@ -48,7 +54,7 @@ for(const page of pages){
  if(!entry)throw Error("Missing page content: "+page.path);
  const target=page.path==="/"?join(root,"index.html"):join(root,page.path.slice(1),"index.html");
  await mkdir(dirname(target),{recursive:true});
- await writeFile(target,renderPreview({...page,...entry.meta,stylesheet:entry.stylesheet??"/heat.css"},preserveLegacyAnchors(page.path,entry.content)));
+ await writeFile(target,renderPreview({...page,...entry.meta,stylesheet:entry.stylesheet??"/heat.css"},preserveLegacyAnchors(page.path,applyPhotography(page.path,entry.content,available))));
 }
 await writeFile(join(root,"robots.txt"),"User-agent: *\nDisallow: /\n");
 console.log("Isolierte Designvorschau:",root,await auditPreview(root));

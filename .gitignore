@@ -1,0 +1,5 @@
+
+# Local preview only
+klima-wp-private-assets/
+.rebuild-preview/
+.rebuild-release/

@@ -8,6 +8,7 @@ import {renderRelease} from "./release.mjs";
 const repo=fileURLToPath(new URL("../",import.meta.url));
 const source=join(repo,"public"),preview=join(repo,".rebuild-preview"),root=join(repo,".rebuild-release");
 const output=join(root,"public");
+if(process.env.KWP_PRIVATE_IMAGE_DIR)throw Error("Private photo set is preview-only until image rights and release are approved.");
 await rm(root,{recursive:true,force:true});
 await mkdir(root,{recursive:true});
 await cp(source,output,{recursive:true});
