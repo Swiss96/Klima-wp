@@ -29,7 +29,10 @@
     });
   }
   system.addEventListener("change",update); update();
-  form.addEventListener("invalid",e=>{const details=e.target.closest("details");if(details)details.open=true;},true);
+  const clearResult=()=>{result.textContent="";};
+  form.addEventListener("input",clearResult);
+  form.addEventListener("change",clearResult);
+  form.addEventListener("invalid",e=>{clearResult();const details=e.target.closest("details");if(details)details.open=true;},true);
   // Development only: no network, no storage and no conversion.
   form.addEventListener("submit", e=>e.preventDefault());
   button.addEventListener("click",()=>{
