@@ -29,6 +29,7 @@
     });
   }
   system.addEventListener("change",update); update();
+  button.disabled=false;
   form.addEventListener("invalid",e=>{const details=e.target.closest("details");if(details)details.open=true;},true);
   form.addEventListener("submit",async e=>{
     e.preventDefault();
