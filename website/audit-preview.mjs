@@ -16,7 +16,8 @@ export async function auditPreview(root=previewRoot){
   if((html.match(/<main\b/g)||[]).length!==1)fail(path,"Expected exactly one main");
   if(!html.includes('content="noindex,nofollow"'))fail(path,"Missing noindex");
   if(/preview-placeholder|placeholder-page-hero|measurement\.js|\/api\/form/.test(html))fail(path,"Placeholder or production integration");
-  if(!/src="\/assets\/(?:home-plant\.jpg|(?:verdichter|anlage|regelung|manometer|waermetauscher|sensorik)\.webp)"/.test(html))fail(path,"Missing page photo");
+  if(path==="/"&&!/src="\/assets\/(?:home-plant\.jpg|verdichter\.webp)"/.test(html))fail(path,"Missing home photo");
+  if(path!=="/"&&html.includes('src="/assets/home-plant.jpg"'))fail(path,"Repeated generic photograph");
   if(!html.includes('name="description"'))fail(path,"Missing description");
   for(const id of Object.keys(legacyAnchors[path]||{}))if(!ids.includes(id))fail(path,"Missing legacy anchor "+id);
   docs.set(path,{html,ids:new Set(ids)});

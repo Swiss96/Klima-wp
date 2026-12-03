@@ -8,17 +8,19 @@ waermetauscher:[960,600,"Isolierte Wärmetauscher und Rohrleitungsanschlüsse","
 sensorik:[960,600,"Isolierte Rohrleitungen mit Sensoranschlüssen","Detailansicht von Rohrleitungen und Sensorik."]
 };
 export function imageFor(path){
-if(path==="/"||path==="/ueber-uns"||path==="/co2/anfrage")return "verdichter";
-if(["/co2","/co2-kaelteanlagen","/anwendungen"].includes(path))return "anlage";
-if(["/co2-waermepumpen","/co2-energiezentralen"].includes(path))return "waermetauscher";
+if(path==="/")return "verdichter";
+if(path==="/co2-kaelteanlagen")return "anlage";
+if(path==="/co2-energiezentralen")return "waermetauscher";
 if(path==="/service")return "regelung";
-if(["/fachpartner","/fachplanung","/projektcheckliste","/projektbeispiel"].includes(path))return "manometer";
-return "sensorik";
+if(path==="/fachplanung")return "manometer";
+if(path==="/wissen")return "sensorik";
+return null;
 }
 export function applyPhotography(path,content,available){
-const key=imageFor(path);if(!available.has(key))return content;
-const [w,h,alt,caption]=images[key];
+const key=imageFor(path);
 const re=/<figure class="(hero-photo|shared-plant-photo)"><img src="\/assets\/home-plant\.jpg"[^>]*><figcaption>[\s\S]*?<\/figcaption><\/figure>/;
 if(!re.test(content))throw Error("Expected image on "+path);
+if(!key||!available.has(key)){if(path==="/")return content;return content.replace(new RegExp("<div>"+re.source+"</div>"),"").replace(re,"");}
+const [w,h,alt,caption]=images[key];
 return content.replace(re,(_,cls)=>'<figure class="'+cls+' selected-photo selected-photo-'+key+'"><img src="/assets/'+key+'.webp" width="'+w+'" height="'+h+'" alt="'+alt+'" decoding="async"><figcaption>'+caption+'</figcaption></figure>');
 }
