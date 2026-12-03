@@ -34,7 +34,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Package exact source for local release preparation (no private photographs)
-        run: git archive --format=zip --output=.rebuild-review/KLIMA-WP-release-source.zip HEAD website public src tests package.json wrangler.jsonc
+        run: git archive --format=zip --output=.rebuild-review/KLIMA-WP-release-source.zip HEAD website public src tests package.json wrangler.jsonc sitemap.xml
       - name: Upload local build source
         uses: actions/upload-artifact@v4
         with:
