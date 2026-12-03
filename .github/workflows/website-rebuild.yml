@@ -1,0 +1,26 @@
+name: Website rebuild verification
+on:
+  push:
+    branches: [website-rebuild]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Native preview build
+        run: npm run rebuild:preview
+      - name: Existing website regression tests
+        run: npm run test:rebuild
+      - name: Existing CO2 tests
+        run: npm run test:co2
+      - name: Release candidate build (no deployment)
+        run: npm run rebuild:release-candidate
+      - name: Offline consent and conversion checks
+        run: node --test website/release-tracking.test.mjs

@@ -15,3 +15,6 @@ CO₂-Grosswärmepumpen, Kälteanlagen, Energiezentralen. Bewährte Anlagen beda
 
 ## Reihenfolge
 Startseite (sieben definierte Abschnitte), Grosswärmepumpen, Kälteanlagen, Energiezentralen, Anlagenübersicht, Anlagenservice, Anwendungen, Fachpartner, Über uns, CO₂-Wissen/Fachportal, Projektanfrage. Je Seite zuerst SEO-Recherche und Inhalt, dann Design/Implementierung, Prüfung und Freigabe. Bestehende SEO-URLs erhalten; Veröffentlichung nur mit geprüften Canonicals, Sitemap, Weiterleitungen und Produktionsmessung. Datenschutzhinweise und tatsächliche Leistungsversprechen vor Veröffentlichung prüfen. Keine internen Fundamentals veröffentlichen.
+
+## Release-Prüfung
+Der Workflow auf website-rebuild führt die nativen Builds und bestehenden Tests sowie Offline-Tests der Erfolgsmessung aus. Keine Zugangsdaten, keine E-Mail, kein Deployment. Der Release-Kandidat bleibt ausserhalb von public/. Letzte KI-Glättung der Anlagenfotos verworfen; keine neuen Bilder öffentlich abgelegt. Eine grüne CI ersetzt weder visuelle Abnahme noch echte Versandprüfung oder Nutzungsrechte.
