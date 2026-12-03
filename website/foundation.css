@@ -16,3 +16,6 @@
 
 /* Shared interim photograph; independent of the approved homepage styling. */
 .shared-plant-photo{margin:0 0 20px;min-width:0;max-width:100%}.shared-plant-photo img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:4px}.shared-plant-photo figcaption{font-size:.75rem;line-height:1.4;margin-top:8px;color:var(--muted)}.dark .shared-plant-photo figcaption{color:#d2e3eb}.placeholder-page-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}.placeholder-page-hero .shared-plant-photo{margin:0;max-width:520px}.placeholder-page-hero h1{overflow-wrap:anywhere}@media(max-width:850px){.placeholder-page-hero{grid-template-columns:1fr;gap:24px}}
+
+/* Zero-height historical anchors keep established URLs usable without new visible elements. */
+.legacy-anchor{display:block;height:0;min-height:0;flex:0 0 0;overflow:hidden;pointer-events:none}

@@ -11,7 +11,8 @@
     "mailtest:cloud": "bash scripts/mailtest.sh",
     "mailtest:delete": "wrangler delete --config wrangler.mailtest.jsonc",
     "rebuild:preview": "node website/build-preview.mjs",
-    "test:rebuild": "node --test website/foundation.test.mjs"
+    "test:rebuild": "node --test website/foundation.test.mjs",
+    "audit:rebuild": "node website/audit-preview.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
