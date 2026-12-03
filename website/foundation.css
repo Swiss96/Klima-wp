@@ -21,3 +21,6 @@
 .legacy-anchor{display:block;height:0;min-height:0;flex:0 0 0;overflow:hidden;pointer-events:none}
 
 .selected-photo-anlage img{aspect-ratio:3/4;object-fit:contain;max-height:470px;background:#102b38}.selected-photo img{max-width:100%}@media(max-width:600px){.selected-photo-anlage img{max-height:370px}}
+
+/* Subtle photographic presentation only: original machine details and image files stay unchanged. */
+.hero-photo img,.shared-plant-photo img{filter:brightness(1.02) contrast(1.035) saturate(1.02)}

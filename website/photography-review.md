@@ -1,1 +1,3 @@
 Sechs lokale WebP-Motive. Bildzuordnung nach Seite. Digital neutralisierte Aufnahmen als illustrative Motive, keine Referenzbehauptung. Öffentliches Repository: keine neuen Bilddateien im Git. KWP_PRIVATE_IMAGE_DIR aktiviert private Vorschau; Standardbuild bleibt bei Platzhalter. Release mit privatem Bildsatz blockiert. Bildrechte und technische Zuordnung vor Veröffentlichung prüfen.
+
+Dezente, reversible CSS-Farbkorrektur aller Anlagenfotos: Helligkeit 1.02, Kontrast 1.035, Sättigung 1.02. Keine generative Retusche, keine Änderung der Bilddateien, Geometrie, Beschriftungen oder Logos. Kein Einfluss auf Markenlogo und technische Diagramme. Bildunterschriften bleiben entfernt.
