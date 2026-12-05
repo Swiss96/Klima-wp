@@ -1,0 +1,21 @@
+/* Authentic monitoring preview – service page only. */
+.kw-monitor-preview{margin:0;min-width:0;background:#0d2229;border:1px solid #36525b;border-radius:8px;overflow:hidden;color:#e8f3f3;line-height:1.4}
+.kw-monitor-heading{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #36525b}
+.kw-monitor-mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid #47766f;border-radius:10px;background:#173c3b;color:#76d5c2;flex:none}
+.kw-monitor-mark svg{width:23px;height:23px}
+.kw-monitor-heading strong,.kw-monitor-heading small{display:block;letter-spacing:.12em}
+.kw-monitor-heading strong{font-size:.92rem}.kw-monitor-heading small{font-size:.65rem;color:#b2cbd0;margin-top:2px}
+.kw-monitor-content{padding:18px 18px 10px;background:#132c34}
+.kw-monitor-title{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:1.05rem}
+.kw-monitor-title span{color:#b2e3da;font-size:.75rem;border:1px solid #47766f;border-radius:5px;padding:4px 9px}
+.kw-monitor-caption{font-size:.8rem;color:#b2cbd0;margin:8px 0 14px}
+.kw-monitor-legend{display:flex;flex-wrap:wrap;gap:7px 13px;margin-bottom:14px}
+.kw-monitor-legend span{display:inline-flex;align-items:center;gap:6px;color:#d9e8eb;font-size:.72rem}
+.kw-monitor-legend i{width:8px;height:8px;background:var(--curve);border-radius:50%;flex:none}
+.kw-monitor-content img{width:100%;height:auto;display:block}
+.kw-monitor-preview figcaption{padding:12px 18px 0;font-size:.76rem;color:#b2cbd0}
+.dark .kw-monitor-link{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:48px;padding:12px 18px;color:#9ce6d9;font-weight:650;font-size:.9rem;text-decoration:none}
+.dark .kw-monitor-link:hover{text-decoration:underline}
+.kw-monitor-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:20px}
+.kw-monitor-note{font-size:.8rem;color:#d2e3eb;margin-top:14px}
+@media(max-width:760px){.kw-monitor-heading{padding:13px 14px}.kw-monitor-content{padding:14px 12px 8px}.kw-monitor-preview figcaption{padding-inline:14px}.dark .kw-monitor-link{padding-inline:14px}.kw-monitor-actions{align-items:flex-start;flex-direction:column}.kw-monitor-actions .button{width:100%}}
