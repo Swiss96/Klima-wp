@@ -14,6 +14,11 @@
     const roles=new Map([["heating","Heizungsbauer"],["cooling","Kälteanlagenbauer"],["engineering","Ingenieurbüro"]]);
     const role=roles.get(params.get("role"));
     if(params.get("partner")==="1"&&role) form.elements.kundenrolle.value=role;
+    if(preset==="ENERGY"){
+      const concept=params.get("concept");
+      if(concept==="recovery") form.elements.waermerueckgewinnung.value="Ja";
+      if(concept==="combined") form.elements.heizbetrieb.value="Heizen und Kühlen";
+    }
     if(preset!=="HEAT") return;
     const sources=new Map([["air","Aussenluft"],["groundwater","Grundwasser"],["brine","Sole"],["waste","Prozessabwärme"],["refrigeration","Kälteanlage"]]);
     const source=sources.get(params.get("source"));
