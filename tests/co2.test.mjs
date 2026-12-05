@@ -48,7 +48,8 @@ test("Anlagenservice: Kontakt zum eigenen Anlagenbestand",async()=>{
  const service=await readFile(new URL("../public/service.html",import.meta.url),"utf8");
  const contact=service.slice(service.indexOf('id="kontakt"'),service.indexOf('</section>',service.indexOf('id="kontakt"')));
  assert.ok(contact.includes('href="mailto:info@klima-wp.ch"'));
- assert.ok(contact.includes('href="tel:+41794181889"'));
+ assert.ok(!contact.includes('href="tel:')); // Service contact deliberately uses email, not a public phone number.
+ assert.ok(contact.includes('href="/co2/anfrage"'));
 });
 
 test("CO₂ SEO: verlinkte Anwendungsseiten mit eigenen Canonicals und Sitemap",async()=>{
