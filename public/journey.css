@@ -81,3 +81,5 @@
  .j-concepts article{padding-top:12px}
 }
 @media(prefers-reduced-motion:reduce){.journey *{scroll-behavior:auto!important;transition:none!important}}
+
+.j-source-links{display:grid;gap:10px}.j-concepts .j-link{min-height:44px;display:flex;align-items:center;width:fit-content}.j-concepts [aria-current="true"]{text-decoration:underline;text-underline-offset:4px}.j-source-status{border-left:3px solid var(--blue);padding:8px 12px;color:var(--ink);font-weight:600;background:#fff}.j-source-status[hidden]{display:none}

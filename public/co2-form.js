@@ -15,6 +15,9 @@
     const role=roles.get(params.get("role"));
     if(params.get("partner")==="1"&&role) form.elements.kundenrolle.value=role;
     if(preset!=="HEAT") return;
+    const sources=new Map([["air","Aussenluft"],["groundwater","Grundwasser"],["brine","Sole"],["waste","Prozessabwärme"],["refrigeration","Kälteanlage"]]);
+    const source=sources.get(params.get("source"));
+    if(source) form.elements.waermequelle.value=source;
     const application=applications.get(params.get("application"));
     if(application) form.elements.waermeanwendung.value=application;
     if(params.get("project")==="replacement") form.elements.projektart.value="Anlagenersatz";
