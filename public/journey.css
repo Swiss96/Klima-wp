@@ -91,3 +91,23 @@
 .j-app-list article{padding:12px 0;border-bottom:1px solid var(--line)}.j-app-list article:first-child{padding-top:0}.j-app-list h3{font-size:1.1rem;margin-bottom:6px}.j-app-list p{margin:0;color:var(--muted)}
 .j-energy-example{padding:clamp(14px,3vw,30px);border-radius:4px}.j-energy-example .energy-balance{margin-top:16px}.j-detail-body>.heat-list{margin-top:24px}.j-detail-body .energy-design-result{min-width:0}
 @media(max-width:760px){.journey .j-concepts-two{grid-template-columns:minmax(0,1fr);gap:20px}.j-product-entry:not(:last-child){border-bottom:1px solid var(--line);padding-bottom:20px}.j-product-entry .j-product{border:0;padding-bottom:0}.j-energy-example{padding:12px}}
+
+/* Quiet editorial library and service pages. No additional navigation or cards. */
+.j-library-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:22px}
+.j-library-heading h2,.j-library-heading .j-note{margin:0}
+.j-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(28px,6vw,80px);row-gap:30px}
+.j-knowledge-group{min-width:0}
+.j-knowledge-group h2{font-size:1.25rem;letter-spacing:-.015em;color:var(--blue);margin-bottom:10px}
+.j-knowledge-group .j-choice-list a{padding:12px 0;min-height:58px}
+.j-knowledge-group .j-choice-list strong{font-size:1rem;line-height:1.35}
+.j-knowledge-group .j-choice-list small{font-size:.83rem}
+.journey .j-service-list{display:block;max-width:100%;border:0;padding:0;background:transparent}
+.j-detail>summary small{display:block;font-size:.88rem;font-weight:400;color:var(--muted);margin-top:4px;line-height:1.4}
+.j-service-list .j-detail-body p{max-width:78ch}
+.j-service-photo{margin:0;min-width:0}
+.j-service-photo img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:4px}
+.j-plain-list{padding-inline-start:20px;margin:0;line-height:1.55}
+.j-plain-list li+li{margin-top:8px}
+.j-responsibility>div{padding-top:15px;border-top:2px solid var(--blue)}
+.j-responsibility h3{margin-bottom:12px}
+@media(max-width:760px){.j-library-grid{grid-template-columns:minmax(0,1fr);row-gap:24px}.j-library-heading{margin-bottom:24px}.j-library-heading .j-note{font-size:.75rem}.j-knowledge-group h2{font-size:1.15rem}.j-knowledge-group .j-choice-list a{min-height:56px}.j-service-photo img{aspect-ratio:16/9}}
