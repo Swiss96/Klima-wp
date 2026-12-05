@@ -21,3 +21,6 @@ test("Customer journey: products, service and optional project details",async()=
  assert.ok(form.indexOf('id="kw-kontakt"')<form.indexOf('id="kw-technische-angaben"'));
  assert.ok(service.includes("kw-service-entry"));
 });
+
+
+test("Monitoring-Demo: simuliert, lokal und ohne Live-Zugang",async()=>{const page=await read("monitoring-demo.html"),script=await read("monitoring-demo.js"),service=await read("service.html"),home=await read("index.html");for(const h of [page,service,home])assert.ok(!h.includes("dashboard.klima-wp.ch"));for(const h of [service,home])assert.ok(h.includes('href="/monitoring-demo"'));assert.ok(page.includes("Simulierte Beispieldaten"));assert.ok(!/\b(?:fetch|WebSocket|XMLHttpRequest|EventSource)\s*\(/.test(script));const core=new Function("return "+script)();for(const n of [15,60,1440,4320]){const a=core.series(n);assert.equal(a.length,n+1);assert.equal(a.at(-1).minute,0);assert.ok(a.every(p=>core.defs.every(d=>Number.isFinite(p[d.id])&&p[d.id]>=d.min&&p[d.id]<=d.max)));}assert.equal(core.csv(15,["outlet"]).split("\r\n").length,17);assert.match(core.csv(15,["outlet"]),/SIMULIERT/);});

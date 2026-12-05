@@ -1,0 +1,31 @@
+(()=>{"use strict";
+const defs=[["outside","Aussentemperatur","°C","#44d5c4",-10,90],["inlet","Wassereintritt","°C","#ffbc76",-10,90],["outlet","Wasseraustritt","°C","#79b8ff",-10,90],["source","Quellenaustritt","°C","#a4d27b",-10,90],["high","Hochdruck","bar","#ef8aa4",0,120],["low","Niederdruck","bar","#b6a0fa",0,120],["speed","Verdichterfrequenz","Hz","#f1dc7a",0,100]].map(([id,label,unit,color,min,max])=>({id,label,unit,color,min,max}));
+const standard=["outside","inlet","outlet","speed"],ranges=[15,60,1440,4320],round=n=>Math.round(n*10)/10;
+function point(minute){const x=minute+4320,a=Math.sin(x/11),b=Math.sin(x/43),c=Math.sin(x/229),d=Math.sin(x/17);return {minute,outside:round(2.4+3.1*c+.3*b),inlet:round(41.6+1.6*b+.5*a),outlet:round(69.8+.8*a+.6*b),source:round(4.8+1.2*c-.2*d),high:round(94+3.3*b+1.4*a),low:round(36+1.3*c+.5*d),speed:round(58+9*b+5*d)}}
+function series(range){if(!ranges.includes(range))throw new RangeError("invalid range");return Array.from({length:range+1},(_,i)=>point(i-range))}
+function csv(range,ids){const fields=defs.filter(d=>ids.includes(d.id));return "\ufeff"+[["Datenart","Minute relativ",...fields.map(d=>d.label+" ("+d.unit+")")].join(";"),...series(range).map(p=>["SIMULIERT",p.minute,...fields.map(d=>p[d.id].toFixed(1).replace(".",","))].join(";"))].join("\r\n")}
+if(typeof document==="undefined")return {defs,point,series,csv};
+const q=id=>document.getElementById(id),fmt=n=>n.toFixed(1),latest=point(0);
+let range=60,selected=new Set(standard);
+q("metrics").innerHTML=defs.slice(0,4).map(d=>'<article class="metric"><p>'+d.label+'</p><strong>'+fmt(latest[d.id])+'</strong><span class="unit">'+d.unit+'</span><small>Simulierter Wert</small></article>').join("");
+q("operating").innerHTML=defs.slice(4).map(d=>'<div><dt>'+d.label+'</dt><dd>'+fmt(latest[d.id])+' '+d.unit+'</dd></div>').join("")+'<div><dt>Betriebsart</dt><dd>Heizen (Demo)</dd></div>';
+function controls(){q("curves").innerHTML=defs.map(d=>'<button data-curve="'+d.id+'" aria-pressed="'+selected.has(d.id)+'"><i style="--curve:'+d.color+'"></i>'+d.label+' <strong>'+fmt(latest[d.id])+' '+d.unit+'</strong></button>').join("")}
+function timeLabel(m){const n=Math.abs(m);return !n?"0":n>=1440?"−"+(n/1440).toFixed(n%1440?1:0)+" d":n>=60?"−"+(n/60).toFixed(n%60?1:0)+" h":"−"+n+" min"}
+function draw(){const data=series(range),step=Math.max(1,Math.ceil(range/200)),points=data.filter((_,i)=>i%step===0||i===data.length-1),fields=defs.filter(d=>selected.has(d.id)),w=720,h=300,L=72,R=104,T=25,B=40,pw=w-L-R,ph=h-T-B,units=[...new Set(fields.map(d=>d.unit))];
+let svg='<svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="'+L+'" y="'+T+'" width="'+pw+'" height="'+ph+'" fill="#10262e" stroke="#36515a"/>';
+for(let i=0;i<=4;i++){const y=T+ph*i/4;svg+='<path d="M'+L+' '+y+'H'+(w-R)+'" stroke="#2d4952"/>';units.forEach((unit,j)=>{const d=fields.find(x=>x.unit===unit),v=Math.round(d.max-(d.max-d.min)*i/4),x=j===0?L-8:w-R+8+(j-1)*49;svg+='<text x="'+x+'" y="'+(y+4)+'" text-anchor="'+(j===0?'end':'start')+'" fill="#a6c0c6" font-size="12">'+v+'</text>';if(i===0)svg+='<text x="'+x+'" y="15" text-anchor="'+(j===0?'end':'start')+'" fill="#a6c0c6" font-size="12">'+unit+'</text>'})}
+for(let i=0;i<=4;i++){const x=L+pw*i/4;svg+='<path d="M'+x+' '+T+'V'+(h-B)+'" stroke="#2d4952"/><text x="'+x+'" y="'+(h-13)+'" text-anchor="middle" fill="#a6c0c6" font-size="13">'+timeLabel(Math.round(-range+range*i/4))+'</text>'}
+for(const d of fields){const line=points.map(p=>(L+pw*(p.minute+range)/range).toFixed(2)+','+(T+ph*(1-(p[d.id]-d.min)/(d.max-d.min))).toFixed(2)).join(" ");svg+='<polyline points="'+line+'" fill="none" stroke="'+d.color+'" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'}
+if(!fields.length)svg+='<text x="'+(L+pw/2)+'" y="'+(T+ph/2)+'" text-anchor="middle" fill="#a6c0c6" font-size="16">Messgrössen auswählen</text>';
+q("chart").innerHTML=svg+'</svg>';q("chart").setAttribute("aria-label",fields.length?"Simulierter Verlauf: "+fields.map(d=>d.label).join(", "):"Keine Messgrösse ausgewählt");q("chart-info").textContent=fields.length+" Kurven · "+data.length.toLocaleString("de-CH")+" Beispielzeitpunkte · relative Zeit bis 0 · keine Live-Daten";q("table").innerHTML=fields.map(d=>'<tr><td>'+d.label+'</td><td>'+fmt(latest[d.id])+' '+d.unit+'</td></tr>').join("")||'<tr><td colspan="2">Keine Messgrösse ausgewählt.</td></tr>';q("export").disabled=!fields.length}
+function update(){controls();draw()}
+const views=["overview","parameters","trend","alarms"];
+function show(view){if(!views.includes(view))return;views.forEach(id=>q(id).hidden=id!==view);document.querySelectorAll("[data-view]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.view===view)));if(view==="trend")update()}
+document.querySelectorAll("[data-view]").forEach(el=>el.addEventListener("click",()=>show(el.dataset.view)));
+q("jump").addEventListener("click",()=>{show("trend");q("trend-title").scrollIntoView({block:"nearest"})});
+document.querySelectorAll("[data-range]").forEach(el=>el.addEventListener("click",()=>{const v=Number(el.dataset.range);if(!ranges.includes(v))return;range=v;document.querySelectorAll("[data-range]").forEach(btn=>btn.setAttribute("aria-pressed",String(Number(btn.dataset.range)===range)));draw()}));
+q("curves").addEventListener("click",e=>{const btn=e.target.closest("[data-curve]");if(!btn)return;const id=btn.dataset.curve;if(!defs.some(d=>d.id===id))return;if(selected.has(id))selected.delete(id);else selected.add(id);update();q("curves").querySelector('[data-curve="'+id+'"]')?.focus()});
+q("all").addEventListener("click",()=>{selected=new Set(defs.map(d=>d.id));update()});q("reset").addEventListener("click",()=>{selected=new Set(standard);update()});
+q("export").addEventListener("click",()=>{if(!selected.size)return;const blob=new Blob([csv(range,[...selected])],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="KLIMA-WP-Monitoring-DEMO-"+range+"min.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+update();
+})();
