@@ -96,3 +96,6 @@ test("SEO: retired offers return 410 and obsolete product routes return 301",asy
  assert.equal(urls.length,new Set(urls).size);
  for(const path of urls){assert.ok(!retired.includes(path.slice(1)));assert.ok(!Object.hasOwn(replacements,path.slice(1)));const page=await readFile(new URL("../public/"+(path==="/"?"index":path.slice(1))+".html",import.meta.url),"utf8");assert.ok(page.includes('rel="canonical" href="https://klima-wp.ch'+path+'"'));assert.ok(!/<meta[^>]*name="robots"[^>]*content="[^"]*noindex/i.test(page));}
 });
+
+
+test("Frühe Projektanfrage ohne fixen Standort und Projektart",async()=>{const r=await send({projektart:"Noch offen",standort_ort:""});assert.equal(r.status,200);assert.equal(r.body.conversionEligible,true);assert.equal(r.mails.length,1);assert.ok(r.mails[0].text.includes("Projektart: Noch offen"));});

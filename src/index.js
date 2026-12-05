@@ -2516,8 +2516,8 @@ async function handleForm(
 
   if (type === "co2_projekt") {
     const systems = new Set(["COOL","OPEN","COMPACT","POWER","ENERGY","HEAT","CHILL","INDUSTRY"]);
-    if (!systems.has(value(form, "system")) || !["Neuanlage","Anlagenersatz","Erweiterung"].includes(value(form,"projektart")) || !value(form,"firma") || !value(form,"vorname") || !value(form,"name") || !value(form,"standort_ort") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja") {
-      return jsonError("Bitte ergänzen Sie System, Projektart, Standort, Kontaktdaten und Einwilligung.", 400);
+    if (!systems.has(value(form, "system")) || !["Neuanlage","Anlagenersatz","Erweiterung","Noch offen"].includes(value(form,"projektart")) || !value(form,"firma") || !value(form,"vorname") || !value(form,"name") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja") {
+      return jsonError("Bitte ergänzen Sie System, Projektart, Kontaktdaten und Einwilligung.", 400);
     }
   }
 

@@ -30,22 +30,40 @@
   applyPreset();
   const role = document.getElementById("kw-role");
   if (role && new URLSearchParams(location.search).get("partner")==="1") { const marker=document.createElement("input"); marker.type="hidden"; marker.name="anfragekanal"; marker.value="Fachpartner"; form.appendChild(marker); }
+  const fileInput=form.elements.unterlagen;
+  const fileStatus=document.getElementById("kw-file-status");
+  const summary=document.getElementById("kw-preset-summary");
+  function updateSummary(){
+    const names=["waermequelle","waermeanwendung","heizbetrieb","waermerueckgewinnung"];
+    const values=names.map(name=>form.elements[name]).filter(el=>el&&el.value&&!el.closest("fieldset")?.disabled).map(el=>el.name==="waermerueckgewinnung"?"Wärmerückgewinnung: "+el.value:el.value);
+    summary.hidden=!values.length; summary.textContent=values.length?"Ausgewählt: "+values.join(" · "):"";
+  }
+  function validateFiles(){
+    const files=Array.from(fileInput.files);
+    const bytes=files.reduce((sum,f)=>sum+f.size,0);
+    const allowed=/\.(pdf|jpg|jpeg|png|webp|heic|heif)$/i;
+    const error=files.length>5?"Maximal 5 Dateien auswählen.":files.some(f=>f.size>3*1024*1024)?"Eine Datei überschreitet 3 MB.":bytes>5*1024*1024?"Die Anhänge überschreiten insgesamt 5 MB.":files.some(f=>!allowed.test(f.name))?"Bitte nur PDF- oder Bilddateien auswählen.":"";
+    fileInput.setCustomValidity(error);
+    fileStatus.textContent=error||(files.length?files.length+" "+(files.length===1?"Datei":"Dateien")+" ausgewählt · "+(bytes/1024/1024).toFixed(2)+" MB":"");
+    return !error;
+  }
+  fileInput.addEventListener("change",validateFiles);
+  form.addEventListener("change",updateSummary);
   function update() {
     form.querySelectorAll("[data-systems]").forEach(el=>{
       const show=el.dataset.systems.split(" ").includes(system.value);
       el.hidden=!show; el.disabled=!show;
     });
+    updateSummary();
   }
-  system.addEventListener("change",update); update();
+  system.addEventListener("change",update); update(); validateFiles();
   button.disabled=false;
   form.addEventListener("invalid",e=>{const details=e.target.closest("details");if(details)details.open=true;},true);
   form.addEventListener("submit",async e=>{
     e.preventDefault();
-    if(button.disabled||!form.reportValidity()) return;
-    const files=Array.from(form.elements.unterlagen.files);
-    if(files.length>5 || files.some(f=>f.size>3*1024*1024) || files.reduce((s,f)=>s+f.size,0)>5*1024*1024){
-      result.textContent="Bitte beachten Sie die Dateigrössen und die maximale Anzahl Anhänge."; return;
-    }
+    if(button.disabled) return;
+    validateFiles();
+    if(!form.reportValidity()) return;
     button.disabled=true; result.textContent="Anfrage wird gesendet …";
     try{
       const response=await fetch(form.action,{method:"POST",body:new FormData(form)});
@@ -54,8 +72,8 @@
       result.textContent=(data.preview?"Test erfolgreich. Es wurde keine E-Mail versendet. Testreferenz: ":"Vielen Dank. Ihre Anfrage ist eingegangen. Referenz: ")+data.reference;
       // Tracking must never change the outcome of a successful submission.
       try{window.kwpMeasurement?.trackQuote(data);}catch{}
-      form.reset(); applyPreset(); update();
-    }catch(err){result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen.";}
+      form.reset(); applyPreset(); update(); validateFiles(); result.focus();
+    }catch(err){result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen."; result.focus();}
     finally{button.disabled=false;}
   });
 })();
