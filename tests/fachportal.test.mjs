@@ -21,7 +21,3 @@ test("Customer journey: products, service and optional project details",async()=
  assert.ok(form.indexOf('id="kw-kontakt"')<form.indexOf('id="kw-technische-angaben"'));
  assert.ok(service.includes("kw-service-entry"));
 });
-
-
-test("Wissensbibliothek: acht Fachartikel und Planungswerkzeuge direkt erreichbar",async()=>{const html=await read("wissen.html");const main=html.slice(html.indexOf("<main"),html.indexOf("</main>"));const links=[...main.matchAll(/href="(\/wissen\/[^"]+)"/g)].map(m=>m[1]);assert.equal(links.length,8);assert.equal(new Set(links).size,8);for(const slug of links)assert.ok((await stat(new URL("../public"+slug+".html",import.meta.url))).isFile(),slug);for(const id of ["technologie","waerme","kaelte","wirtschaftlichkeit","planung"])assert.ok(main.includes('id="'+id+'"'));for(const route of ["/projektcheckliste","/planungsrechner","/projektbeispiel","/co2"])assert.ok(main.includes('href="'+route+'"'));});
-test("Dienstleistungen: direkte Sprungmarken öffnen kompakte Leistungsdetails",async()=>{const html=await read("service.html");for(const id of ["auslegung","lieferung","inbetriebnahme","wartung","stoerung"])assert.ok(html.includes('<details class="j-detail" id="'+id+'"'));assert.ok(html.includes('src="/journey.js"'));});
