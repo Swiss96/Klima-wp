@@ -1,0 +1,32 @@
+name: Planner production status
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/planner-live-status.yml'
+permissions:
+  contents: read
+jobs:
+  production-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read public production endpoints (no mail or data writes)
+        shell: bash
+        run: |
+          set -uo pipefail
+          for origin in https://klima-wp.ch https://www.klima-wp.ch; do
+            echo "Origin: $origin"
+            for endpoint in /co2-planungsrechner /datenschutz-planer /api/planner/status; do
+              body=$(mktemp)
+              status=$(curl -sS -L --max-redirs 3 --connect-timeout 10 --max-time 20 -o "$body" -w '%{http_code} %{url_effective}' -H 'Cache-Control: no-cache' "$origin$endpoint") || status="connection failed"
+              echo "$endpoint -> $status"
+              if [[ "$endpoint" == "/api/planner/status" ]]; then
+                node -e 'try {const x=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); console.log(JSON.stringify({ok:x.ok===true,mode:x.mode==="direct"?"direct":x.mode==="verified"?"verified":"unavailable",privacyUrl:x.privacyUrl==="https://klima-wp.ch/datenschutz-planer"?"configured":"other or absent"}))} catch {console.log("No JSON status")}' "$body"
+              elif [[ "$endpoint" == "/co2-planungsrechner" ]]; then
+                grep -q 'cp-tool-frame' "$body" && echo "New planner layout present" || echo "New planner layout not found"
+              fi
+              rm -f "$body"
+            done
+          done
