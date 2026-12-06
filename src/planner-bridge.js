@@ -1,15 +1,16 @@
 // Same-origin bridge to the existing ERP worker. No arbitrary forwarding, no credentials in the browser.
 const origin="https://klima-wp.ch";
+const publicOrigins=new Set([origin,"https://www.klima-wp.ch"]);
 const paths=new Set(["/api/planner/status","/api/planner/verify","/api/planner/report"]);
 const reply=(body,status)=>Response.json(body,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 export async function plannerBridge(request,env){
  const url=new URL(request.url);
  if(!paths.has(url.pathname))return null;
- if(url.origin!==origin||url.search||env.PLANNER_REPORT_BRIDGE_ENABLED!=="true"||typeof env.PLANNER_BACKEND?.fetch!=="function")return reply({ok:false},503);
+ if(!publicOrigins.has(url.origin)||url.search||env.PLANNER_REPORT_BRIDGE_ENABLED!=="true"||typeof env.PLANNER_BACKEND?.fetch!=="function")return reply({ok:false},503);
  const status=url.pathname==="/api/planner/status";
  if(request.method!==(status?"GET":"POST"))return reply({ok:false},405);
- if(request.headers.get("sec-fetch-site")==="cross-site"||(!status&&request.headers.get("origin")!==origin))return reply({ok:false},403);
- const headers=new Headers({"Accept":"application/json"});
+ if(request.headers.get("sec-fetch-site")==="cross-site"||(!status&&request.headers.get("origin")!==url.origin))return reply({ok:false},403);
+ const headers=new Headers({"Accept":"application/json","Origin":origin});
  if(!status){
   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type")??""))return reply({ok:false},400);
   const ip=request.headers.get("CF-Connecting-IP");
