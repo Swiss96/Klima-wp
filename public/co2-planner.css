@@ -1,0 +1,28 @@
+#co2-planner-app{max-width:880px;margin:0 auto;color:#0b2534;line-height:1.5}
+#co2-planner-app [hidden]{display:none!important}
+#co2-planner-app h3{font-size:1.4rem;margin:1rem 0}
+#co2-planner-app h4{font-size:1.05rem;margin:0 0 .7rem}
+#co2-planner-app p{margin:.45rem 0}
+#co2-planner-app label{display:block;font-size:.91rem;font-weight:650;margin:.65rem 0}
+#co2-planner-app input:not([type=checkbox]),#co2-planner-app select{display:block;width:100%;min-width:0;min-height:46px;border:1px solid #bdcbd0;border-radius:8px;background:white;color:#0b2534;padding:.6rem .7rem;font:inherit;font-size:16px;box-sizing:border-box;margin-top:.25rem}
+#co2-planner-app .cp-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;background:white;border:1px solid #d5dfe2;border-radius:12px;padding:.45rem}
+#co2-planner-app .cp-steps button{border:0;border-radius:8px;background:#f1f5f6;color:#0b2534;min-height:48px;padding:.45rem .15rem;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#co2-planner-app .cp-steps button[aria-current=step]{background:#0b2534;color:white}
+#co2-planner-app .cp-panel{border:1px solid #d5dfe2;border-radius:12px;padding:1rem;margin:.8rem 0;background:white}
+#co2-planner-app .cp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .8rem}
+#co2-planner-app .cp-line{display:flex;justify-content:space-between;align-items:start;gap:1rem;border-bottom:1px solid #e4eaec;padding:.65rem 0;font-size:.92rem}
+#co2-planner-app .cp-line strong{text-align:right;overflow-wrap:anywhere}
+#co2-planner-app .cp-note{font-size:.81rem;font-weight:400;color:#415862}
+#co2-planner-app .cp-notes p{font-size:.9rem}
+#co2-planner-app .cp-measure{display:flex;align-items:start;gap:.65rem;border:1px solid #d5dfe2;border-radius:8px;padding:.75rem;cursor:pointer}
+#co2-planner-app .cp-measure input{width:20px;height:20px;flex-shrink:0;margin:.2rem 0 0;accent-color:#176a45}
+#co2-planner-app .cp-measure span{display:block}
+#co2-planner-app .cp-state{font-size:.82rem;margin:.2rem 0}
+#co2-planner-app .cp-danger{background:#fff0ef;border-color:#e2a3a0;color:#762624}
+#co2-planner-app .cp-planned{background:#eef9f1;border-color:#a8d3b5;color:#205e37}
+#co2-planner-app .cp-neutral{background:#f2f5f6}
+#co2-planner-app .cp-warn{background:#fff8e8;border-color:#ebc67c}
+#co2-planner-app .cp-actions{display:flex;gap:.6rem;margin-top:1rem}
+#co2-planner-app .cp-actions button{flex:1;white-space:normal}
+#co2-planner-app summary{font-weight:700;cursor:pointer}
+@media(max-width:520px){#co2-planner-app .cp-grid{grid-template-columns:1fr}#co2-planner-app .cp-panel{padding:.8rem}#co2-planner-app .cp-steps button{font-size:.72rem}}
