@@ -30,6 +30,7 @@ export async function mountReport(node,getPayload){
   try{
    const res=await fetch("/api/planner/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({request}),cache:"no-store",credentials:"omit"});
    const result=await res.json();
+   if(res.status===422&&result.code==="PLANNING_BLOCKED"){status.textContent="Die Planung erfüllt die Voraussetzungen für den PDF-Bericht noch nicht. Bitte Ergebnis, Aufstellung und Schutzmassnahmen prüfen.";return;}
    if(res.status===429){status.textContent="Versandlimit erreicht. Bitte später erneut versuchen.";return;}
    finished=true;
    status.textContent=res.ok&&result.ok?"Der Maildienst hat Ihren Bericht angenommen. Bitte prüfen Sie Ihr Postfach.":"Versand nicht bestätigt. Bitte keine unmittelbare Mehrfachanfrage auslösen; kontaktieren Sie info@klima-wp.ch.";
