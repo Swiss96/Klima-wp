@@ -9,13 +9,13 @@ export async function mountReport(node,getPayload){
  if(node.dataset.checked==="true"||node.dataset.checked==="loading")return;
  node.dataset.checked="loading";
  const unavailable=()=>{node.dataset.checked="false";node.innerHTML='<h4>PDF-Bericht per E-Mail</h4><p role="status">Der Versanddienst ist zurzeit nicht erreichbar. Ihre Berechnung bleibt erhalten.</p><button type="button" class="button secondary" data-retry>Erneut prüfen</button>';node.querySelector("[data-retry]").addEventListener("click",()=>void mountReport(node,getPayload),{once:true});};
- if(location.origin!=="https://klima-wp.ch"){unavailable();return;}
+ if(!["https://klima-wp.ch","https://www.klima-wp.ch"].includes(location.origin)){unavailable();return;}
  let ready;
  try{
   const res=await fetch("/api/planner/status",{cache:"no-store",credentials:"omit"});
   ready=await res.json();
   const u=new URL(ready.privacyUrl);
-  if(!res.ok||!ready.ok||ready.mode!=="direct"||u.origin!==location.origin||u.pathname==="/"||u.search||u.hash){unavailable();return;}
+  if(!res.ok||!ready.ok||ready.mode!=="direct"||u.origin!=="https://klima-wp.ch"||u.pathname==="/"||u.search||u.hash){unavailable();return;}
  }catch{unavailable();return;}
  node.dataset.checked="true";
  node.innerHTML='<h4>Technischer Vorplanungsbericht per E-Mail</h4><p>Kostenlos. Keine Registrierung, kein Bestätigungscode.</p><form autocomplete="off"><fieldset><label>Firma / Planungsbüro (optional)<input name="company" maxlength="160"></label><label>Projektbezeichnung (optional)<input name="name" maxlength="160"></label><label>Projektort (optional)<input name="place" maxlength="160"></label><label>E-Mail-Adresse<input name="email" type="email" maxlength="254" autocomplete="email" required></label><label class="cp-measure"><input name="privacy" type="checkbox" required><span>Ich akzeptiere die <a data-privacy target="_blank" rel="noopener noreferrer">Datenschutzbestimmungen</a>.</span></label><p class="cp-note">Bitte verwenden Sie Ihre eigene E-Mail-Adresse. Die Daten dienen der Berichtszustellung und projektbezogenen Bearbeitung. Keine automatische Werbung.</p><button type="submit" class="button primary">PDF-Bericht anfordern</button></fieldset><p role="status" aria-live="polite"></p></form>';
