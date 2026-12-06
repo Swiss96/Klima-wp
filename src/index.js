@@ -1,3 +1,4 @@
+import { plannerBridge } from "./planner-bridge.js";
 import { seoRoute } from "./seo-routes.js";
 const RECIPIENT = "info@klima-wp.ch";
 const SENDER = "auftraege@klima-wp.ch";
@@ -2874,6 +2875,9 @@ export default {
     const url =
       new URL(request.url);
 
+
+    const plannerResponse = await plannerBridge(request, env);
+    if (plannerResponse) return plannerResponse;
 
     // Retired offers and consolidated product pages; keep API behavior intact.
     if (request.method === "GET" || request.method === "HEAD") {
