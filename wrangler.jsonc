@@ -4,7 +4,12 @@
   "main": "src/index.js",
   "compatibility_date": "2026-08-14",
   "keep_vars": true,
-  "services": [{"binding":"PLANNER_BACKEND","service":"klima-wp-app"}],
+  "services": [
+    {
+      "binding": "PLANNER_BACKEND",
+      "service": "klima-wp-app"
+    }
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
@@ -87,5 +92,8 @@
   ],
   "observability": {
     "enabled": true
+  },
+  "vars": {
+    "PLANNER_REPORT_BRIDGE_ENABLED": "true"
   }
 }
