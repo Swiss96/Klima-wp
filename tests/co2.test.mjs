@@ -32,7 +32,7 @@ test("Portfolio und Anlagenservice",async()=>{
  for(const system of ["COOL","HEAT","ENERGY"])assert.ok(co2.includes("system="+system));
  for(const route of ["/co2","/service","/fachpartner"])assert.ok(home.includes('href="'+route+'"'));
  assert.ok(service.includes("Fernüberwachung"));
- assert.ok(service.includes("von KLIMA-WP gelieferten Anlagen"));
+ assert.ok(service.includes("von uns gelieferten Anlagen"));
  const form=await readFile(new URL("../public/co2/anfrage.html",import.meta.url),"utf8");
  for(const system of families)assert.ok(form.includes('value="'+system+'"'));
 });
@@ -48,7 +48,7 @@ test("Anlagenservice: Kontakt zum eigenen Anlagenbestand",async()=>{
  const service=await readFile(new URL("../public/service.html",import.meta.url),"utf8");
  const contact=service.slice(service.indexOf('id="kontakt"'),service.indexOf('</section>',service.indexOf('id="kontakt"')));
  assert.ok(contact.includes('href="mailto:info@klima-wp.ch"'));
- assert.ok(contact.includes('href="tel:+41794181889"'));
+ assert.ok(contact.includes("Service per E-Mail kontaktieren"));assert.ok(!contact.includes('href="tel:'));
 });
 
 test("CO₂ SEO: verlinkte Anwendungsseiten mit eigenen Canonicals und Sitemap",async()=>{
@@ -79,7 +79,7 @@ test("CO₂ SEO: verlinkte Anwendungsseiten mit eigenen Canonicals und Sitemap",
   assert.equal(allowed.events().length,1);assert.deepEqual(allowed.events()[0][2],{send_to:"AW-18603099184/pSDYCPL09MEdELCI06ZF",value:1,currency:"CHF",transaction_id:success.reference});
  });
 
-test("CO2 start page and separate service area",async()=>{const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");assert.ok(home.includes('href="/service"'));assert.ok(home.includes('href="/co2/anfrage"'));assert.ok(!home.includes("nulite-side-flag"));assert.ok(!home.includes("Zusätzlich"));assert.ok(!home.includes('class="split-hero"'));const service=await readFile(new URL("../public/service.html",import.meta.url),"utf8");assert.ok(!service.includes("nulite-side-flag"));assert.ok(service.includes('kw-service-entry'));const sitemap=await readFile(new URL("../public/sitemap.xml",import.meta.url),"utf8");assert.ok(sitemap.includes("https://klima-wp.ch/service</loc>"));});
+test("CO2 start page and separate service area",async()=>{const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8");assert.ok(home.includes('href="/service"'));assert.ok(home.includes('href="/co2/anfrage"'));assert.ok(!home.includes("nulite-side-flag"));assert.ok(!home.includes("Zusätzlich"));assert.ok(!home.includes('class="split-hero"'));const service=await readFile(new URL("../public/service.html",import.meta.url),"utf8");assert.ok(!service.includes("nulite-side-flag"));for(const id of ["auslegung","lieferung","inbetriebnahme","wartung","stoerung"])assert.ok(service.includes('id="'+id+'"'));const sitemap=await readFile(new URL("../public/sitemap.xml",import.meta.url),"utf8");assert.ok(sitemap.includes("https://klima-wp.ch/service</loc>"));});
 
 
 test("SEO: retired offers return 410 and obsolete product routes return 301",async()=>{
