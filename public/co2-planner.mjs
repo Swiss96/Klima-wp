@@ -1,4 +1,5 @@
-import {reportPayload,mountReport} from "./co2-planner-report.mjs?v=20261206-3";
+import {reportPayload,mountReport} from "./co2-planner-report.mjs?v=20261206-4";
+import {plannerReportEligibility} from "./co2-planner-eligibility.mjs";
 import {assessPlannerConditions,assessPlannerSite,assessChargeLimit,assessSiteProtection,assessMeasureSelection,classifyPlannerComponent,assessDgvvVessel,assessSystemReview,assessAlarmMatrix} from "./co2-planner-engine.mjs";
 
 export function calculate(fields={},selected=[]){
@@ -15,7 +16,7 @@ export function calculate(fields={},selected=[]){
  const roomExceeds=site.indoor===true&&Number.isFinite(limit.massKg)&&Number.isFinite(limit.roomPracticalReferenceKg)&&limit.roomPracticalReferenceKg>0&&limit.massKg>limit.roomPracticalReferenceKg;
  const referenceCritical=exceeds||roomExceeds||(site.indoor===true&&Number.isFinite(limit.massKg)&&Number.isFinite(limit.roomPracticalReferenceKg)&&limit.roomPracticalReferenceKg>0&&limit.massKg===limit.roomPracticalReferenceKg)||["AT_REFERENCE","ABOVE_REFERENCE"].includes(protection.referenceComparison);
  const unresolved=limit.limitStatus==="REVIEW_REQUIRED"||!limit.locationClass;
- return {pressure,site,limit,protection,rows,issues,missing,exceeds,roomExceeds,referenceCritical,unresolved,open:rows.filter(r=>r.required&&!r.planned),system:assessSystemReview(pressure.charge,fields),alarm:assessAlarmMatrix(site,limit)};
+ return {pressure,site,limit,protection,rows,eligibility:plannerReportEligibility({pressure,site,limit,protection,measureSelection:rows}),issues,missing,exceeds,roomExceeds,referenceCritical,unresolved,open:rows.filter(r=>r.required&&!r.planned),system:assessSystemReview(pressure.charge,fields),alarm:assessAlarmMatrix(site,limit)};
 }
 
 const root=typeof document!=="undefined"?document.querySelector("#co2-planner-app"):null;
@@ -55,10 +56,10 @@ function start(root){
   put(q("cp-design"),notes([...p.designIssues,...r.system.actions]),line("ChemRRV (> 3 kg)",r.system.chemStatus==="ABOVE_THRESHOLD"?"Meldung und Wartungsheft bei bestätigter Füllmenge":r.system.chemStatus==="OPEN"?"Offen":"Tatsächliche Gesamtfüllmenge bestätigen"),line("PZAH",r.system.pzah==="SVK_RECOMMENDS"?"SVK-Empfehlung: einplanen":"Anwendbarkeit klären"));
   put(q("cp-room"),line("Geometrisches Raumvolumen",fmt(s.volumeGrossM3,"m³")),line("Verwendetes Raumvolumen",fmt(s.volumeUsedM3,"m³")),notes([...s.issues,...s.missing]));
   const todo=panel("Was ist zu tun?");
-  if(r.referenceCritical||r.issues.length){todo.classList.add("cp-danger");todo.append(el("strong",r.referenceCritical?"Keine Freigabe – Sicherheitsreferenz erreicht oder überschritten":"Eingaben korrigieren – keine Freigabe"));if(r.referenceCritical){if(r.roomExceeds)todo.append(el("p",fmt(l.massKg-l.roomPracticalReferenceKg,"kg")+" über dem praktischen Grenzwert im Raum."));todo.append(el("p","Füllmenge, Aufstellung und Schutzkonzept fachlich prüfen und nachweisen. Auch vollständig eingeplante Massnahmen heben diese Sperre nicht auf."));}}
-  else if(r.missing.length||r.unresolved){todo.classList.add("cp-warn");todo.append(el("strong","Angaben ergänzen oder Einstufung klären"));}
-  else todo.append(el("strong","Keine Eingabekorrektur erkannt – fachliche Freigabe weiterhin offen"));
-  todo.append(notes([...r.issues,...r.missing,...(r.unresolved?["Füllmengenbegrenzung fachlich klären."]:[])]),el("p",r.open.length+" erforderliche Massnahmen noch nicht eingeplant. Nachweise bleiben offen."));
+  todo.classList.add(r.eligibility.allowed?"cp-planned":r.eligibility.status==="REVIEW"?"cp-warn":"cp-danger");
+  todo.append(el("strong",r.eligibility.allowed?"Vorplanung möglich – PDF verfügbar":"PDF-Bericht noch gesperrt"),el("p",r.eligibility.message));
+  if(r.roomExceeds)todo.append(el("p",fmt(l.massKg-l.roomPracticalReferenceKg,"kg")+" über dem praktischen Grenzwert im Raum. Der PL ist bei Klasse III keine absolute Füllmengenobergrenze."));
+  todo.append(notes([...r.issues,...r.missing]),el("p",r.open.length+" erforderliche Massnahmen noch nicht eingeplant. Nachweise bleiben offen."));
   const calculation=panel("Berechnung",line("Aufstellung / Zugang",(l.locationClass??"Offen")+" / "+(l.accessClass??"Offen")),line("Massgebende Systemfüllmenge",fmt(l.massKg,"kg")),line("PL-Referenz im Raum",fmt(l.roomPracticalReferenceKg,"kg")),line("C.1-Grundreferenz",l.limitStatus==="C1_BASE_REFERENCE_ONLY"?fmt(l.referenceKg,"kg"):l.limitStatus.startsWith("NO_FIXED")||l.limitStatus==="C1_NO_FIXED_TOXICITY_CAP_REFERENCE_ONLY"?"Keine feste toxizitätsbedingte Grenze":"Fachlich zu klären"),el("p","Keine abschliessend zulässige Füllmenge ermittelt. Die Referenzwerte sind keine Aufstellungsfreigabe.","cp-note"));
   if(v.ventilation){const x=v.ventilation;calculation.append(line("Grundlüftung bei Belegung · 4/h",fmt(x.normalOccupiedM3h,"m³/h")),line("Notlüftung · Massenformel",fmt(x.emergencyFormulaM3h,"m³/h")),line("Alternative 15/h",fmt(x.emergency15AchM3h,"m³/h")),line("Interner Reserve-Planungswert",fmt(x.emergencyPlanningM3h,"m³/h")),el("p","Die höhere Reserve ist keine normative Mindestleistung. Mechanische Abluft und Ansteuerung fachlich auslegen.","cp-note"));}
   const measures=panel("Massnahmen einplanen",el("p","Rot: einplanen. Grün: eingeplant. Grau: Bedarf fachlich klären.","cp-note"));
@@ -68,9 +69,13 @@ function start(root){
   put(q("cp-details"),notes([...s.actions,...l.actions,...v.actions,...p.engineeringOpen,...r.system.actions,...r.alarm.rows.map(a=>a.event+": "+a.action)]));
   const row={kind:f.componentKind,zone:f.componentZone,dimension:f.componentDimension,pcBarG:f.pcBarG,dgvvContent:"GAS",overheatingRisk:f.overheatingRisk},c=classifyPlannerComponent(row,p.zones),d=assessDgvvVessel(row);
   put(q("cp-component"),line("Vorläufige Kategorie",c.category==="SEP"?"Art. 4 Abs. 3":c.category??"Offen"),line("PS × V oder DN",c.product??"Offen"),el("p",c.reason),line("PC × V",fmt(d.product,"bar·l")),el("p",d.status==="THRESHOLD_EXCEEDED"?"Meldeschwelle überschritten – Meldung vor Inbetriebnahme prüfen":d.status==="THRESHOLD_NOT_EXCEEDED"?"Schwelle dieser Behältergruppe nicht überschritten; keine Befreiung":"DGVV-Anwendbarkeit offen"),el("p","Keine bestätigte Baugruppenkategorie. PC nicht automatisch aus PS ableiten.","cp-note"));
-  const end=panel(r.referenceCritical?"Keine Freigabe – Sicherheitsreferenz erreicht oder überschritten":"Offene Punkte für die weitere Planung",notes([...r.issues,...r.missing,...(r.referenceCritical?["Keine Freigabe: Sicherheitsreferenz erreicht oder überschritten. Schutzkonzept fachlich nachweisen; gesetzliche Füllmengengrenze gesondert beurteilen."]:[]),...(r.unresolved?["Füllmengenbegrenzung fachlich klären"]:[]),...r.open.map(a=>"Einplanen: "+a.label), "Normen, Herstellerdaten und Schutzkonzept fachlich bestätigen."]));if(r.referenceCritical)end.classList.add("cp-danger");put(q("cp-end"),end);
+  const end=panel(r.eligibility.allowed?"Vorplanung möglich – PDF verfügbar":"PDF-Bericht noch gesperrt",el("p",r.eligibility.message),notes([...r.issues,...r.missing,...r.open.map(a=>"Einplanen: "+a.label),"Normen, Herstellerdaten und Schutzkonzept fachlich bestätigen."]));end.classList.add(r.eligibility.allowed?"cp-planned":r.eligibility.status==="REVIEW"?"cp-warn":"cp-danger");put(q("cp-end"),end);
+  q("cp-report").hidden=step!==3||!r.eligibility.allowed;
+  const info=root.querySelector("[data-panel='3'] .cp-panel:last-child");
+  if(info)info.hidden=!r.eligibility.allowed;
+
  }
- function go(n){step=Math.max(0,Math.min(3,n));panels.forEach((p,i)=>p.hidden=i!==step);for(const b of root.querySelectorAll(".cp-steps button")){if(Number(b.dataset.step)===step)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");}q("cp-heading").textContent=(step+1)+" · "+names[step];q("cp-back").hidden=step===0;q("cp-next").hidden=step===3;q("cp-next").textContent=["Weiter zur Aufstellung","Ergebnis ansehen","Zum Abschluss",""][step];render();q("cp-report").hidden=step!==3;if(step===3)void mountReport(q("cp-report"),(email,project)=>{const f=get();return reportPayload(f,calculate(f,selected),selected,email,project);});q("cp-heading").focus();}
+ function go(n){step=Math.max(0,Math.min(3,n));panels.forEach((p,i)=>p.hidden=i!==step);for(const b of root.querySelectorAll(".cp-steps button")){if(Number(b.dataset.step)===step)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");}q("cp-heading").textContent=(step+1)+" · "+names[step];q("cp-back").hidden=step===0;q("cp-next").hidden=step===3;q("cp-next").textContent=["Weiter zur Aufstellung","Ergebnis ansehen","Zum Abschluss",""][step];render();if(step===3&&!q("cp-report").hidden)void mountReport(q("cp-report"),(email,project)=>{const f=get();return reportPayload(f,calculate(f,selected),selected,email,project);});q("cp-heading").focus();}
  form.addEventListener("submit",e=>e.preventDefault());
  form.addEventListener("input",e=>{if(e.target.dataset.measure)return;render();});
  form.addEventListener("change",e=>{const id=e.target.dataset.measure;if(id){selected=e.target.checked?[...selected,id]:selected.filter(x=>x!==id);render();const cb=[...root.querySelectorAll("[data-measure]")].find(x=>x.dataset.measure===id);cb?.focus();}else render();});
