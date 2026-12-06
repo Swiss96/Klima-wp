@@ -30,3 +30,24 @@ jobs:
               rm -f "$body"
             done
           done
+          tmp=$(mktemp -d)
+          for asset in co2-planner.mjs co2-planner-engine.mjs co2-planner-report.mjs co2-planner-eligibility.mjs; do
+            curl -fsSL --connect-timeout 10 --max-time 20 "https://klima-wp.ch/$asset" -o "$tmp/$asset" || exit 1
+          done
+          cd "$tmp"
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {calculate} from "./co2-planner.mjs";
+          const base={application:"HEAT_PUMP",mediumPressure:"YES",hdTargetBarG:"120",heatKw:"250",manufacturerChargeKg:"30",location:"MACHINERY_ROOM",access:"SPECIALISTS",level:"GROUND",lowPoints:"NO",roomAreaM2:"100",roomHeightM:"2.5"};
+          const selected=["VENTILATION","GAS_DETECTION","ALARM","DOCUMENTATION"];
+          for(const [name,fields,measures,allowed] of [
+            ["Machine room with required measures",base,selected,true],
+            ["Machine room without required measures",base,[],false],
+            ["Occupied room above baseline",{...base,location:"OTHER_INDOOR",access:"PUBLIC"},selected,false],
+            ["Missing room height",{...base,roomHeightM:""},selected,false]
+          ]){
+            const r=calculate(fields,measures);
+            assert.equal(r.eligibility.allowed,allowed,name);
+            console.log(name+": "+r.eligibility.status);
+          }
+          JS
