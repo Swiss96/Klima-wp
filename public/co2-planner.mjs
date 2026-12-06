@@ -1,4 +1,4 @@
-import {reportPayload,mountReport} from "./co2-planner-report.mjs?v=20261206-2";
+import {reportPayload,mountReport} from "./co2-planner-report.mjs?v=20261206-3";
 import {assessPlannerConditions,assessPlannerSite,assessChargeLimit,assessSiteProtection,assessMeasureSelection,classifyPlannerComponent,assessDgvvVessel,assessSystemReview,assessAlarmMatrix} from "./co2-planner-engine.mjs";
 
 export function calculate(fields={},selected=[]){
