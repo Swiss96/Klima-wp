@@ -26,3 +26,31 @@
 #co2-planner-app .cp-actions button{flex:1;white-space:normal}
 #co2-planner-app summary{font-weight:700;cursor:pointer}
 @media(max-width:520px){#co2-planner-app .cp-grid{grid-template-columns:1fr}#co2-planner-app .cp-panel{padding:.8rem}#co2-planner-app .cp-steps button{font-size:.72rem}}
+
+/* Separate the actual application from the surrounding website. */
+.cp-page-intro{padding:clamp(1.5rem,4vw,3rem) 0 1.25rem;background:#0b2534;color:#fff}
+.cp-page-intro h1{font-size:clamp(1.9rem,4vw,3rem);line-height:1.1;margin:.4rem 0 .65rem;color:#fff}
+.cp-page-intro p{max-width:65ch;margin:.55rem 0}
+.cp-breadcrumb{font-size:.86rem;margin-bottom:1.2rem;color:#d2dfe5}
+.cp-breadcrumb a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.cp-eyebrow{font-size:.75rem;letter-spacing:.11em;font-weight:800;margin:0}
+.cp-page-intro .cp-eyebrow{color:#c6ed8a}
+.cp-intro-meta{font-size:.87rem;color:#e1ebee}
+.cp-workspace{padding:1.5rem 0 2.5rem;background:#e8eff1}
+.cp-tool-frame{max-width:940px;margin:auto;border:1px solid #b6c8cf;border-radius:18px;box-shadow:0 10px 30px #0b253412;overflow:hidden;background:#f5f8f9}
+.cp-tool-title{display:flex;justify-content:space-between;align-items:center;gap:.8rem;background:#fff;padding:1.15rem 1.4rem;border-bottom:1px solid #d5dfe2}
+.cp-tool-title h2{margin:.25rem 0;font-size:1.5rem;color:#0b2534}
+.cp-tool-title p{margin:.25rem 0;color:#415862}
+.cp-tool-tag{font-weight:800;color:#0b2534;background:#edf4e4;border-radius:8px;padding:.45rem .7rem}
+#co2-planner-app{max-width:none;padding:1.3rem}
+.cp-tool-foot{padding:.85rem 1.3rem;background:#e2ebee;color:#415862;font-size:.82rem;border-top:1px solid #cbd8dd}
+.cp-other-tools{border-top:1px solid #ccd8db;background:#fff}
+.cp-tool-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:1.25rem 0}
+.cp-tool-links a{display:flex;flex-direction:column;gap:.35rem;border:1px solid #d5dfe2;border-radius:10px;padding:1rem;color:#0b2534;background:#f8fafb;text-decoration:none}
+.cp-tool-links a:hover{border-color:#0b2534}
+.cp-tool-links span{font-size:.85rem;color:#415862}
+.cp-all-tools{font-weight:700;color:#0b2534;text-decoration:underline}
+#co2-planner-app #cp-report{border:2px solid #0b2534;margin-top:1rem}
+#co2-planner-app #cp-report fieldset{border:0;padding:0;margin:0;min-width:0}
+#co2-planner-app #cp-report [role=status]{font-size:.92rem}
+@media(max-width:520px){.cp-tool-title{padding:1rem}.cp-tool-title h2{font-size:1.3rem}#co2-planner-app{padding:.7rem}.cp-tool-links{grid-template-columns:1fr}.cp-tool-frame{border-radius:12px}.cp-workspace{padding-top:1rem}.cp-tool-foot{padding:.7rem}}
