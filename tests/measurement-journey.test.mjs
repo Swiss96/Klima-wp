@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const source=await readFile(new URL("../public/measurement.js",import.meta.url),"utf8");
+function setup(choice,pathname="/co2-planungsrechner",hostname="klima-wp.ch"){
+ const window={},appended=[],listeners=[];
+ const document={readyState:"loading",addEventListener(...a){listeners.push(a)},createElement(){return {}},head:{append(el){appended.push(el)}}};
+ new Function("window","location","document","localStorage",source)(window,{hostname,pathname},document,{getItem:()=>choice});
+ return {window,appended,events:()=>Array.from(window.dataLayer||[]).map(x=>Array.from(x)).filter(x=>x[0]==="event")};
+}
+test("planner events require analytics consent and contain no submitted data",()=>{
+ for(const choice of [null,"deny"]){const s=setup(choice);assert.equal(s.appended.length,0);assert.equal(s.window.kwpMeasurement.trackPlanner("planner_start"),false);assert.equal(s.events().length,0)}
+ const s=setup("allow");assert.equal(s.appended.length,1);assert.equal(s.events()[0][1],"planner_view");
+ assert.equal(s.window.kwpMeasurement.trackPlanner("planner_start",{email:"private@example.com"}),true);
+ assert.equal(s.window.kwpMeasurement.trackPlanner("planner_start"),false);
+ assert.equal(s.window.kwpMeasurement.trackPlanner("private@example.com"),false);
+ assert.equal(s.window.kwpMeasurement.trackPlanner("planner_pdf_accepted"),true);
+ for(const event of s.events())assert.deepEqual(event[2],{send_to:"G-W1M8VEWW8C"});
+});
+test("planner steps not tracked on unrelated pages; preview excluded",()=>{
+ const s=setup("allow","/");assert.equal(s.window.kwpMeasurement.trackPlanner("planner_start"),false);assert.equal(s.window.kwpMeasurement.trackPlanner("planner_cta_click"),true);
+ const p=setup("allow","/co2-planungsrechner","preview.invalid");assert.equal(p.appended.length,0);assert.equal(p.window.kwpMeasurement,undefined);
+});
+test("Clarity stays inactive without a configured project ID",()=>{
+ const s=setup("allow","/");assert.equal(s.appended.length,1);assert.equal(s.window.clarity,undefined);assert.ok(s.appended[0].src.includes("googletagmanager.com"));
+});
+test("public planner loads consent and event hooks",async()=>{
+ const html=await readFile(new URL("../public/co2-planungsrechner.html",import.meta.url),"utf8");
+ const js=await readFile(new URL("../public/co2-planner.mjs",import.meta.url),"utf8");
+ const report=await readFile(new URL("../public/co2-planner-report.mjs",import.meta.url),"utf8");
+ assert.match(html,/src="\/measurement\.js\?/);
+ for(const event of ["planner_start","planner_site_step","planner_result_step","planner_measures_selected","planner_report_ready","planner_report_blocked"])assert.ok(js.includes(event));
+ for(const event of ["planner_pdf_request","planner_pdf_accepted","planner_pdf_failed"])assert.ok(report.includes(event));
+});
