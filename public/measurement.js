@@ -73,3 +73,39 @@
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })();
+
+// Clarity is intentionally inactive until a real project ID has been provided.
+// Independent consent; never replay the planner, inquiry, checklists or ERP.
+(()=>{
+  "use strict";
+  const projectId=""; // Set only to the ID from the KLIMA-WP Clarity project.
+  if(!/^[a-z0-9]{5,32}$/i.test(projectId)||!["klima-wp.ch","www.klima-wp.ch"].includes(location.hostname))return;
+  const key="kwp-clarity-consent-v1";
+  const path=(location.pathname||"/").replace(/\.html$/,"").replace(/\/$/,"")||"/";
+  const marketing=new Set(["/","/index","/co2","/co2-waermepumpen","/co2-kaelteanlagen","/co2-energiezentralen","/fachpartner","/fachplanung","/wissen","/anwendungen","/service","/ueber-uns"]);
+  let choice=null,started=false;
+  try{choice=localStorage.getItem(key);}catch{}
+  function mount(){
+    const eligible=marketing.has(path)&&!location.search&&!location.hash&&!document.querySelector("form, textarea, [contenteditable], input:not([type=hidden])");
+    function start(){
+      if(!eligible||choice!=="allow"||started)return;
+      started=true;
+      window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments);};
+      window.clarity("consentv2",{ad_Storage:"denied",analytics_Storage:"granted"});
+      const tag=document.createElement("script");tag.async=true;tag.src="https://www.clarity.ms/tag/"+projectId;document.head.append(tag);
+    }
+    function clearCookies(){
+      for(const name of ["_clck","_clsk"])for(const domain of ["","; domain="+location.hostname,"; domain=.klima-wp.ch"])document.cookie=name+"=; Max-Age=0; path=/"+domain+"; SameSite=Lax; Secure";
+    }
+    const panel=document.createElement("section");panel.className="kwp-measurement-panel";panel.hidden=true;panel.style.bottom="auto";panel.style.top="16px";panel.setAttribute("aria-label","Optionale Nutzungsanalyse");
+    panel.innerHTML='<strong>Optionale Nutzungsanalyse (Microsoft Clarity)</strong><p>Mit Ihrer gesonderten Einwilligung können Klicks, Scrollverhalten und Sitzungen auf ausgewählten Informationsseiten aufgezeichnet werden. Auslegungshilfe, Projektanfragen und Formulare sind ausgeschlossen. Microsoft kann Nutzungs- und Verbindungsdaten international verarbeiten. Keine Pflicht zur Zustimmung. <a href="https://privacy.microsoft.com/de-de/privacystatement" target="_blank" rel="noopener noreferrer">Datenschutz bei Microsoft</a>.</p><div class="kwp-measurement-actions"><button type="button" data-clarity-choice="deny">Ablehnen</button><button type="button" data-clarity-choice="allow">Zustimmen</button></div>';
+    const settings=document.createElement("button");settings.className="kwp-measurement-settings";settings.type="button";settings.textContent="Clarity-Datenschutz-Einstellungen";
+    settings.addEventListener("click",()=>{panel.hidden=false;panel.querySelector("button").focus();});
+    panel.addEventListener("click",e=>{const next=e.target.closest("[data-clarity-choice]")?.dataset.clarityChoice;if(!["allow","deny"].includes(next))return;choice=next;try{localStorage.setItem(key,next);}catch{}panel.hidden=true;if(next==="allow")start();else{if(started)window.clarity("consentv2",{ad_Storage:"denied",analytics_Storage:"denied"});clearCookies();if(started)location.reload();}});
+    document.body.append(panel);(document.querySelector("footer")||document.body).append(settings);
+    // Never reuse the existing Google consent for Clarity.
+    if(eligible&&choice!== "allow"&&choice!=="deny")panel.hidden=false;
+    start();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
+})();
