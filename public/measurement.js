@@ -11,7 +11,7 @@
   let choice=null, loaded=false;
   try{choice=localStorage.getItem(key);}catch{}
   const counted=new Set(), plannerCounted=new Set();
-  const plannerPage=/^\/co2-planungsrechner(?:\.html)?\/?$/.test(location.pathname);
+  const plannerPage=/^\/co2-planungsrechner(?:\.html)?\/?$/.test(location.pathname||"");
   const plannerEvents=new Set(["planner_view","planner_start","planner_site_step","planner_result_step","planner_measures_selected","planner_report_ready","planner_report_blocked","planner_pdf_request","planner_pdf_accepted","planner_pdf_failed","planner_cta_click","project_cta_click"]);
   function trackPlanner(name){
     if(choice!=="allow"||!loaded||!plannerEvents.has(name)||plannerCounted.has(name))return false;
