@@ -42,7 +42,7 @@ function start(root){
  const form=root.querySelector("form"),q=id=>root.querySelector("#"+id),panels=[...root.querySelectorAll("[data-panel]")];
  const names=["Anlage","Aufstellung","Ergebnis","Abschluss"];let step=0,selected=[],context="";
  const get=()=>Object.fromEntries(new FormData(form));
- const track=name=>globalThis.kwpMeasurement?.trackPlanner(name);
+ const track=name=>globalThis.kwpMeasurement?.trackPlanner?.(name);
  const fmt=(v,unit="")=>v===null||v===undefined?"Offen":Number(v).toLocaleString("de-CH",{maximumFractionDigits:3})+(unit?" "+unit:"");
  function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
  function put(node,...items){node.replaceChildren(...items);}
