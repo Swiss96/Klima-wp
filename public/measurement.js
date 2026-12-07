@@ -10,7 +10,14 @@
   gtag("consent","default",denied);
   let choice=null, loaded=false;
   try{choice=localStorage.getItem(key);}catch{}
-  const counted=new Set();
+  const counted=new Set(), plannerCounted=new Set();
+  const plannerPage=/^\/co2-planungsrechner(?:\.html)?\/?$/.test(location.pathname);
+  const plannerEvents=new Set(["planner_view","planner_start","planner_site_step","planner_result_step","planner_measures_selected","planner_report_ready","planner_report_blocked","planner_pdf_request","planner_pdf_accepted","planner_pdf_failed","planner_cta_click","project_cta_click"]);
+  function trackPlanner(name){
+    if(choice!=="allow"||!loaded||!plannerEvents.has(name)||plannerCounted.has(name))return false;
+    if(!plannerPage&&!["planner_cta_click","project_cta_click"].includes(name))return false;
+    plannerCounted.add(name);gtag("event",name,{send_to:ga});return true;
+  }
   function start(){
     if(loaded)return;
     loaded=true;
@@ -20,8 +27,10 @@
     gtag("config",ads,{allow_ad_personalization_signals:false});
     const tag=document.createElement("script");
     tag.async=true;tag.src="https://www.googletagmanager.com/gtag/js?id="+ga;document.head.append(tag);
+    if(plannerPage)trackPlanner("planner_view");
   }
   window.kwpMeasurement={
+    trackPlanner,
     trackQuote(data){
       if(choice!=="allow"||!loaded||!data||data.success!==true||data.conversionEligible!==true||data.preview||typeof data.reference!=="string"||!/^KWP-ANF-[A-Z0-9-]+$/.test(data.reference)||counted.has(data.reference))return false;
       counted.add(data.reference);
@@ -31,6 +40,7 @@
     }
   };
   if(choice==="allow")start();
+  document.addEventListener("click",event=>{const a=event.target.closest?.("a[href]");if(!a)return;let u;try{u=new URL(a.href,location.href);}catch{return;}if(u.origin!==location.origin)return;const p=u.pathname.replace(/\/$/,"");if(p==="/co2-planungsrechner"&&!plannerPage)trackPlanner("planner_cta_click");if(p==="/co2/anfrage")trackPlanner("project_cta_click");});
   function clearMeasurementCookies(){
     for(const item of document.cookie.split(";")){
       const name=item.split("=")[0].trim();
