@@ -27,16 +27,16 @@ export async function mountReport(node,getPayload){
   const email=fields.email.value.trim().toLowerCase(),project={company:fields.company.value,name:fields.name.value,place:fields.place.value};
   const request=getPayload(email,project);
   busy=true;fieldset.disabled=true;status.textContent="Bericht wird erstellt…";
-  window.kwpMeasurement?.trackPlanner("planner_pdf_request");
+  window.kwpMeasurement?.trackPlanner?.("planner_pdf_request");
   try{
    const res=await fetch("/api/planner/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({request}),cache:"no-store",credentials:"omit"});
    const result=await res.json();
-   window.kwpMeasurement?.trackPlanner(res.ok&&result.ok?"planner_pdf_accepted":"planner_pdf_failed");
+   window.kwpMeasurement?.trackPlanner?.(res.ok&&result.ok?"planner_pdf_accepted":"planner_pdf_failed");
    if(res.status===422&&result.code==="PLANNING_BLOCKED"){status.textContent="Die Planung erfüllt die Voraussetzungen für den PDF-Bericht noch nicht. Bitte Ergebnis, Aufstellung und Schutzmassnahmen prüfen.";return;}
    if(res.status===429){status.textContent="Versandlimit erreicht. Bitte später erneut versuchen.";return;}
    finished=true;
    status.textContent=res.ok&&result.ok?"Der Maildienst hat Ihren Bericht angenommen. Bitte prüfen Sie Ihr Postfach.":"Versand nicht bestätigt. Bitte keine unmittelbare Mehrfachanfrage auslösen; kontaktieren Sie info@klima-wp.ch.";
-  }catch{window.kwpMeasurement?.trackPlanner("planner_pdf_failed");finished=true;status.textContent="Versand nicht bestätigt. Bitte keine unmittelbare Mehrfachanfrage auslösen.";}
+  }catch{window.kwpMeasurement?.trackPlanner?.("planner_pdf_failed");finished=true;status.textContent="Versand nicht bestätigt. Bitte keine unmittelbare Mehrfachanfrage auslösen.";}
   finally{busy=false;fieldset.disabled=finished;}
  });
 }
