@@ -1,4 +1,4 @@
-import {reportPayload,mountReport} from "./co2-planner-report.mjs?v=20261206-4";
+import {reportPayload,mountReport} from "./co2-planner-report.mjs?v=20261207-1";
 import {plannerReportEligibility} from "./co2-planner-eligibility.mjs";
 import {assessPlannerConditions,assessPlannerSite,assessChargeLimit,assessSiteProtection,assessMeasureSelection,classifyPlannerComponent,assessDgvvVessel,assessSystemReview,assessAlarmMatrix} from "./co2-planner-engine.mjs";
 
@@ -42,6 +42,7 @@ function start(root){
  const form=root.querySelector("form"),q=id=>root.querySelector("#"+id),panels=[...root.querySelectorAll("[data-panel]")];
  const names=["Anlage","Aufstellung","Ergebnis","Abschluss"];let step=0,selected=[],context="";
  const get=()=>Object.fromEntries(new FormData(form));
+ const track=name=>globalThis.kwpMeasurement?.trackPlanner(name);
  const fmt=(v,unit="")=>v===null||v===undefined?"Offen":Number(v).toLocaleString("de-CH",{maximumFractionDigits:3})+(unit?" "+unit:"");
  function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
  function put(node,...items){node.replaceChildren(...items);}
@@ -75,10 +76,10 @@ function start(root){
   if(info)info.hidden=!r.eligibility.allowed;
 
  }
- function go(n){step=Math.max(0,Math.min(3,n));panels.forEach((p,i)=>p.hidden=i!==step);for(const b of root.querySelectorAll(".cp-steps button")){if(Number(b.dataset.step)===step)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");}q("cp-heading").textContent=(step+1)+" · "+names[step];q("cp-back").hidden=step===0;q("cp-next").hidden=step===3;q("cp-next").textContent=["Weiter zur Aufstellung","Ergebnis ansehen","Zum Abschluss",""][step];render();if(step===3&&!q("cp-report").hidden)void mountReport(q("cp-report"),(email,project)=>{const f=get();return reportPayload(f,calculate(f,selected),selected,email,project);});q("cp-heading").focus();}
+ function go(n){track("planner_start");step=Math.max(0,Math.min(3,n));panels.forEach((p,i)=>p.hidden=i!==step);for(const b of root.querySelectorAll(".cp-steps button")){if(Number(b.dataset.step)===step)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");}q("cp-heading").textContent=(step+1)+" · "+names[step];q("cp-back").hidden=step===0;q("cp-next").hidden=step===3;q("cp-next").textContent=["Weiter zur Aufstellung","Ergebnis ansehen","Zum Abschluss",""][step];render();if(step===1)track("planner_site_step");if(step===2)track("planner_result_step");if(step===3)track(q("cp-report").hidden?"planner_report_blocked":"planner_report_ready");if(step===3&&!q("cp-report").hidden)void mountReport(q("cp-report"),(email,project)=>{const f=get();return reportPayload(f,calculate(f,selected),selected,email,project);});q("cp-heading").focus();}
  form.addEventListener("submit",e=>e.preventDefault());
- form.addEventListener("input",e=>{if(e.target.dataset.measure)return;render();});
- form.addEventListener("change",e=>{const id=e.target.dataset.measure;if(id){selected=e.target.checked?[...selected,id]:selected.filter(x=>x!==id);render();const cb=[...root.querySelectorAll("[data-measure]")].find(x=>x.dataset.measure===id);cb?.focus();}else render();});
+ form.addEventListener("input",e=>{if(e.target.dataset.measure)return;track("planner_start");render();});
+ form.addEventListener("change",e=>{const id=e.target.dataset.measure;if(id){selected=e.target.checked?[...selected,id]:selected.filter(x=>x!==id);track("planner_start");if(e.target.checked)track("planner_measures_selected");render();const cb=[...root.querySelectorAll("[data-measure]")].find(x=>x.dataset.measure===id);cb?.focus();}else render();});
  root.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.step!==undefined)go(Number(b.dataset.step));else if(b.id==="cp-back")go(step-1);else if(b.id==="cp-next")go(step+1);});
  render();panels.forEach((p,i)=>p.hidden=i!==0);root.querySelector(".cp-steps button").setAttribute("aria-current","step");
 }
