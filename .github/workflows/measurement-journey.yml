@@ -1,0 +1,32 @@
+name: Measurement journey
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/measurement.js'
+      - 'public/co2-planner*.mjs'
+      - 'public/co2-planungsrechner.html'
+      - 'tests/measurement-journey.test.mjs'
+      - '.github/workflows/measurement-journey.yml'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: node --test tests/measurement-journey.test.mjs
+      - run: npm run test:co2
+      - name: Verify deployed scripts without sending analytics
+        run: |
+          curl -fsSL --max-time 20 https://klima-wp.ch/co2-planungsrechner -o /tmp/planner.html
+          grep -q 'measurement.js?v=20261207-1' /tmp/planner.html
+          curl -fsSL --max-time 20 'https://klima-wp.ch/measurement.js?v=20261207-1' -o /tmp/measurement.js
+          grep -q 'planner_pdf_accepted' /tmp/measurement.js
+          node --check /tmp/measurement.js
