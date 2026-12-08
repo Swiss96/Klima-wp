@@ -21,8 +21,24 @@ test("planner steps not tracked on unrelated pages; preview excluded",()=>{
  const s=setup("allow","/");assert.equal(s.window.kwpMeasurement.trackPlanner("planner_start"),false);assert.equal(s.window.kwpMeasurement.trackPlanner("planner_cta_click"),true);
  const p=setup("allow","/co2-planungsrechner","preview.invalid");assert.equal(p.appended.length,0);assert.equal(p.window.kwpMeasurement,undefined);
 });
-test("Clarity stays inactive without a configured project ID",()=>{
- const s=setup("allow","/");assert.equal(s.appended.length,1);assert.equal(s.window.clarity,undefined);assert.ok(s.appended[0].src.includes("googletagmanager.com"));
+test("Clarity requires independent consent and an eligible marketing page",()=>{
+ for(const [pathname,consent,search,form,hostname,expected] of [
+  ["/","allow","",false,"klima-wp.ch",true],
+  ["/co2","deny","",false,"klima-wp.ch",false],
+  ["/co2",null,"",false,"klima-wp.ch",false],
+  ["/co2/anfrage","allow","",false,"klima-wp.ch",false],
+  ["/co2-planungsrechner","allow","",false,"klima-wp.ch",false],
+  ["/","allow","?test=1",false,"klima-wp.ch",false],
+  ["/","allow","",true,"klima-wp.ch",false],
+  ["/","allow","",false,"erp.klima-wp.ch",false]
+ ]){
+  const appended=[],window={},listeners=[];
+  const element=()=>({style:{},setAttribute(){},addEventListener(){},append(){}});
+  const document={readyState:"loading",head:{append(el){appended.push(el)}},body:{append(){}},createElement:element,querySelector(s){return s==="footer"?null:form?{}:null},addEventListener(event,fn){if(event==="DOMContentLoaded")listeners.push(fn)}};
+  new Function("window","location","document","localStorage",source)(window,{pathname,hostname,search,hash:""},document,{getItem:key=>key==="kwp-clarity-consent-v1"?consent:"deny"});
+  listeners.forEach(fn=>fn());
+  assert.equal(appended.some(el=>el.src==="https://www.clarity.ms/tag/zpu12iz8cz"),expected,pathname);
+ }
 });
 test("public planner loads consent and event hooks",async()=>{
  const html=await readFile(new URL("../public/co2-planungsrechner.html",import.meta.url),"utf8");
