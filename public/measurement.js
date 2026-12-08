@@ -74,11 +74,11 @@
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })();
 
-// Clarity is intentionally inactive until a real project ID has been provided.
+// Clarity is enabled only after independent consent.
 // Independent consent; never replay the planner, inquiry, checklists or ERP.
 (()=>{
   "use strict";
-  const projectId=""; // Set only to the ID from the KLIMA-WP Clarity project.
+  const projectId="zpu12iz8cz"; // KLIMA-WP Clarity project.
   if(!/^[a-z0-9]{5,32}$/i.test(projectId)||!["klima-wp.ch","www.klima-wp.ch"].includes(location.hostname))return;
   const key="kwp-clarity-consent-v1";
   const path=(location.pathname||"/").replace(/\.html$/,"").replace(/\/$/,"")||"/";
