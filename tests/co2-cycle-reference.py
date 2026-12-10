@@ -58,4 +58,39 @@ with sync_playwright() as p:
     assert joint["a"]["comparisonBasis"]=="joint-automatic-raster"
     assert joint["a"]["fixedOutlet"] is True
     assert joint["a"]["best"]["score"]>=joint["score"]-1e-9
+    # Dense native EOS scan independently checks the adaptive WASM interval.
+    # Pseudocritical region, subcritical condensation, evaporation + superheat.
+    checks=page.evaluate("""async () => {
+      const {createModel}=await import('/co2-cycle-engine.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const m=createModel(await load()), P=m.props;
+      const cases=[
+        [74e5,20,85,15,65,'high'],
+        [90e5,20,100,15,65,'high'],
+        [60e5,15,80,10,20,'high'],
+        [P('P','T',263.15,'Q',1),null,0,1,5,'low']
+      ];
+      return cases.map(([p,tlo,thi,fc,fw,side])=>{
+        const hlo=tlo===null?P('H','P',p,'Q',.25):P('H','P',p,'T',tlo+273.15);
+        const hhi=P('H','P',p,'T',thi+273.15);
+        const ctx=m.prepare({sourceIn:fw,sourceOut:fc,sinkIn:fc,sinkOut:fw,spread:1});
+        const a=m.profile(p,hlo,hhi,side==='high'?ctx.sink:ctx.source,128,side,true);
+        return {p,hlo,hhi,fc,fw,side,a};
+      });
+    }""")
+    for c in checks:
+        a=c["a"]
+        hf0=PropsSI("H","T",c["fc"]+273.15,"P",3e5,"Water")
+        hf1=PropsSI("H","T",c["fw"]+273.15,"P",3e5,"Water")
+        points=[]
+        for i in range(2001):
+            u=i/2000
+            ref=cp("T","P",c["p"],"H",c["hlo"]+u*(c["hhi"]-c["hlo"]))
+            fluid=PropsSI("T","P",3e5,"H",hf0+u*(hf1-hf0),"Water")
+            points.append((ref-fluid) if c["side"]=="high" else (fluid-ref))
+        d=min(points)
+        assert a["converged"] and a["uncertainty"]<=0.050001,(c["p"],a["uncertainty"])
+        assert a["lowerBound"]<=d+1e-5,(c["p"],a["lowerBound"],d)
+        assert a["min"]<=d+0.050001,(c["p"],a["min"],d)
+        assert d-a["min"]<0.1,(c["p"],a["min"],d)
     browser.close()
