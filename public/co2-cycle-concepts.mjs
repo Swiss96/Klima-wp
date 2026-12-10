@@ -138,7 +138,7 @@ export function createConceptEngine(model){
    exchangers.push({id,duty,hotIn:hot,hotOut:hot-duty,coldIn:a,coldOut:b,p,profile:r});hot-=duty;
   }
   if(Math.abs(hot-hReceiver)>.02)return null;
-  const row={id:spec.id,name:spec.name,parameters:{...v},te,high,mid:spec.receiver?mid:null,alpha:spec.parallel?alpha:0,flash:split.z,q0,qc,w,...scaled,
+  const row={id:spec.id,name:spec.name,parameters:{...v},te,high,mid:spec.receiver?mid:null,alpha:spec.parallel?alpha:0,flash:split.z,q0Specific:q0,qcSpecific:qc,wSpecific:w,...scaled,
    discharge:Math.max(temp(ph,mainComp.out),parallel?temp(ph,parComp.out):-Infinity)-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",low,highProfile};
   if(!keep)return row;
   const nodes=[],edges=[],components=[];
@@ -183,7 +183,7 @@ export function createConceptEngine(model){
   const nodes=r.states.map((s,i)=>({...s,id:"d"+i,label:labels[i],m:1,phase:s.q===null?"einphasig":s.q===0?"gesättigte Flüssigkeit":s.q===1?"gesättigter Dampf":"zweiphasig"}));
   const edges=["compression","rejection","expansion","evaporation"].map((kind,i)=>({from:"d"+i,to:"d"+((i+1)%4),kind}));
   const components=["Hauptverdichter","Gaskühler / Kondensator","Expansionsventil","Verdampfer"].map((label,i)=>({id:"c"+i,label,ports:[edges[i].from,edges[i].to]}));
-  return {id:"direct",name:"Direktexpansion",te:r.te,high:r.p/B,mid:null,alpha:0,flash:0,q0:r.q0,qc:r.qc,w:r.w,...sc,discharge:r.states[1].t-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",nodes,edges,components,exchangers:[],low:r.low,highProfile:r.high,stages:[{name:"Hauptverdichter",flow:1,mass:r.flows.mass,suction:r.flows.suction,required:r.flows.displacement,discharge:r.states[1].t-K,models:r.bitzer.models,options:r.compressors}],balances:{mass:0,receiver:0,energy:r.qc-r.q0-r.w,internal:0}};
+  return {id:"direct",name:"Direktexpansion",te:r.te,high:r.p/B,mid:null,alpha:0,flash:0,q0Specific:r.q0,qcSpecific:r.qc,wSpecific:r.w,...sc,discharge:r.states[1].t-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",nodes,edges,components,exchangers:[],low:r.low,highProfile:r.high,stages:[{name:"Hauptverdichter",flow:1,mass:r.flows.mass,suction:r.flows.suction,required:r.flows.displacement,discharge:r.states[1].t-K,models:r.bitzer.models,options:r.compressors}],balances:{mass:0,receiver:0,energy:r.qc-r.q0-r.w,internal:0}};
  }
  function optimize(input,{mode="auto",fixedId=null,previousId=null,baseline=null}={}){
   const x={...input,maxMid:input.maxMid??80,pinchInternal:input.pinchInternal??3};
