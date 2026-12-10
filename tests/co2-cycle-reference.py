@@ -118,8 +118,10 @@ with sync_playwright() as p:
     assert "receiver-bypass" in found, list(found)
     assert "receiver-parallel" in found, list(found)
     for key,r in found.items():
-        assert abs(r["qc"]-r["q0"]-r["w"])<.02
-        assert math.isclose(r["qc"]*r["mass"]/1000,100,abs_tol=1e-8)
+        assert abs(r["qcSpecific"]-r["q0Specific"]-r["wSpecific"])<.02
+        assert math.isclose(r["qcSpecific"]*r["mass"]/1000,100,abs_tol=1e-8)
+        assert math.isclose(r["qc"],100,abs_tol=1e-8)
+        assert math.isclose(r["qc"]-r["q0"],r["wSpecific"]*r["mass"]/1000,abs_tol=1e-8)
         assert all(abs(v)<.02 for v in r["balances"].values())
         assert math.isclose(sum(s["flow"] for s in r["stages"]),1,abs_tol=1e-8)
         nodes={s["id"]:s for s in r["nodes"]}
