@@ -1,5 +1,6 @@
 import {createModel} from "./co2-cycle-engine.mjs";
 import {background} from "./co2-cycle-background.mjs";
+import {parseManufacturerMaps,compareManufacturerMaps} from "./co2-cycle-manufacturer-maps.mjs";
 let model, diagram;
 async function init(){
   if(!model){
@@ -9,10 +10,11 @@ async function init(){
   return model;
 }
 self.onmessage=async ({data})=>{
-  const {id,input}=data;
+  const {id,input,maps,supply}=data;
   try{
     const m=await init();
     const result=m.solve(input);
+    result.manufacturerComparison=compareManufacturerMaps(parseManufacturerMaps(maps||{schema:"klima-wp.bitzer-map.v1",maps:[]}),result,m.props,supply);
     self.postMessage({id,result});
     if(!diagram){try{diagram=background(m);self.postMessage({diagram});}catch(e){self.postMessage({diagramError:String(e?.message||e)})}}
   }catch(e){self.postMessage({id,error:String(e?.message||e)});}
