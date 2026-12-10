@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Connect only DE AT COM to existing worker
         env:
-          CF_TOKEN: ${{ secrets.DACH_CLOUDFLARE_API_TOKEN }}
+          CF_TOKEN: ${{ secrets.FULL_ACCESS_CHATTY }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           python3 - <<'PY'
@@ -26,7 +26,7 @@ jobs:
           token,account=os.environ.get("CF_TOKEN"),os.environ.get("CF_ACCOUNT")
           if not token or not account: raise SystemExit("Missing existing deployment credentials")
           service="klima-wp-dach"
-          domains=("klima-wp.de","klima-wp.at","klima-wp.com")
+          domains=("klima-wp.com","klima-wp.de","klima-wp.at")
           endpoint="/accounts/"+account+"/workers/domains"
           def api(path,method="GET",data=None):
               req=urllib.request.Request("https://api.cloudflare.com/client/v4"+path,data=json.dumps(data).encode() if data is not None else None,headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},method=method)
@@ -75,7 +75,7 @@ jobs:
                   if {r["id"] for r in current}!={r["id"] for r in old} or any(not known_old(r) for r in current): raise RuntimeError("DNS changed during preflight")
                   for r in current:
                       api(base+"/"+r["id"],"DELETE");deleted.append(r)
-                  api(endpoint,"PUT",{"hostname":host,"service":service,"zone_id":zid,"zone_name":domain,"enabled":True,"previews_enabled":False})
+                  api(endpoint,"PUT",{"hostname":host,"service":service,"zone_id":zid,"zone_name":domain,"environment":"production","enabled":True,"previews_enabled":False})
                   check=lookup(host)
                   if not any(d["service"]==service and d.get("enabled",True) for d in check): raise RuntimeError("Binding not confirmed")
                   print("CONNECTED",host,flush=True)
@@ -95,4 +95,7 @@ jobs:
                           print("ROLLBACK NEEDS REVIEW",host,str(rollback),flush=True)
           print("Finished. No TXT, MX, other hosts or .ch records modified.",flush=True)
           if failures: raise SystemExit("Not all domains connected: "+", ".join(failures))
+          for domain in domains:
+              for host in (domain,"www."+domain):
+                  print("BINDING VERIFIED",host,any(d.get("service")==service and d.get("enabled",True) for d in lookup(host)),flush=True)
           PY
