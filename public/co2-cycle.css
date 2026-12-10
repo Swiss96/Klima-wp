@@ -36,3 +36,5 @@
 .cycle-dl dt{font-size:.85rem;color:#526774}.cycle-dl dd{font-size:.85rem;font-weight:700;text-align:right;margin:0}
 @media(max-width:900px){.cycle-layout{grid-template-columns:minmax(220px,1fr) minmax(0,1.5fr)}.cycle-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.cycle-layout{grid-template-columns:minmax(0,1fr)}.cycle-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cycle-tabs button{font-size:.8rem;padding:.5rem .1rem}.cycle-panel{padding:.75rem}.cycle-dl{grid-template-columns:1fr}}
+
+.concept-table{width:100%;border-collapse:collapse;font-size:.8rem;margin:.6rem 0 1rem}.concept-table th,.concept-table td{text-align:left;padding:.5rem;border-bottom:1px solid #e2ebee;vertical-align:top}.concept-table th{color:#526774;background:#f4f7f8}#concept-panel svg{border:1px solid #e2ebee;border-radius:6px;margin-top:.6rem}#concept-panel circle[role=button]{cursor:pointer}
