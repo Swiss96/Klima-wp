@@ -140,7 +140,7 @@ test("concept power basis, auxiliary loss and useful energy fractions are respec
  assert.equal(scaleConcept(x,150000,210000,50000),null);
  assert.equal(scaleConcept({...x,power:0},150000,200000,50000).mass,null);
 });
-test("ejectors remain outside the current product scope",()=>{
+test("unvalidated ejector concepts remain outside automatic ranking",()=>{
  assert.equal(concepts.length,7);
  assert.ok([...concepts,...unavailable].every(r=>!/ejector|ejektor/i.test(r.id+" "+r.name)));
  assert.ok(concepts.some(r=>r.id==="staged"&&r.staged));
