@@ -31,3 +31,27 @@ test("manual and automatic calculations share non-bypassable 10 K requirement",(
  assert.throws(()=>m.solve({...defaults,superheat:5}),/10 K/);
  assert.throws(()=>m.solve({...defaults,bitzerProfile:"none"}),/BITZER/);
 });
+
+import {catalogue, catalogueConditions, sizeByDisplacement, exactCataloguePoint} from "../public/co2-cycle-compressors.mjs";
+test("all envelope models have sourced displacement data",()=>{
+ for(const p of Object.values(profiles))for(const m of p.models)assert.ok(catalogue[m]?.volume>0,m);
+ assert.equal(catalogue["8FTE-140K"].provisional,true);
+});
+test("geometric preselection sizes identical units without confusing swept and suction flow",()=>{
+ const rows=sizeByDisplacement({models:["4MTE-10K","4HTE-20K","4HTE-20K","unknown"],required:25,suction:20,etaVol:.8});
+ assert.equal(rows.length,2);
+ assert.equal(rows[0].model,"4HTE-20K");assert.equal(rows[0].count,3);assert.equal(rows[0].installed,36);
+ assert.equal(rows[1].count,4);
+ assert.deepEqual(sizeByDisplacement({models:["4HTE-20K"],required:null,suction:null,etaVol:.8}),[]);
+ assert.throws(()=>sizeByDisplacement({models:["4HTE-20K"],required:20,suction:20,etaVol:.8}),/Inkonsistent/);
+});
+test("manufacturer reference is exact only and missing power is not invented",()=>{
+ const x={...catalogueConditions,evap:5};
+ assert.equal(exactCataloguePoint("4HTE-20K",x).q0,42.6);
+ assert.equal(exactCataloguePoint("4HTE-20K",x).pel,14.04);
+ assert.equal(exactCataloguePoint("8FTE-140K",x).pel,null);
+ assert.equal(exactCataloguePoint("8FTE-140K",x).eer,null);
+ for(const other of [{high:91},{frequency:60},{superheat:5},{outlet:34},{evap:0}]){
+  assert.equal(exactCataloguePoint("4HTE-20K",{...x,...other}),null);
+ }
+});
