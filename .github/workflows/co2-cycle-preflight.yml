@@ -28,6 +28,8 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/co2-cycle-core.test.mjs
+      - name: Syntax check all simulator modules
+        run: for f in public/co2-cycle*.mjs; do node --check "$f"; done
       - run: bash scripts/install-co2-coolprop.sh
       - run: python -m pip install playwright==1.56.0 CoolProp==8.1.0
       - run: python -m playwright install --with-deps chromium
