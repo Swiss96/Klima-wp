@@ -27,6 +27,8 @@ export function makeConceptUI(getInput){
   const absolute=energy&&$("concept-demand-mode").value==="absolute";
   $("concept-absolute-demands").hidden=!absolute;
   input={...input,maxMid:Number($("concept-max-mid").value),pinchInternal:Number($("concept-pinch").value),enableEjector:$("concept-ejector-enabled").checked,etaEjector:$("concept-ejector-eta").valueAsNumber/100,demandMode:absolute?"absolute":"fractions",coldDemand:$("concept-cold-demand").valueAsNumber,heatDemand:$("concept-heat-demand").valueAsNumber};
+  for(const o of fixed.options)o.disabled=!input.enableEjector&&concepts.some(c=>c.id===o.value&&c.ejector);
+  if(fixed.selectedOptions[0]?.disabled)fixed.value="direct";
   clear();lastInput=structuredClone(input);const ticket=seq,w=new Worker("/co2-cycle-concept-worker.mjs",{type:"module"});worker=w;
   w.onmessage=({data:d})=>{
    w.terminate();if(seq!==ticket||worker!==w)return;worker=null;
@@ -117,7 +119,7 @@ export function makeConceptUI(getInput){
    table(box,["Qc","Q₀","Rückkühlung","Gesamtmassenstrom","Flashgasmassenstrom","Parallelanteil am Flashgas"],[[fmt(r.qc)+" kW",fmt(r.q0)+" kW",fmt(r.rejectedHeat)+" kW",r.mass===null?"–":fmt(r.mass*3600)+" kg/h",r.mass===null?"–":fmt(r.mass*(r.ejector?.receiverVapour??r.flash)*3600)+" kg/h",r.ejector?"–":fmt(r.alpha*100,1)+" %"]]);
    if(r.demandMode==="absolute"){table(box,["Nutzwärme","Nutzkälte","Nutzwärme-COP","Nutzkälte-EER"],[[fmt(r.usefulHeat)+" kW",fmt(r.usefulCold)+" kW",fmt(r.usefulHeatCOP),fmt(r.usefulColdEER)]]);html(box,"p","Feste Nutzlasten; Rückkühlung ohne separates Temperaturprofil noch nicht verifiziert.");}
    table(box,["Heiz-COP brutto","EER brutto","TER","Pel Verdichter"],[[fmt(r.heat),fmt(r.cold),fmt(r.total),r.pel===null?"–":fmt(r.pel)+" kW"]]);
-   if(r.id!==best.id)html(box,"p","Konzept innerhalb der Umschalttoleranz von 0,2 % beibehalten; numerisch bester Punkt: "+best.name+" ("+fmt(best.score)+").");
+   if(r.id!==best.id)html(box,"p","Einfacheres bzw. gleich komplexes Konzept innerhalb der Toleranz von 0,2 % gewählt; numerisch bester Punkt: "+best.name+" ("+fmt(best.score)+").");
    if(previousSnapshot&&previousSnapshot.id!==r.id){const old=rows.find(q=>q.id===previousSnapshot.id&&Number.isFinite(q.score));html(box,"p",old?"Konzeptwechsel: "+r.name+" erreicht unter den aktuellen Eingaben "+fmt((r.score/old.score-1)*100)+" % mehr "+objective+" als "+old.name+".":"Konzeptwechsel: Für die vorherige Variante wurde unter den aktuellen Eingaben kein konvergierter Punkt gefunden.");}
    previous=r.id;previousSnapshot={id:r.id};
    if(r.ejector){
