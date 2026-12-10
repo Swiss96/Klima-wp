@@ -103,7 +103,7 @@ export function makeConceptUI(getInput){
    ["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],["Hilfsenergie",fmt(x.aux)+" kW"]
   ]);
   for(const id of ["concept-summary","concept-plot","concept-schematic","concept-components","concept-comparison","concept-economics-result"]){const clone=$(id).cloneNode(true);clone.removeAttribute("id");report.append(clone);}
-  html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Keine Druckverluste, keine bestätigten Teillast-, Ejektor- oder Komponentenkennfelder. Zweistufenmodell mit nutzbarer Zwischenkühlung theoretisch. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
+  html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Keine Druckverluste, keine bestätigten Teillast- oder Komponentenkennfelder. Zweistufenmodell mit nutzbarer Zwischenkühlung theoretisch. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
   window.print();
  };
  function render(){
