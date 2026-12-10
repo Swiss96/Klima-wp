@@ -1,6 +1,7 @@
 // First-stage model: SI internally, R744 HEOS (Span–Wagner), four states.
 import {checkBitzer,pressureMatches,profiles,SCREEN} from "./co2-cycle-bitzer.mjs";
 import {sizeByDisplacement,exactCataloguePoint} from "./co2-cycle-compressors.mjs";
+import {adaptivePinch,PINCH_TOLERANCE_K} from "./co2-cycle-pinch.mjs";
 export const defaults=Object.freeze({mode:"heat",sourceIn:10,sourceOut:5,sinkIn:15,sinkOut:65,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,evap:-2,high:95,outlet:20,superheat:10,bitzerProfile:"auto",etaIs:.75,etaMotor:.95,etaVol:.8,pinchEvap:3,pinchHigh:3,spread:3,maxHigh:120,maxDischarge:140,maxRatio:12,sourceFluid:"Water",sinkFluid:"Water",sourceGlycol:.3,sinkGlycol:.3,heatUse:1,coldUse:1,powerType:"qc",power:0,aux:0});
 const K=273.15,BAR=1e5,PC=7377300,TC=304.1282;
 export const temperatureBounds={sourceIn:[-15,35],sourceOut:[-18,32],sinkIn:[5,90],sinkOut:[8,110]};
@@ -37,7 +38,7 @@ export function createModel(CP){
     const cache=new Map();
     return {dh:hi-lo,rho,t:u=>{
       if(u===0)return a;if(u===1)return b;
-      if(!cache.has(u))cache.set(u,props("T","P",fp,"H",lo+u*(hi-lo),f));
+      if(!cache.has(u)){if(cache.size>=8192)cache.clear();cache.set(u,props("T","P",fp,"H",lo+u*(hi-lo),f));}
       return cache.get(u);
     }};
   }
@@ -64,16 +65,39 @@ export function createModel(CP){
     if(ctx.source&&(t>x.sourceOut+K-x.pinchEvap+1e-7||t+x.superheat>x.sourceIn+K-x.pinchEvap+1e-7))return null;
     return {p,h,s,te,t:t+x.superheat,hg:props("H","P",p,"Q",1)};
   }
-  function profile(p,hlo,hhi,f,n,side,keep=false){
-    if(!f)return {min:null,points:[]};
-    let min=Infinity,at=0;const points=[];
-    for(let i=0;i<=n;i++){
-      const u=i/n,ref=props("T","P",p,"H",hlo+u*(hhi-hlo)),other=f.t(u);
-      const d=side==="high"?ref-other:other-ref;
-      if(d<min){min=d;at=u}
-      if(keep)points.push({u,ref:ref-K,fluid:other-K,d});
+  const phaseCache=new Map();
+  function phaseBreakpoints(p,hlo,hhi){
+    if(p>=PC)return [];
+    if(!phaseCache.has(p)){
+      if(phaseCache.size>=256)phaseCache.clear();
+      phaseCache.set(p,[props("H","P",p,"Q",0),props("H","P",p,"Q",1)]);
     }
-    return {min,at,points};
+    return phaseCache.get(p).map(h=>(h-hlo)/(hhi-hlo)).filter(u=>u>0&&u<1);
+  }
+  function profile(p,hlo,hhi,f,n,side,keep=false,required=null){
+    if(!f)return {min:null,lowerBound:null,uncertainty:null,converged:null,evaluations:0,points:[]};
+    if(!(hhi>hlo))throw Error("Ungültige Wärmeübertragung.");
+    const breaks=phaseBreakpoints(p,hlo,hhi);
+    const sample=u=>{
+      const ref=props("T","P",p,"H",hlo+u*(hhi-hlo)),fluid=f.t(u);
+      return {warm:side==="high"?ref:fluid,cold:side==="high"?fluid:ref,ref:ref-K,fluid:fluid-K};
+    };
+    if(n>=128)return adaptivePinch(sample,{breakpoints:breaks,intervals:16,tolerance:PINCH_TOLERANCE_K,required,keep});
+    // Cheap initial screen only. Every selected final point is evaluated adaptively.
+    const us=[...new Set([...Array.from({length:n+1},(_,i)=>i/n),...breaks])].sort((a,b)=>a-b);
+    let min=Infinity,at=0;const points=[];
+    for(const u of us){
+      const {warm,cold,ref,fluid}=sample(u),d=warm-cold;
+      if(d<min){min=d;at=u}
+      if(keep)points.push({u,ref,fluid,d});
+    }
+    return {min,at,lowerBound:null,uncertainty:null,converged:false,evaluations:us.length,points};
+  }
+  function passesPinch(r,required,n){
+    if(r.min===null)return true;
+    if(r.min<required-1e-5)return false;
+    if(n<128)return true;
+    return r.converged&&r.lowerBound>=required-PINCH_TOLERANCE_K-1e-5;
   }
   function metrics(x,q0,qc,w){
     const per=w/x.etaMotor;
@@ -107,21 +131,21 @@ export function createModel(CP){
       h3=sub&&Math.abs(t-props("T","P",p,"Q",0))<1e-4?hl:props("H","P",p,"T",t);
       const cap=Math.min(hl,su.hg-1,h2-1);
       if(h3>cap)return null;
-      const valid=h=>profile(p,h,h2,sink,n,"high").min>=x.pinchHigh-1e-5;
+      const valid=h=>passesPinch(profile(p,h,h2,sink,n,"high",false,x.pinchHigh),x.pinchHigh,n);
       if(!valid(h3)){
         if(!valid(cap))return null;
         let a=h3,b=cap;
-        for(let i=0;i<15&&b-a>2;i++){const mid=(a+b)/2;if(valid(mid))b=mid;else a=mid}
+        for(let i=0;i<19&&b-a>1;i++){const mid=(a+b)/2;if(valid(mid))b=mid;else a=mid}
         h3=b;
       }
     }
     if(h3>=su.hg||h3>hl)return null;
     const q0=su.h-h3,qc=h2-h3,w=h2-su.h;
     if(!(q0>0&&qc>0&&w>0))return null;
-    const lo=profile(su.p,h3,su.h,source,n,"low",keep);
-    if(lo.min!==null&&lo.min<x.pinchEvap-1e-5)return null;
-    const hi=profile(p,h3,h2,sink,n,"high",keep);
-    if(hi.min!==null&&hi.min<x.pinchHigh-1e-5)return null;
+    const lo=profile(su.p,h3,su.h,source,n,"low",keep,x.pinchEvap);
+    if(!passesPinch(lo,x.pinchEvap,n))return null;
+    const hi=profile(p,h3,h2,sink,n,"high",keep,x.pinchHigh);
+    if(!passesPinch(hi,x.pinchHigh,n))return null;
     const m=metrics(x,q0,qc,w),res={te:su.te,p,h3,h2,h2s,score:score(x,m),m,bitzer};
     if(!keep)return res;
     const states=[st(su.p,su.h),st(p,h2),st(p,h3),st(su.p,h3)];
@@ -159,6 +183,7 @@ export function createModel(CP){
         if(t>=-40&&t<=30&&(x.evapMode==="manual"||t<=maxTe+1e-8))evalAt(t,p,20);
       }
     }
+    const finalSamples=Math.max(128,options.samples||128);
     const finals=[];
     // Include the current valid operating point explicitly when comparing with an
     // automatic search, even if its exact pressure lies between raster points.
@@ -167,14 +192,14 @@ export function createModel(CP){
     for(const c of candidates){
       const key=c.te+":"+c.p;if(finalSeen.has(key))continue;finalSeen.add(key);
       if(x.evapMode==="manual"&&Math.abs(c.te-x.evap)>1e-7||x.highMode==="manual"&&Math.abs(c.p-x.high*BAR)>1e-3)continue;
-      try{const r=candidate(ctx,suction(c.te,ctx),c.p,options.samples||128,true);if(r)finals.push(r)}catch{}
+      try{const r=candidate(ctx,suction(c.te,ctx),c.p,finalSamples,true);if(r)finals.push(r)}catch{}
     }
     finals.sort((a,b)=>b.score-a.score);
     if(!finals.length)throw Error("Kein Betriebspunkt im untersuchten Suchraster innerhalb der BITZER-Einsatzgrenzen und Pinch-Points. Andere Temperaturen oder ein anderes Anlagenkonzept prüfen.");
     const chosen=finals[0];
     const compressors=sizeByDisplacement({models:chosen.bitzer.models,required:chosen.flows.displacement,suction:chosen.flows.suction,etaVol:x.etaVol});
     const catalogueReference=chosen.bitzer.models.flatMap(model=>{const point=exactCataloguePoint(model,{frequency:50,superheat:x.superheat,high:chosen.p/BAR,outlet:chosen.states[2].t-K,evap:chosen.te});return point?[point]:[]});
-    return {...chosen,compressors,catalogueReference,input:x,search:{globalProof:false,finalSamples:options.samples||128,attempts:seen.size},warnings:["BITZER-Vorprüfung bei 50 Hz und 10 K: geometrische Verdichter-Vorauswahl, keine Herstellerfreigabe. Öltemperatur, Motorstrom, Leistungskennfelder und Teillast separat prüfen.",...(finals[0].bitzer.oilRecommendation?[finals[0].bitzer.oilRecommendation]:[]),...(x.power===0&&x.aux>0?["Hilfsenergie ohne absolute Leistung nicht eingerechnet."]:[]),...(!ctx.source||!ctx.sink?["Pinch-Prüfung ohne bekannte Fluidtemperaturen teilweise nicht möglich."]:[])]};
+    return {...chosen,compressors,catalogueReference,input:x,search:{globalProof:false,finalSamples,pinchToleranceK:PINCH_TOLERANCE_K,attempts:seen.size},warnings:["BITZER-Vorprüfung bei 50 Hz und 10 K: geometrische Verdichter-Vorauswahl, keine Herstellerfreigabe. Öltemperatur, Motorstrom, Leistungskennfelder und Teillast separat prüfen.",...(finals[0].bitzer.oilRecommendation?[finals[0].bitzer.oilRecommendation]:[]),...(x.power===0&&x.aux>0?["Hilfsenergie ohne absolute Leistung nicht eingerechnet."]:[]),...(!ctx.source||!ctx.sink?["Pinch-Prüfung ohne bekannte Fluidtemperaturen teilweise nicht möglich."]:[])]};
   }
   // A pressure characteristic is evaluated at the CURRENT evaporating
   // temperature. The automatic reference separately retains auto/manual ND.
@@ -224,5 +249,5 @@ export function createModel(CP){
       efficiencyLoss:referenceKind==="not-determined"?null:100*Math.max(0,1-current.score/best.score),
       globalProof:false};
   }
-  return {props,solve,prepare,suction,candidate,pressureStudy};
+  return {props,solve,prepare,suction,candidate,pressureStudy,profile};
 }
