@@ -27,3 +27,11 @@ Imprint and privacy information are intentionally deferred. Keep DACH_PUBLIC=fal
 7. Do not publish the Swiss-specific planning calculator on the EU domains until national requirements are validated.
 
 Rollback: set DACH_PUBLIC=false, redeploy the DACH worker, and restore the previous .de/.at redirect rules if needed. No change to the Swiss worker is necessary.
+
+## International English site
+
+Preview: https://klima-wp-dach.sweet-grass-0da4.workers.dev/?market=com
+
+The .com version is limited to industrial CO₂ heat pumps, high-temperature heating, waste heat recovery and international equipment supply. The same worker and design are used, but it has separate English URLs, canonical tags, sitemap, and launch gate. No advertising or tracking is enabled. International inquiries use the existing CH form backend with the source and destination recorded; the system type is fixed to HEAT.
+
+Before launch, confirm ownership and DNS management of klima-wp.com, connect klima-wp.com and www.klima-wp.com to the worker, review destination-specific export and manufacturer rights, and provide approved English legal notice and privacy information as INT_IMPRINT and INT_PRIVACY. Set INT_PUBLIC=true only after approval and adjust the preview workflow to a reviewed production deployment. Test actual enquiry delivery and submit https://klima-wp.com/sitemap.xml to the separately verified Google Search Console property. Do not promise unrestricted delivery to all countries. DE/AT and CH release decisions remain independent.
