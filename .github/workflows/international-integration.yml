@@ -1,0 +1,23 @@
+name: Test international enquiry integration
+on:
+  push:
+    branches: [feat/dach-b2b]
+    paths:
+      - 'tests/international-integration.test.mjs'
+      - '.github/workflows/international-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test actual handler with simulated email delivery
+        run: node --test tests/international-integration.test.mjs
