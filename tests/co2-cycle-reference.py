@@ -24,4 +24,38 @@ with sync_playwright() as p:
         assert abs(r["qc"]-r["q0"]-r["w"])<1e-6
         assert abs(r["m"]["qc"]-100)<1e-8
         assert abs(r["m"]["qc"]-r["m"]["q0"]-r["m"]["pverd"])<1e-8
+    # Real WASM pressure study. Unknown fluid side must preserve the specified
+    # gas cooler outlet, not silently substitute the default water temperatures.
+    study=page.evaluate("""async () => {
+      const {createModel}=await import('/co2-cycle-engine.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const m=createModel(await load());
+      const x={evapMode:'manual',highMode:'manual',sourceKnown:false,sinkKnown:false,evap:0,high:95,outlet:25,power:100};
+      const r=m.solve(x);
+      const a=m.pressureStudy(x,r,{curve:true});
+      return {a,score:r.score,ref:m.solve({...x,high:a.best.p}).score,points:a.points.filter(p=>p.score!==null).map(p=>({p:p.p,score:p.score,checked:m.solve({...x,high:p.p}).score}))};
+    }""")
+    a=study["a"]
+    assert a["fixedOutlet"] is True and a["comparisonBasis"]=="fixed-evaporation"
+    assert a["current"]["p"]==95 and a["current"]["te"]==0
+    assert a["best"]["te"]==0 and a["best"]["score"]>=study["score"]-1e-9
+    assert math.isclose(a["best"]["score"],study["ref"],rel_tol=1e-8)
+    assert math.isclose(a["efficiencyLoss"],100*(1-study["score"]/a["best"]["score"]),abs_tol=1e-8)
+    assert any(p["score"] is None for p in a["points"])
+    assert any(p["p"]==95 and p["score"] is not None for p in a["points"])
+    for pt in study["points"]:
+        assert math.isclose(pt["score"],pt["checked"],rel_tol=1e-8)
+    # Exercise the joint search with an automatic evaporator; reference is
+    # allowed to change evaporating temperature but never the manual outlet.
+    joint=page.evaluate("""async () => {
+      const {createModel}=await import('/co2-cycle-engine.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const m=createModel(await load());
+      const x={evapMode:'auto',highMode:'manual',sourceKnown:true,sinkKnown:false,sourceIn:15,sourceOut:10,high:95,outlet:25,power:100};
+      const r=m.solve(x);const a=m.pressureStudy(x,r);
+      return {a,score:r.score};
+    }""")
+    assert joint["a"]["comparisonBasis"]=="joint-automatic-raster"
+    assert joint["a"]["fixedOutlet"] is True
+    assert joint["a"]["best"]["score"]>=joint["score"]-1e-9
     browser.close()
