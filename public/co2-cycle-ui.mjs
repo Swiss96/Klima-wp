@@ -5,7 +5,7 @@ const presets=[["Brauchwarmwasser","heat",10,5,10,65],["Hochtemperatur-WP","heat
 const cfg={
  sourceIn:["Eintritt","°C",-15,35,.5],sourceOut:["Austritt","°C",-18,32,.5],sinkIn:["Eintritt","°C",5,90,.5],sinkOut:["Austritt","°C",8,110,.5],
  evap:["Verdampfung","°C",-40,30,.5],high:["Hochdruck","bar(a)",6,130,.5],outlet:["CO₂-Austritt","°C",-30,100,.5],
- power:["Leistung","kW",0,1000,1],superheat:["Überhitzung","K",0,25,.5],etaIs:["Isentroper Wirkungsgrad","%",.3,1,.01,100],etaMotor:["Motorwirkungsgrad","%",.3,1,.01,100],etaVol:["Volumetrischer Wirkungsgrad","%",.3,1,.01,100],pinchEvap:["Pinch Verdampfer","K",.5,15,.5],pinchHigh:["Pinch Gaskühler","K",.5,15,.5],spread:["Min. Fluidspreizung","K",.5,15,.5],maxHigh:["Max. Hochdruck","bar(a)",40,130,1],maxDischarge:["Max. Heissgas","°C",60,250,5],maxRatio:["Max. Druckverhältnis","",1.1,20,.1],aux:["Hilfsleistung","kW",0,100,.1],heatUse:["Nutzungsanteil Wärme","%",0,1,.01,100],coldUse:["Nutzungsanteil Kälte","%",0,1,.01,100],sourceGlycol:["Glykol Quelle","%",.1,.6,.01,100],sinkGlycol:["Glykol Senke","%",.1,.6,.01,100]};
+ power:["Leistung","kW",0,1000,1],superheat:["Überhitzung","K",10,10,1],etaIs:["Isentroper Wirkungsgrad","%",.3,1,.01,100],etaMotor:["Motorwirkungsgrad","%",.3,1,.01,100],etaVol:["Volumetrischer Wirkungsgrad","%",.3,1,.01,100],pinchEvap:["Pinch Verdampfer","K",.5,15,.5],pinchHigh:["Pinch Gaskühler","K",.5,15,.5],spread:["Min. Fluidspreizung","K",.5,15,.5],maxHigh:["Max. Hochdruck","bar(a)",40,130,1],maxDischarge:["Max. Heissgas","°C",60,140,5],maxRatio:["Max. Druckverhältnis","",1.1,20,.1],aux:["Hilfsleistung","kW",0,100,.1],heatUse:["Nutzungsanteil Wärme","%",0,1,.01,100],coldUse:["Nutzungsanteil Kälte","%",0,1,.01,100],sourceGlycol:["Glykol Quelle","%",.1,.6,.01,100],sinkGlycol:["Glykol Senke","%",.1,.6,.01,100]};
 const groups={"source-controls":["sourceIn","sourceOut"],"sink-controls":["sinkIn","sinkOut"],"evap-controls":["evap"],"high-controls":["high","outlet"],"power-controls":["power"],"advanced-controls":["superheat","etaIs","etaMotor","etaVol","pinchEvap","pinchHigh","spread","maxHigh","maxDischarge","maxRatio","aux","heatUse","coldUse"],"glycol-controls":["sourceGlycol","sinkGlycol"]};
 for(const [id,keys] of Object.entries(groups)){
  $(id).innerHTML=keys.map(k=>{const [name,unit,min,max,step,scale=1]=cfg[k];return '<div class="cycle-field" id="field-'+k+'"><label for="r-'+k+'">'+name+' <span>'+unit+'</span></label><div><input aria-label="'+name+' Schieberegler" id="r-'+k+'" type="range" min="'+min*scale+'" max="'+max*scale+'" step="'+step*scale+'"><input aria-label="'+name+' Zahlenwert" id="n-'+k+'" type="number" min="'+min*scale+'" '+(k==="power"?"":'max="'+max*scale+'"')+' step="'+step*scale+'"></div></div>'}).join("");
@@ -18,12 +18,13 @@ for(const [k,c] of Object.entries(cfg)){
 }
 $("cycle-preset").innerHTML='<option value="">Individuelle Bedingungen</option>'+presets.map((p,i)=>'<option value="'+i+'">'+p[0]+'</option>').join("");
 $("cycle-preset").onchange=e=>{if(e.target.value==="")return;const [,mode,sourceIn,sourceOut,sinkIn,sinkOut]=presets[+e.target.value];input={...input,mode,sourceIn,sourceOut,sinkIn,sinkOut,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,spread:3,sourceFluid:sourceOut<0?"MEG":"Water",powerType:mode==="cold"?"q0":"qc"};refresh();schedule()};
-for(const k of ["evapMode","highMode","sourceFluid","sinkFluid","powerType"]){$(k).onchange=e=>{input[k]=e.target.value;if(input.evapMode==="auto")input.sourceKnown=true;if(input.highMode==="auto")input.sinkKnown=true;refresh();schedule()}}
+for(const k of ["evapMode","highMode","sourceFluid","sinkFluid","powerType","bitzerProfile"]){$(k).onchange=e=>{input[k]=e.target.value;if(input.evapMode==="auto")input.sourceKnown=true;if(input.highMode==="auto")input.sinkKnown=true;refresh();schedule()}}
 for(const k of ["sourceKnown","sinkKnown"]){$(k).onchange=e=>{input[k]=e.target.checked;refresh();schedule()}}
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{input.mode=b.dataset.mode;input.powerType=input.mode==="cold"?"q0":"qc";refresh();schedule()});
 function refresh(){
+ $("r-superheat").disabled=$("n-superheat").disabled=true;
  for(const [k,c] of Object.entries(cfg)){const v=input[k]*(c[5]||1);$("r-"+k).value=v;$("n-"+k).value=+v.toFixed(4)}
- for(const k of ["evapMode","highMode","sourceFluid","sinkFluid","powerType"])$(k).value=input[k];
+ for(const k of ["evapMode","highMode","sourceFluid","sinkFluid","powerType","bitzerProfile"])$(k).value=input[k];
  for(const k of ["sourceKnown","sinkKnown"])$(k).checked=input[k];
  $("source-known-wrap").hidden=input.evapMode!=="manual";$("sink-known-wrap").hidden=input.highMode!=="manual";
  $("source-controls").hidden=!input.sourceKnown;$("sink-controls").hidden=!input.sinkKnown;$("evap-controls").hidden=input.evapMode!=="manual";
@@ -39,7 +40,7 @@ worker.onmessage=({data})=>{
  if(data.diagram){diagram=data.diagram;draw();return}
  if(data.diagramError)return;
  busy=false;
- if(data.id===revision){result=data.result||null;$("cycle-status").textContent=data.error||"Berechnet · "+result.regime+" · Rasteroptimum, noch nicht freigegeben";render()}
+ if(data.id===revision){result=data.result||null;$("cycle-status").textContent=data.error||"Berechnet · "+result.regime+" · BITZER-Vorprüfung bestanden, keine Herstellerfreigabe";render()}
  dispatch();
 };
 worker.onerror=()=>{busy=false;pending=null;result=null;$("cycle-status").textContent="Berechnungsmodul konnte nicht geladen werden.";render()};
@@ -75,7 +76,7 @@ function energy(){const svg=$("cycle-energy");svg.replaceChildren();if(!result){
 function render(){
  const r=result,m=r?.m;const key=input.mode==="heat"?"heat":input.mode==="cold"?"cold":"total";
  $("cycle-metrics").innerHTML=metric(input.mode==="heat"?"Heiz-COP":input.mode==="cold"?"EER":"Gesamt-COP",m?.[key],"",2)+metric(input.highMode==="auto"?"Hochdruck · Auto":"Hochdruck · Manuell",r?.p/1e5,"bar(a)")+metric("Qc Wärme",m?.qc,"kW")+metric("Q₀ Kälte",m?.q0,"kW")+metric("Pel Verdichter",m?.pel,"kW");
- $("cycle-results").innerHTML=r?details([["Verdampfung",r.te,"°C"],["Verdampfungsdruck",r.states[0].p/1e5,"bar(a)"],["Heissgas",r.states[1].t-273.15,"°C"],["CO₂-Austritt",r.states[2].t-273.15,"°C"],["Druckverhältnis",r.ratio,"",2],["Pinch Verdampfer",r.low.min,"K"],["Pinch Gaskühler",r.high.min,"K"],["Heiz-COP elektrisch",m.heat,"",2],["EER elektrisch",m.cold,"",2],["Gesamt-COP",m.total,"",2],["Heiz-COP Kreisprozess",m.thermoHeat,"",2],["EER Kreisprozess",m.thermoCold,"",2],["Verdichter an Kältemittel",m.pverd,"kW"],["Gesamtleistung",m.pTotal,"kW"],["Massenstrom",r.flows.mass,"kg/h"],["Sauggasvolumenstrom",r.flows.suction,"m³/h"],["Hubvolumen",r.flows.displacement,"m³/h"],["Wärmeträger Quelle",r.flows.source,"m³/h"],["Wärmeträger Senke",r.flows.sink,"m³/h"]])+r.warnings.map(w=>"<p>"+w+"</p>").join("")+(input.power===0?"<p>Keine absolute Leistung vorgegeben.</p>":""):"<p>Keine aktuellen Ergebnisse.</p>";
+ $("cycle-results").innerHTML=r?details([["Verdampfung",r.te,"°C"],["Verdampfungsdruck",r.states[0].p/1e5,"bar(a)"],["Heissgas",r.states[1].t-273.15,"°C"],["CO₂-Austritt",r.states[2].t-273.15,"°C"],["Druckverhältnis",r.ratio,"",2],["Pinch Verdampfer",r.low.min,"K"],["Pinch Gaskühler",r.high.min,"K"],["Heiz-COP elektrisch",m.heat,"",2],["EER elektrisch",m.cold,"",2],["Gesamt-COP",m.total,"",2],["Heiz-COP Kreisprozess",m.thermoHeat,"",2],["EER Kreisprozess",m.thermoCold,"",2],["Verdichter an Kältemittel",m.pverd,"kW"],["Gesamtleistung",m.pTotal,"kW"],["Massenstrom",r.flows.mass,"kg/h"],["Sauggasvolumenstrom",r.flows.suction,"m³/h"],["Hubvolumen",r.flows.displacement,"m³/h"],["Wärmeträger Quelle",r.flows.source,"m³/h"],["Wärmeträger Senke",r.flows.sink,"m³/h"]])+("<p><strong>Passende Druckkennfelder:</strong> "+r.bitzer.models.join(" / ")+" · 50 Hz / 10 K</p>")+r.warnings.map(w=>"<p>"+w+"</p>").join("")+(input.power===0?"<p>Keine absolute Leistung vorgegeben.</p>":""):"<p>Keine aktuellen Ergebnisse.</p>";
  $("cycle-state").replaceChildren();$("save-reference").disabled=$("export-svg").disabled=!r;
  $("cycle-reference").innerHTML=r&&reference?details([["Δ Heiz-COP",m.heat-reference.m.heat,"",2],["Δ EER",m.cold-reference.m.cold,"",2],["Δ Hochdruck",(r.p-reference.p)/1e5,"bar(a)"],["Δ Verdampfung",r.te-reference.te,"K"],["Δ Heissgas",r.states[1].t-reference.states[1].t,"K"]]):"";
  draw();energy();profile("profile-high",r?.high);profile("profile-low",r?.low);
