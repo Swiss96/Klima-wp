@@ -208,3 +208,18 @@ test("extra hardware is selected only when its model advantage exceeds switching
  assert.equal(selectConcept([a,{...b,score:3.03}],"simple").selected.id,"complex");
  assert.equal(selectConcept([a,{...b,score:NaN}]).best.id,"simple");
 });
+
+import {frequencyRange,sizeByFrequency} from "../public/co2-cycle-compressors.mjs";
+test("frequency sizing uses documented mechanical minima and exact geometric capacity",()=>{
+ assert.deepEqual(frequencyRange("2MTE-5K"),[30,75]);
+ assert.deepEqual(frequencyRange("4HTE-20K"),[25,70]);
+ assert.deepEqual(frequencyRange("8FTE-140K"),[30,60]);
+ assert.equal(frequencyRange("unknown"),null);
+ assert.deepEqual(sizeByFrequency({models:["2MTE-5K"],required:1.5}),[]);
+ const rows=sizeByFrequency({models:["2MTE-5K","4HTE-20K"],required:10});
+ assert.ok(rows.length>0);
+ for(const r of rows){assert.ok(Math.abs(r.delivered-10)<1e-8);assert.ok(r.frequency>=r.minHz-1e-8&&r.frequency<=50+1e-8)}
+ assert.equal(rows[0].count,1);assert.equal(rows[0].model,"4HTE-20K");
+ assert.deepEqual(sizeByFrequency({models:["4HTE-20K"],required:10,maxFrequency:60}),[]);
+ assert.deepEqual(sizeByFrequency({models:["4HTE-20K"],required:10000,maxUnits:2}),[]);
+});
