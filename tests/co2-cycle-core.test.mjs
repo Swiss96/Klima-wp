@@ -141,9 +141,9 @@ test("concept power basis, auxiliary loss and useful energy fractions are respec
  assert.equal(scaleConcept({...x,power:0},150000,200000,50000).mass,null);
 });
 test("no fabricated ejector performance or unsupported concept is ranked",()=>{
- assert.equal(concepts.length,6);
+ assert.equal(concepts.length,7);
  assert.ok(unavailable.some(r=>r.id==="ejector"&&r.status==="missing-model"&&!Object.hasOwn(r,"score")));
- assert.ok(unavailable.some(r=>r.id==="staged"&&r.status==="not-implemented"));
+ assert.ok(concepts.some(r=>r.id==="staged"&&r.staged));
 });
 
 test("fixed useful loads reject insufficient heat and never count surplus heat",()=>{
