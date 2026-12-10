@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 const source=await readFile(new URL("../src/dach.js",import.meta.url),"utf8");
 const {default:worker}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 const legal={DACH_PUBLIC:"true",DACH_IMPRINT:"Test & <safe>",DACH_PRIVACY:"Test"};
-const pages=["/","/co2-waermepumpen","/co2-kaelteanlagen","/co2-energiezentralen","/fachpartner","/ueber-uns","/co2/anfrage","/impressum","/datenschutz"];
+const pages=["/","/co2-waermepumpen","/co2-kaelteanlagen","/co2-energiezentralen","/fachpartner","/ueber-uns","/co2/anfrage","/wissen","/wissen/hochtemperatur-waermepumpen","/wissen/abwaermenutzung","/wissen/co2-kaltwassersaetze","/impressum","/datenschutz"];
 for(const market of ["de","at"]){
  test(market+" pages are localized and link to CH",async()=>{
   for(const path of pages){
@@ -44,4 +44,20 @@ test("B2B form adds market and forwards to existing backend",async()=>{
   return Response.json({success:true,reference:"TEST"});
  }}});
  assert.equal(r.status,200);assert.equal((await r.json()).reference,"TEST");
+});
+
+test("localized market copy, knowledge pages and Austrian preview navigation",async()=>{
+ for(const market of ["de","at"]){
+  const root=await worker.fetch(new Request("https://klima-wp."+market+"/"),legal);
+  const body=await root.text();
+  assert.ok(body.includes(market==="de"?"Lieferung deutschlandweit":"Lieferung österreichweit"));
+  assert.ok(body.includes(market==="de"?"TGA-Planungsbüros":"HKLS-Planungsbüros"));
+  assert.ok(body.includes('href="/wissen/hochtemperatur-waermepumpen"'));
+  const sitemap=await worker.fetch(new Request("https://klima-wp."+market+"/sitemap.xml"),legal);
+  assert.ok((await sitemap.text()).includes("https://klima-wp."+market+"/wissen/abwaermenutzung"));
+ }
+ const preview=await worker.fetch(new Request("https://preview.workers.dev/?market=at"),legal);
+ assert.ok((await preview.text()).includes('href="/wissen?market=at"'));
+ const article=await worker.fetch(new Request("https://klima-wp.at/wissen/co2-kaltwassersaetze"),legal);
+ assert.ok((await article.text()).includes('"@type":"Article"'));
 });
