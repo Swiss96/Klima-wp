@@ -70,6 +70,18 @@ export const efficiencyScenarios=Object.freeze([
  Object.freeze({id:"conservative",name:"Konservativ",etaIs:.65,etaMotor:.92,etaVol:.70}),
  Object.freeze({id:"favorable",name:"Günstig",etaIs:.80,etaMotor:.96,etaVol:.85})
 ]);
+// Prefer a simpler hardware concept only inside the disclosed numerical
+// switching band, never hide the strictly highest calculated efficiency.
+export function selectConcept(rows,previousId=null,tolerance=.002){
+ const eligible=rows.filter(r=>Number.isFinite(r.score)&&r.score>0).sort((a,b)=>b.score-a.score);
+ const best=eligible[0]||null;
+ if(!best)return {best:null,selected:null};
+ const complexity=r=>(r.components||[]).filter(c=>!/mix/i.test(c.id)).length+(r.ejector?1+(r.components?.some(c=>c.id==="hp-valve")?0:1):0);
+ const near=eligible.filter(r=>(best.score-r.score)/best.score<=tolerance);
+ const min=Math.min(...near.map(complexity));
+ const simplest=near.filter(r=>complexity(r)===min);
+ return {best,selected:simplest.find(r=>r.id===previousId)||simplest[0]};
+}
 export function createConceptEngine(model){
  const {props:P}=model;
  const cache=new Map();
@@ -348,16 +360,13 @@ export function createConceptEngine(model){
   }
   const valid=rows.filter(r=>r.status==="thermodynamic-screened").sort((a,b)=>b.score-a.score);
   const fallback=valid.find(r=>!r.ejector)||null;
-  const best=valid[0]||null;
-  // 0.2% switching band, do not replace the actual numerical best score.
-  const prior=valid.find(r=>r.id===previousId);
-  const selected=best&&prior&&(best.score-prior.score)/best.score<=.002?prior:best;
+  const {best,selected}=selectConcept(valid,previousId,.002);
   // Re-evaluate each retained concept at its already calculated pressure,
   // outlet and split. No re-optimisation or claim of robust global ranking.
   const sensitivity=efficiencyScenarios.map(scenario=>{
    const {id,name,etaIs,etaMotor,etaVol}=scenario;
    const c=model.prepare({...a,etaIs,etaMotor,etaVol});
-   Object.assign(c.x,{maxMid:a.maxMid,pinchInternal:a.pinchInternal});
+   Object.assign(c.x,{maxMid:a.maxMid,pinchInternal:a.pinchInternal,etaEjector:a.etaEjector});
    const results=valid.map(row=>{
     const spec=concepts.find(q=>q.id===row.id);
     let v=null;try{v=evaluate(c,spec,row.parameters,128,false)}catch{}
@@ -365,7 +374,7 @@ export function createConceptEngine(model){
    });
    return {id,name,etaIs,etaMotor,etaVol,results};
   });
-  return {best,selected,fallback,sensitivity,efficiencies:{etaIs:a.etaIs,etaMotor:a.etaMotor,etaVol:a.etaVol},rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Hersteller-Leistungskennfelder","Frequenz- und Teillastmodelle","Bauteil-Druckverlust- und Druckfreigaben","Validierung mehrstufiger Verdichtung"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
+  return {best,selected,fallback,sensitivity,efficiencies:{etaIs:a.etaIs,etaMotor:a.etaMotor,etaVol:a.etaVol},rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Ejektor-Gerätekennfelder und reale Rückfallregelung","Hersteller-Leistungskennfelder","Frequenz- und Teillastmodelle","Bauteil-Druckverlust- und Druckfreigaben","Validierung mehrstufiger Verdichtung"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
  }
  return {evaluate,optimize};
 }
