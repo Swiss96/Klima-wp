@@ -140,4 +140,19 @@ with sync_playwright() as p:
     assert not any("score" in r for r in result["rows"] if r["id"]=="ejector")
     fixed=concepts["fixed"]
     assert all(r["id"]=="receiver-bypass" or r["status"] in ["missing-model","not-implemented"] for r in fixed["rows"])
+    demand=page.evaluate("""async () => {
+      const {createModel}=await import('/co2-cycle-engine.mjs');
+      const {createConceptEngine}=await import('/co2-cycle-concepts.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const e=createConceptEngine(createModel(await load()));
+      const x={mode:'energy',demandMode:'absolute',coldDemand:100,heatDemand:60,evapMode:'manual',highMode:'manual',evap:-10,high:95,sourceIn:12,sourceOut:7,sinkIn:15,sinkOut:45,power:1,aux:2};
+      return {r:e.optimize(x,{mode:'fixed',fixedId:'direct'}),impossible:e.optimize({...x,heatDemand:10000},{mode:'fixed',fixedId:'direct'})};
+    }""")
+    d=demand["r"]["best"]
+    assert d and demand["r"]["basis"]=="fixed-useful-demands"
+    assert math.isclose(d["q0"],100,abs_tol=1e-8)
+    assert d["usefulCold"]==100 and d["usefulHeat"]==60
+    assert math.isclose(d["qc"],d["usefulHeat"]+d["rejectedHeat"],abs_tol=1e-8)
+    assert math.isclose(d["total"],160/d["pTotal"],abs_tol=1e-8)
+    assert demand["impossible"]["best"] is None
     browser.close()
