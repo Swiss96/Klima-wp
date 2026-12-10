@@ -15,13 +15,13 @@ jobs:
     steps:
       - name: Read-only permission checks
         env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_INFRASTRUCTURE_TOKEN }}
+          CF_TOKEN: ${{ secrets.FULL_ACCESS_CHATTY }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           python3 - <<'PY'
           import os,json,urllib.request,urllib.error,urllib.parse
           token,account=os.environ.get("CF_TOKEN"),os.environ.get("CF_ACCOUNT")
-          if not token or not account: raise SystemExit("Missing CLOUDFLARE_INFRASTRUCTURE_TOKEN or CLOUDFLARE_ACCOUNT_ID")
+          if not token or not account: raise SystemExit("Missing FULL_ACCESS_CHATTY or CLOUDFLARE_ACCOUNT_ID")
           def probe(label,path):
               req=urllib.request.Request("https://api.cloudflare.com/client/v4"+path,headers={"Authorization":"Bearer "+token})
               try:
