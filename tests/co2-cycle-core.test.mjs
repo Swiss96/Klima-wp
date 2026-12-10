@@ -140,9 +140,9 @@ test("concept power basis, auxiliary loss and useful energy fractions are respec
  assert.equal(scaleConcept(x,150000,210000,50000),null);
  assert.equal(scaleConcept({...x,power:0},150000,200000,50000).mass,null);
 });
-test("unvalidated ejector concepts remain outside automatic ranking",()=>{
- assert.equal(concepts.length,7);
- assert.ok([...concepts,...unavailable].every(r=>!/ejector|ejektor/i.test(r.id+" "+r.name)));
+test("two theoretical ejector concepts are explicit and unvalidated",()=>{
+ assert.equal(concepts.length,9);
+ assert.deepEqual(concepts.filter(r=>r.ejector).map(r=>r.ejector),["low-lift","parallel"]);
  assert.ok(concepts.some(r=>r.id==="staged"&&r.staged));
 });
 
@@ -183,4 +183,19 @@ test("annual savings compare identical useful heat or cooling only",()=>{
  assert.equal(compareAnnual({...x,mode:"energy",basis:"fixed-useful-demands"}).saving,null);
  assert.equal(compareAnnual({...x,selected:reference,reference:selected}).payback,null);
  assert.equal(comparableService(selected,{...reference,usefulCold:75},"energy","fixed-useful-demands"),true);
+});
+
+import {closeEjectorLoop} from "../public/co2-cycle-ejector.mjs";
+test("closed ejector receiver loop conserves total mass and energy",()=>{
+ // Synthetic kernel only: no real refrigerant or performance assumptions.
+ const p={hgc:300000,hL:200000,hV:400000,hP:420000,hE:450000,point:h=>({entrainment:1,hOut:(h+450000)/2})};
+ const low=closeEjectorLoop({...p,mode:"low-lift"});
+ assert.ok(low);assert.ok(Math.abs(low.R-low.L)<1e-9);assert.equal(low.V,1);
+ assert.ok(Math.abs(low.beta-.48)<1e-9);
+ assert.ok(Math.abs(low.receiverEnergyResidual)<.02);
+ const par=closeEjectorLoop({...p,mode:"parallel",beta:.25});
+ assert.ok(par);assert.ok(par.main>0&&par.V>0);
+ assert.ok(Math.abs(par.L-par.R-par.main)<1e-9);
+ assert.ok(Math.abs(par.receiverEnergyResidual)<.02);
+ assert.equal(closeEjectorLoop({...p,mode:"low-lift",point:()=>({entrainment:.01})}),null);
 });
