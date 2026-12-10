@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import dach from "../src/dach.js";
 import ch from "../src/index.js";
 
-const legal={DACH_PUBLIC:"true",DACH_IMPRINT:"Test only",DACH_PRIVACY:"Test only",INT_PUBLIC:"true",INT_IMPRINT:"Test only",INT_PRIVACY:"Test only"};
+const legal={ENQUIRY_PUBLIC:"true"};
 for(const [host,country,city] of [["klima-wp.com","Canada","Toronto"],["klima-wp.de","Deutschland","Berlin"],["klima-wp.at","Österreich","Wien"]]){
  test(host+" forwards inquiry to actual CH handler with simulated email",async()=>{
   const mails=[];
@@ -22,3 +22,14 @@ for(const [host,country,city] of [["klima-wp.com","Canada","Toronto"],["klima-wp
   assert.equal(blocked.status,503);assert.equal(mails.length,1);
  });
 }
+
+test("public forms accept direct submission while indexing and preview remain disabled",async()=>{
+ for(const [host,path,script] of [["klima-wp.com","/request-quotation","international-form.js"],["klima-wp.de","/co2/anfrage","dach-form.js"],["klima-wp.at","/co2/anfrage","dach-form.js"]]){
+  const res=await dach.fetch(new Request("https://"+host+path),legal);const html=await res.text();
+  assert.match(res.headers.get("X-Robots-Tag"),/noindex/);
+  assert.ok(html.includes('src="/'+script+'"'));assert.ok(html.includes('type="file"'));
+  assert.ok(!html.includes('class="notice"'));assert.ok(!html.includes('id="draft-panel"'));
+  const xml=await dach.fetch(new Request("https://"+host+"/sitemap.xml"),legal);assert.equal(xml.status,404);
+ }
+ const preview=await dach.fetch(new Request("https://preview.workers.dev/api/form?market=com",{method:"POST"}),legal);assert.equal(preview.status,503);
+});
