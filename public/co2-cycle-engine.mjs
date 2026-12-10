@@ -1,5 +1,6 @@
 // First-stage model: SI internally, R744 HEOS (Span–Wagner), four states.
 import {checkBitzer,pressureMatches,profiles,SCREEN} from "./co2-cycle-bitzer.mjs";
+import {sizeByDisplacement,exactCataloguePoint} from "./co2-cycle-compressors.mjs";
 export const defaults=Object.freeze({mode:"heat",sourceIn:10,sourceOut:5,sinkIn:15,sinkOut:65,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,evap:-2,high:95,outlet:20,superheat:10,bitzerProfile:"auto",etaIs:.75,etaMotor:.95,etaVol:.8,pinchEvap:3,pinchHigh:3,spread:3,maxHigh:120,maxDischarge:140,maxRatio:12,sourceFluid:"Water",sinkFluid:"Water",sourceGlycol:.3,sinkGlycol:.3,heatUse:1,coldUse:1,powerType:"qc",power:0,aux:0});
 const K=273.15,BAR=1e5,PC=7377300,TC=304.1282;
 export const temperatureBounds={sourceIn:[-15,35],sourceOut:[-18,32],sinkIn:[5,90],sinkOut:[8,110]};
@@ -164,7 +165,10 @@ export function createModel(CP){
     }
     finals.sort((a,b)=>b.score-a.score);
     if(!finals.length)throw Error("Kein Betriebspunkt im untersuchten Suchraster innerhalb der BITZER-Einsatzgrenzen und Pinch-Points. Andere Temperaturen oder ein anderes Anlagenkonzept prüfen.");
-    return {...finals[0],input:x,search:{globalProof:false,finalSamples:options.samples||128,attempts:seen.size},warnings:["BITZER-Vorprüfung bei 50 Hz und 10 K: keine Verdichterauswahl oder Herstellerfreigabe. Öltemperatur, Motorstrom, Leistungskennfelder und Teillast separat prüfen.",...(finals[0].bitzer.oilRecommendation?[finals[0].bitzer.oilRecommendation]:[]),...(x.power===0&&x.aux>0?["Hilfsenergie ohne absolute Leistung nicht eingerechnet."]:[]),...(!ctx.source||!ctx.sink?["Pinch-Prüfung ohne bekannte Fluidtemperaturen teilweise nicht möglich."]:[])]};
+    const chosen=finals[0];
+    const compressors=sizeByDisplacement({models:chosen.bitzer.models,required:chosen.flows.displacement,suction:chosen.flows.suction,etaVol:x.etaVol});
+    const catalogueReference=chosen.bitzer.models.flatMap(model=>{const point=exactCataloguePoint(model,{frequency:50,superheat:x.superheat,high:chosen.p/BAR,outlet:chosen.states[2].t-K,evap:chosen.te});return point?[point]:[]});
+    return {...chosen,compressors,catalogueReference,input:x,search:{globalProof:false,finalSamples:options.samples||128,attempts:seen.size},warnings:["BITZER-Vorprüfung bei 50 Hz und 10 K: geometrische Verdichter-Vorauswahl, keine Herstellerfreigabe. Öltemperatur, Motorstrom, Leistungskennfelder und Teillast separat prüfen.",...(finals[0].bitzer.oilRecommendation?[finals[0].bitzer.oilRecommendation]:[]),...(x.power===0&&x.aux>0?["Hilfsenergie ohne absolute Leistung nicht eingerechnet."]:[]),...(!ctx.source||!ctx.sink?["Pinch-Prüfung ohne bekannte Fluidtemperaturen teilweise nicht möglich."]:[])]};
   }
   return {props,solve,prepare,suction,candidate};
 }
