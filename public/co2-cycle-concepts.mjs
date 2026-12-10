@@ -47,12 +47,20 @@ export function receiverSplit({hgc,hL,hV,h1,hP,hE,alpha,suction}){
 export function scaleConcept(x,q0,qc,w){
  if(![q0,qc,w].every(positive)||Math.abs(qc-q0-w)>Math.max(.02,qc*1e-8))return null;
  const per=w/x.etaMotor,unit=x.powerType==="q0"?q0:x.powerType==="pel"?per:qc;
- const mass=x.power>0?x.power*1000/unit:null;
+ const dual=x.mode==="energy"&&x.demandMode==="absolute";
+ if(dual&&(!positive(x.coldDemand)||!finite(x.heatDemand)||x.heatDemand<0))return null;
+ const mass=dual?x.coldDemand*1000/q0:x.power>0?x.power*1000/unit:null;
  const totalPer=per+(mass===null?0:x.aux*1000/mass);
- const heat=qc/totalPer,cold=q0/totalPer,total=(qc*x.heatUse+q0*x.coldUse)/totalPer;
+ const grossHeat=mass===null?null:mass*qc/1000,grossCold=mass===null?null:mass*q0/1000;
+ if(dual&&grossHeat+1e-8<x.heatDemand)return null;
+ const usefulHeat=mass===null?null:dual?x.heatDemand:grossHeat*(x.mode==="cold"?0:x.mode==="energy"?x.heatUse:1);
+ const usefulCold=mass===null?null:dual?x.coldDemand:grossCold*(x.mode==="heat"?0:x.mode==="energy"?x.coldUse:1);
+ const pTotal=mass===null?null:mass*per/1000+x.aux;
+ const heat=qc/totalPer,cold=q0/totalPer,total=dual?(usefulHeat+usefulCold)/pTotal:(qc*x.heatUse+q0*x.coldUse)/totalPer;
  return {mass,heat,cold,total,score:x.mode==="cold"?cold:x.mode==="energy"?total:heat,
-  qc:mass===null?null:mass*qc/1000,q0:mass===null?null:mass*q0/1000,pel:mass===null?null:mass*per/1000,pTotal:mass===null?null:mass*per/1000+x.aux,
-  rejectedHeat:mass===null?null:mass*qc/1000*(x.mode==="cold"?1:x.mode==="energy"?1-x.heatUse:0)};
+  qc:grossHeat,q0:grossCold,pel:mass===null?null:mass*per/1000,pTotal,usefulHeat,usefulCold,
+  usefulHeatCOP:mass===null?null:usefulHeat/pTotal,usefulColdEER:mass===null?null:usefulCold/pTotal,
+  rejectedHeat:mass===null?null:Math.max(0,grossHeat-usefulHeat),demandMode:dual?"absolute":"fractions"};
 }
 export function createConceptEngine(model){
  const {props:P}=model;
@@ -189,6 +197,9 @@ export function createConceptEngine(model){
   const x={...input,maxMid:input.maxMid??80,pinchInternal:input.pinchInternal??3};
   if(!positive(x.maxMid)||x.maxMid>80||!positive(x.pinchInternal))throw Error("Mitteldruck- oder IWT-Grenze ungültig.");
   const ctx=model.prepare(x);Object.assign(ctx.x,{maxMid:x.maxMid,pinchInternal:x.pinchInternal});
+  const dual=ctx.x.mode==="energy"&&ctx.x.demandMode==="absolute";
+  if(dual&&(!positive(ctx.x.coldDemand)||!finite(ctx.x.heatDemand)||ctx.x.heatDemand<0))throw Error("Nutzkälteleistung muss positiv, Nutzwärme nicht negativ sein.");
+  if(dual&&(!ctx.source||!ctx.sink))throw Error("Für absolute Nutzlasten beide Medien-Temperaturpaare angeben.");
   const a=ctx.x,rows=[];
   const chosenSpecs=mode==="fixed"?concepts.filter(s=>s.id===fixedId):concepts;
   if(!chosenSpecs.length)throw Error("Kein unterstütztes festes Konzept gewählt.");
@@ -198,7 +209,7 @@ export function createConceptEngine(model){
   const highs=a.highMode==="manual"?[a.high]:[...Array.from({length:Math.max(0,Math.floor((a.maxHigh-50)/10)+1)},(_,i)=>50+i*10),a.maxHigh,73.75,74,baseline?.p/B].filter(v=>finite(v)&&v<=a.maxHigh);
   const outlets=ctx.sink?[a.sinkIn+a.pinchHigh,a.sinkIn+a.pinchHigh+4,a.sinkIn+a.pinchHigh+10,baseline?.states[2].t-K].filter(finite):[a.outlet];
   for(const spec of chosenSpecs){
-   if(spec.id==="direct"){
+   if(spec.id==="direct"&&!dual){
     let r=baseline;if(!r)try{r=model.solve(input)}catch{}
     const d=directBaseline(r,a);rows.push(d||{id:spec.id,name:spec.name,status:"not-found",reason:"Kein zulässiger Punkt im Suchraster."});continue;
    }
@@ -234,7 +245,7 @@ export function createConceptEngine(model){
   // 0.2% switching band, do not replace the actual numerical best score.
   const prior=valid.find(r=>r.id===previousId);
   const selected=best&&prior&&(best.score-prior.score)/best.score<=.002?prior:best;
-  return {best,selected,rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Hersteller-Leistungskennfelder","Frequenz- und Teillastmodelle","Bauteil-Druckverlust- und Druckfreigaben","Ejektorkennfelder","Mehrstufenmodell"],basis:a.powerType,absolute:a.power>0};
+  return {best,selected,rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Hersteller-Leistungskennfelder","Frequenz- und Teillastmodelle","Bauteil-Druckverlust- und Druckfreigaben","Ejektorkennfelder","Mehrstufenmodell"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
  }
  return {evaluate,optimize};
 }
