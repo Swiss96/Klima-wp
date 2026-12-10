@@ -116,3 +116,32 @@ test("pinch fails closed on invalid data, nonmonotone profiles or exhausted budg
  assert.throws(()=>adaptivePinch(()=>({warm:Infinity,cold:280,ref:20,fluid:10})),/Temperaturprofil/);
  assert.throws(()=>adaptivePinch(u=>({warm:310-u,cold:290+u,ref:37-u,fluid:17+u})),/monotones/);
 });
+
+import {receiverSplit,scaleConcept,concepts,unavailable} from "../public/co2-cycle-concepts.mjs";
+test("receiver flashgas, bypass and parallel branch close mass and energy balances",()=>{
+ for(const alpha of [0,.3,1]){
+  const s=receiverSplit({hgc:300000,hL:230000,hV:420000,h1:455000,hP:445000,alpha,suction:false});
+  assert.ok(s);assert.ok(Math.abs(s.main+s.parallel-1)<1e-10);
+  assert.ok(Math.abs(s.bypass+s.parallel-s.z)<1e-10);
+  assert.ok(Math.abs(s.hReceiver-s.liquid*230000-s.z*420000)<.01);
+  assert.ok(Math.abs(s.qF-s.parallel*25000)<.01);
+  assert.ok(Math.abs(s.hMix-455000)<.01);
+ }
+ const s=receiverSplit({hgc:300000,hL:230000,hV:420000,h1:455000,hP:445000,hE:435000,alpha:.5,suction:true});
+ assert.ok(s&&s.qS>0&&s.qF>0);
+ assert.ok(Math.abs(s.hReceiver+s.qS+s.qF-300000)<.01);
+ assert.equal(receiverSplit({hgc:200000,hL:230000,hV:420000,h1:455000,hP:445000,alpha:0,suction:false}),null);
+});
+test("concept power basis, auxiliary loss and useful energy fractions are respected",()=>{
+ const x={...defaults,mode:"energy",power:100,powerType:"qc",heatUse:.6,coldUse:.8,etaMotor:.95,aux:2};
+ const r=scaleConcept(x,150000,200000,50000);
+ assert.equal(r.qc,100);assert.equal(r.q0,75);assert.equal(r.rejectedHeat,40);
+ assert.ok(Math.abs(r.total-(60+60)/r.pTotal)<1e-10);
+ assert.equal(scaleConcept(x,150000,210000,50000),null);
+ assert.equal(scaleConcept({...x,power:0},150000,200000,50000).mass,null);
+});
+test("no fabricated ejector performance or unsupported concept is ranked",()=>{
+ assert.equal(concepts.length,6);
+ assert.ok(unavailable.some(r=>r.id==="ejector"&&r.status==="missing-model"&&!Object.hasOwn(r,"score")));
+ assert.ok(unavailable.some(r=>r.id==="staged"&&r.status==="not-implemented"));
+});
