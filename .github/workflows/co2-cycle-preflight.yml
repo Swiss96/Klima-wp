@@ -1,0 +1,28 @@
+name: CO2 cycle preflight (no deploy)
+on:
+  pull_request:
+    paths:
+      - 'public/co2-cycle*'
+      - 'public/co2-kreisprozess-simulator.html'
+      - 'scripts/install-co2-coolprop.sh'
+      - 'tests/co2-cycle*'
+      - '.github/workflows/co2-cycle-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs
+      - run: bash scripts/install-co2-coolprop.sh
+      - run: python -m pip install playwright==1.56.0 CoolProp==8.1.0
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cycle-http.log 2>&1 &
+          python tests/co2-cycle-reference.py
