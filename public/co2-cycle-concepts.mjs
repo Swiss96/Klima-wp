@@ -260,9 +260,9 @@ export function createConceptEngine(model){
    };
    for(const te of new Set(evaps))for(const high of new Set(highs)){
     let pl;try{pl=cp("P","T",te+K,"Q",1)/B}catch{continue}
-    if(!pressureMatches(a.bitzerProfile,pl,high).length)continue;
-    const top=Math.min(a.maxMid,73.7,high-1),mids=spec.receiver||spec.staged?[.25,.5,.75].map(f=>pl+(top-pl)*f):[0];
-    for(const mid of mids)for(const outlet of new Set(outlets))for(const alpha of spec.parallel?[.5,1]:[0])for(const evapSH of spec.suction?[0,5]:[0])for(const order of spec.parallel&&spec.suction?["flash-first","suction-first"]:["flash-first"])at({te,high,mid,outlet,alpha,evapSH,order},8);
+    if(!spec.staged&&!pressureMatches(a.bitzerProfile,pl,high).length)continue;
+    const top=Math.min(a.maxMid,73.7,high-1),mids=spec.staged?[.15,.25,.35,.45,.55,.65,.75,.85].map(f=>pl+(top-pl)*f):spec.receiver?[.25,.5,.75].map(f=>pl+(top-pl)*f):[0];
+    for(const mid of mids)for(const outlet of new Set(spec.staged&&ctx.sink?[...outlets,a.sinkIn+a.pinchHigh+15,a.sinkIn+a.pinchHigh+25]:outlets))for(const alpha of spec.parallel?[.5,1]:[0])for(const evapSH of spec.suction?[0,5]:[0])for(const order of spec.parallel&&spec.suction?["flash-first","suction-first"]:["flash-first"])at({te,high,mid,outlet,alpha,evapSH,order},8);
    }
    for(const r of best.slice(0,4)){
     const v=r.parameters;
