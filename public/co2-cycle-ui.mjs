@@ -1,8 +1,10 @@
 import {defaults,couple,temperatureBounds} from "./co2-cycle-engine.mjs";
+import {makeConceptUI} from "./co2-cycle-concept-ui.mjs";
 import {parseManufacturerMaps} from "./co2-cycle-manufacturer-maps.mjs";
 const $=id=>document.getElementById(id), f=(n,d=1)=>Number.isFinite(n)?n.toLocaleString("de-CH",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
 let input={...defaults},result=null,reference=null,diagram=null,revision=0,busy=false,pending=null,timer;
 let study=null,studyWorker=null,studyPending=false,studyError=null,studyCurve=false;
+const conceptUI=makeConceptUI(()=>({...input}));
 let localMaps={schema:"klima-wp.bitzer-map.v1",maps:[]},importRevision=0;
 $("map-file").onchange=async e=>{
  const ticket=++importRevision,file=e.target.files[0];if(!file)return;
@@ -54,15 +56,15 @@ function refresh(){
 }
 const worker=new Worker("/co2-cycle-worker.mjs",{type:"module"});
 worker.onmessage=({data})=>{
- if(data.diagram){diagram=data.diagram;draw();return}
+ if(data.diagram){diagram=data.diagram;draw();conceptUI.setBackground(diagram);return}
  if(data.diagramError)return;
  busy=false;
- if(data.id===revision){result=data.result||null;$("cycle-status").textContent=data.error||"Berechnet · "+result.regime+" · BITZER-Vorprüfung bestanden, keine Herstellerfreigabe";render();startStudy()}
+ if(data.id===revision){result=data.result||null;$("cycle-status").textContent=data.error||"Berechnet · "+result.regime+" · BITZER-Vorprüfung bestanden, keine Herstellerfreigabe";render();startStudy();conceptUI.start({...input},result)}
  dispatch();
 };
 worker.onerror=()=>{busy=false;pending=null;result=null;$("cycle-status").textContent="Berechnungsmodul konnte nicht geladen werden.";render()};
 function dispatch(){if(busy||!pending)return;busy=true;worker.postMessage(pending);pending=null}
-function schedule(){revision++;cancelStudy();result=null;$("cycle-status").textContent="Berechnung läuft …";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{pending={id:revision,input:{...input},maps:localMaps,supply:{voltageV:Number($("map-voltage").value),connection:$("map-connection").value.trim()}};dispatch()},200)}
+function schedule(){revision++;cancelStudy();conceptUI.invalidate();result=null;$("cycle-status").textContent="Berechnung läuft …";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{pending={id:revision,input:{...input},maps:localMaps,supply:{voltageV:Number($("map-voltage").value),connection:$("map-connection").value.trim()}};dispatch()},200)}
 function cancelStudy(){
  if(studyWorker)studyWorker.terminate();
  studyWorker=null;study=null;studyPending=false;studyError=null;studyCurve=false;
