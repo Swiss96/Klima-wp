@@ -1,0 +1,54 @@
+name: Verify klima-wp.de in Search Console
+on:
+  push:
+    branches: [feat/dach-b2b]
+    paths: ['.github/workflows/dach-dns-verification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dach-dns-verification
+  cancel-in-progress: false
+jobs:
+  verify-domain:
+    if: github.ref == 'refs/heads/feat/dach-b2b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: dach-preview
+    steps:
+      - name: Add only requested TXT record
+        env:
+          CF_DNS_TOKEN: ${{ secrets.DACH_CLOUDFLARE_DNS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.parse, urllib.error
+          token = os.environ.get("CF_DNS_TOKEN")
+          if not token:
+              raise SystemExit("Missing DACH_CLOUDFLARE_DNS_TOKEN in dach-preview environment")
+          domain = "klima-wp.de"
+          content = "google-site-verification=JCDsA6snuluHNySNaUH_Kh8PxpZIOfzylBztf3QKWm4"
+          def cf(path, data=None):
+              req = urllib.request.Request("https://api.cloudflare.com/client/v4" + path, data=json.dumps(data).encode() if data is not None else None, headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"}, method="POST" if data is not None else "GET")
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      result = json.load(response)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit("Cloudflare API request failed: HTTP " + str(e.code))
+              if not result.get("success"):
+                  raise SystemExit("Cloudflare API returned an error")
+              return result["result"]
+          zones = cf("/zones?" + urllib.parse.urlencode({"name":domain}))
+          exact = [z for z in zones if z["name"] == domain and z["status"] == "active"]
+          if len(exact) != 1:
+              raise SystemExit("Expected exactly one active klima-wp.de zone")
+          endpoint = "/zones/" + exact[0]["id"] + "/dns_records"
+          records = cf(endpoint + "?" + urllib.parse.urlencode({"type":"TXT","name.exact":domain,"content.exact":content}))
+          if not any(r["type"]=="TXT" and r["name"]==domain and r["content"].strip('"')==content for r in records):
+              cf(endpoint, {"type":"TXT","name":domain,"content":content,"ttl":1})
+              print("Created requested Search Console TXT record.")
+          else:
+              print("Requested TXT record already exists.")
+          records = cf(endpoint + "?" + urllib.parse.urlencode({"type":"TXT","name.exact":domain,"content.exact":content}))
+          assert any(r["type"]=="TXT" and r["name"]==domain and r["content"].strip('"')==content for r in records), "TXT verification failed"
+          print("Cloudflare confirms the exact TXT record. No other records changed.")
+          PY
