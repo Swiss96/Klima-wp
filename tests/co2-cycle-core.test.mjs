@@ -55,3 +55,44 @@ test("manufacturer reference is exact only and missing power is not invented",()
   assert.equal(exactCataloguePoint("4HTE-20K",{...x,...other}),null);
  }
 });
+
+import {parseManufacturerMaps,evaluateManufacturerMap,compareManufacturerMaps} from "../public/co2-cycle-manufacturer-maps.mjs";
+// Synthetic test fixture only. Never published as manufacturer data or used as runtime fallback.
+const constant=(unit,c)=>({unit,terms:[{c,p:[0,0,0]}]});
+const mapFixture=()=>({schema:"klima-wp.bitzer-map.v1",maps:[{id:"synthetic-test",model:"4HTE-20K",refrigerant:"R744",source:"TEST FIXTURE NOT BITZER DATA",softwareVersion:"test",documentId:"test",motor:"test",connection:"test-connection",frequencyHz:50,superheatK:10,voltageV:400,maxCurrentA:30,capacityControl:"full",regime:"transcritical",domain:{evapC:[-5,5],highBarA:[85,100],outletC:[30,35]},outputs:{mass:constant("kg/h",600),power:constant("kW",20),discharge:constant("degC",100),current:constant("A",25),cooling:constant("kW",25)}}]});
+const mapPoint={evapC:0,highBarA:90,outletC:35,regime:"transcritical",frequencyHz:50,superheatK:10,voltageV:400,connection:"test-connection"};
+test("manufacturer polynomial explicit variable order and no extrapolation",()=>{
+ const data=mapFixture();data.maps[0].outputs.mass.terms.push({c:2,p:[1,0,0]},{c:1,p:[0,1,0]});
+ const [m]=parseManufacturerMaps(JSON.stringify(data));
+ assert.equal(evaluateManufacturerMap(m,{...mapPoint,evapC:5}).mass,700);
+ for(const change of [{evapC:6},{highBarA:101},{outletC:36},{voltageV:380},{connection:"other"},{frequencyHz:60},{superheatK:5},{regime:"subcritical"},{evapC:NaN}]){
+  assert.equal(evaluateManufacturerMap(m,{...mapPoint,...change}),null,JSON.stringify(change));
+ }
+});
+test("malformed maps, missing provenance, and wrong units rejected",()=>{
+ for(const mutate of [
+  d=>delete d.maps[0].source,d=>d.maps[0].outputs.mass.unit="kg/s",
+  d=>d.maps[0].domain.highBarA=[60,100],d=>d.maps[0].frequencyHz=60,
+  d=>delete d.maps[0].outputs.current,d=>d.maps[0].outputs.mass.terms.push({c:1,p:[0,0,0]}),
+  d=>d.maps[0].model="unknown",d=>d.maps[0].outputs.power.terms[0].c=Infinity
+ ]){const d=mapFixture();mutate(d);assert.throws(()=>parseManufacturerMaps(d),/Kennfeldimport/)}
+});
+test("motor current and nonpositive predictions fail closed",()=>{
+ const data=mapFixture();data.maps[0].outputs.current.terms[0].c=31;
+ assert.equal(evaluateManufacturerMap(parseManufacturerMaps(data)[0],mapPoint),null);
+ const data2=mapFixture();data2.maps[0].outputs.power.terms[0].c=0;
+ assert.equal(evaluateManufacturerMap(parseManufacturerMaps(data2)[0],mapPoint),null);
+});
+test("manufacturer comparison separates refrigerant energy and electrical losses",()=>{
+ const r={te:0,p:9e6,regime:"transkritisch",h2s:470000,input:{superheat:10,bitzerProfile:"auto",maxDischarge:140,powerType:"qc",power:90},bitzer:{models:["4HTE-20K"]},states:[{p:35e5,h:400000,rho:75},{},{h:250000,t:308.15}]};
+ const [m]=parseManufacturerMaps(mapFixture());
+ const props=(o)=>{assert.equal(o,"H");return 490000};
+ const supply={voltageV:400,connection:"test-connection"};
+ const [c]=compareManufacturerMaps([m],r,props,supply);
+ assert.ok(c);
+ assert.equal(c.q0,25);assert.equal(c.qc,40);assert.equal(c.w,15);assert.equal(c.pel,20);
+ assert.equal(c.heatCOP,2);assert.equal(c.count,3);assert.equal(c.installed,120);
+ assert.equal(compareManufacturerMaps([m],r,()=>550000,supply).length,0);
+ assert.equal(compareManufacturerMaps([m],r,props,{...supply,voltageV:380}).length,0);
+ assert.equal(compareManufacturerMaps([m],{...r,bitzer:{models:[]}},props,supply).length,0);
+});
