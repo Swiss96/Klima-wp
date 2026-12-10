@@ -199,3 +199,12 @@ test("closed ejector receiver loop conserves total mass and energy",()=>{
  assert.ok(Math.abs(par.receiverEnergyResidual)<.02);
  assert.equal(closeEjectorLoop({...p,mode:"low-lift",point:()=>({entrainment:.01})}),null);
 });
+
+import {selectConcept} from "../public/co2-cycle-concepts.mjs";
+test("extra hardware is selected only when its model advantage exceeds switching tolerance",()=>{
+ const a={id:"simple",score:3,components:[{id:"c1"}]};
+ const b={id:"complex",score:3.003,components:[{id:"c1"},{id:"c2"}]};
+ const r=selectConcept([a,b],"complex");assert.equal(r.best.id,"complex");assert.equal(r.selected.id,"simple");
+ assert.equal(selectConcept([a,{...b,score:3.03}],"simple").selected.id,"complex");
+ assert.equal(selectConcept([a,{...b,score:NaN}]).best.id,"simple");
+});
