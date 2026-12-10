@@ -31,7 +31,7 @@ jobs:
           node-version: '22'
       - name: Check preview isolation
         run: |
-          node -e 'const c=JSON.parse(require("fs").readFileSync("wrangler.dach.jsonc","utf8")); if(c.name!=="klima-wp-dach"||c.main!=="src/dach.js"||c.vars?.DACH_PUBLIC!=="false"||c.routes||c.route)process.exit(1)'
+          node -e 'const c=JSON.parse(require("fs").readFileSync("wrangler.dach.jsonc","utf8")); if(c.name!=="klima-wp-dach"||c.main!=="src/dach.js"||c.vars?.DACH_PUBLIC!=="false"||c.vars?.INT_PUBLIC!=="false"||c.routes||c.route)process.exit(1)'
       - name: Run DACH regression tests
         run: node --test tests/dach.test.mjs
       - name: Install Wrangler
@@ -66,6 +66,18 @@ jobs:
               console.log('OK', market, path);
             }
           }
+          for (const path of ['/', '/industrial-heat-pumps', '/high-temperature-heat-pumps', '/waste-heat-recovery', '/engineering-supply', '/about', '/request-quotation']) {
+            const response = await fetch(base + path + '?market=com', {signal:AbortSignal.timeout(15000)});
+            assert.equal(response.status, 200, path);
+            assert.match(response.headers.get('x-robots-tag') || '', /noindex/);
+            const html = await response.text();
+            assert.ok(html.includes('lang="en"'), path);
+            assert.ok(html.includes('rel="canonical" href="https://klima-wp.com' + path + '"'), path);
+            assert.ok(!/googletagmanager\.com|google-analytics\.com|googleadservices\.com/.test(html));
+            console.log('OK international', path);
+          }
+          const internationalForm = await fetch(base+'/api/form?market=com',{method:'POST',body:new FormData(),signal:AbortSignal.timeout(15000)});
+          assert.equal(internationalForm.status,503);
           for (const image of ['klima-wp-logo-header.png','verdichter.webp','anlage.webp','waermetauscher.webp']) {
             const response = await fetch(base+'/assets/'+image,{signal:AbortSignal.timeout(15000)});
             assert.equal(response.status,200);
