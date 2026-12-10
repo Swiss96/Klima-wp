@@ -1,5 +1,5 @@
 // Modular concept prototype. Mass basis: 1 kg at the gas cooler/condenser.
-// All enthalpies in J/kg, pressures in Pa. Ejector concepts intentionally excluded from current product scope.
+// All enthalpies in J/kg, pressures in Pa. Gas ejector development reopened; component kernel is not yet connected to concept ranking.
 import {checkBitzer,pressureMatches} from "./co2-cycle-bitzer.mjs";
 import {adaptivePinch,PINCH_TOLERANCE_K} from "./co2-cycle-pinch.mjs";
 import {sizeByDisplacement} from "./co2-cycle-compressors.mjs";
