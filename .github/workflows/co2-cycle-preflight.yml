@@ -6,6 +6,7 @@ on:
       - 'public/co2-kreisprozess-simulator.html'
       - 'scripts/install-co2-coolprop.sh'
       - 'tests/co2-cycle*'
+      - 'tests/co2-planner-public.test.mjs'
       - '.github/workflows/co2-cycle-preflight.yml'
   workflow_dispatch:
 permissions:
@@ -36,3 +37,4 @@ jobs:
       - run: |
           python -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cycle-http.log 2>&1 &
           python tests/co2-cycle-reference.py
+          python tests/co2-cycle-browser.py
