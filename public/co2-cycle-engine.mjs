@@ -1,5 +1,6 @@
 // First-stage model: SI internally, R744 HEOS (Span–Wagner), four states.
-export const defaults=Object.freeze({mode:"heat",sourceIn:10,sourceOut:5,sinkIn:15,sinkOut:65,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,evap:-2,high:95,outlet:20,superheat:5,etaIs:.75,etaMotor:.95,etaVol:.8,pinchEvap:3,pinchHigh:3,spread:3,maxHigh:120,maxDischarge:180,maxRatio:12,sourceFluid:"Water",sinkFluid:"Water",sourceGlycol:.3,sinkGlycol:.3,heatUse:1,coldUse:1,powerType:"qc",power:0,aux:0});
+import {checkBitzer,pressureMatches,profiles,SCREEN} from "./co2-cycle-bitzer.mjs";
+export const defaults=Object.freeze({mode:"heat",sourceIn:10,sourceOut:5,sinkIn:15,sinkOut:65,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,evap:-2,high:95,outlet:20,superheat:10,bitzerProfile:"auto",etaIs:.75,etaMotor:.95,etaVol:.8,pinchEvap:3,pinchHigh:3,spread:3,maxHigh:120,maxDischarge:140,maxRatio:12,sourceFluid:"Water",sinkFluid:"Water",sourceGlycol:.3,sinkGlycol:.3,heatUse:1,coldUse:1,powerType:"qc",power:0,aux:0});
 const K=273.15,BAR=1e5,PC=7377300,TC=304.1282;
 export const temperatureBounds={sourceIn:[-15,35],sourceOut:[-18,32],sinkIn:[5,90],sinkOut:[8,110]};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -45,6 +46,8 @@ export function createModel(CP){
       if(!Number.isFinite(x[key]))throw Error("Ungültige Eingabe: "+key);
     }
     if(!(x.etaIs>0&&x.etaIs<=1&&x.etaMotor>0&&x.etaMotor<=1&&x.etaVol>0&&x.etaVol<=1&&x.maxHigh>0&&x.maxHigh<=130&&x.superheat>=0&&x.pinchHigh>0&&x.pinchEvap>0&&x.spread>0&&x.power>=0&&x.aux>=0&&x.heatUse>=0&&x.heatUse<=1&&x.coldUse>=0&&x.coldUse<=1))throw Error("Modellgrenzen oder Wirkungsgrade ungültig.");
+    if(x.bitzerProfile!=="auto"&&!Object.hasOwn(profiles,x.bitzerProfile))throw Error("Unbekanntes BITZER-Einsatzprofil.");
+    if(x.superheat!==SCREEN.superheat)throw Error("BITZER-Kennfelder sind für 10 K Sauggasüberhitzung hinterlegt. Andere Überhitzungen benötigen ein separates Kennfeld.");
     if(x.evapMode==="auto")x.sourceKnown=true;
     if(x.highMode==="auto")x.sinkKnown=true;
     if(x.sourceKnown&&x.sourceIn-x.sourceOut<x.spread-1e-9||x.sinkKnown&&x.sinkOut-x.sinkIn<x.spread-1e-9)throw Error("Minimale Fluidspreizung unterschritten.");
@@ -84,10 +87,13 @@ export function createModel(CP){
   function candidate(ctx,su,p,n,keep=false){
     const {x,sink,source}=ctx;
     if(!su||p<=su.p*1.001||p>x.maxHigh*BAR+1||p/su.p>x.maxRatio||Math.abs(p-PC)<20)return null;
+    if(!pressureMatches(x.bitzerProfile,su.p/BAR,p/BAR).length)return null;
     const h2s=props("H","P",p,"S",su.s),h2=su.h+(h2s-su.h)/x.etaIs;
     const t2=props("T","P",p,"H",h2);
     if(t2-K>x.maxDischarge||h2<=su.h||sink&&t2<x.sinkOut+K+x.pinchHigh)return null;
     const sub=p<PC;
+    const bitzer=checkBitzer({selection:x.bitzerProfile,lowBar:su.p/BAR,highBar:p/BAR,superheat:x.superheat,discharge:t2-K,condensing:sub?props("T","P",p,"Q",0)-K:null,maxDischarge:x.maxDischarge});
+    if(!bitzer.ok)return null;
     const hl=sub?props("H","P",p,"Q",0):Infinity;
     let h3;
     if(!sink){
@@ -115,7 +121,7 @@ export function createModel(CP){
     if(lo.min!==null&&lo.min<x.pinchEvap-1e-5)return null;
     const hi=profile(p,h3,h2,sink,n,"high",keep);
     if(hi.min!==null&&hi.min<x.pinchHigh-1e-5)return null;
-    const m=metrics(x,q0,qc,w),res={te:su.te,p,h3,h2,h2s,score:score(x,m),m};
+    const m=metrics(x,q0,qc,w),res={te:su.te,p,h3,h2,h2s,score:score(x,m),m,bitzer};
     if(!keep)return res;
     const states=[st(su.p,su.h),st(p,h2),st(p,h3),st(su.p,h3)];
     return {...res,states,ideal:st(p,h2s),low:lo,high:hi,regime:sub?"subkritisch":"transkritisch",q0,qc,w,ratio:p/su.p,
@@ -128,6 +134,10 @@ export function createModel(CP){
     const ctx=prepare(input),{x}=ctx;
     const maxTe=Math.min(30,x.sourceOut-x.pinchEvap,x.sourceIn-x.superheat-x.pinchEvap);
     const grid=(a,b,step)=>{if(b<a)return [];let r=[a,b];for(let v=a+step;v<b;v+=step)r.push(v);return [...new Set(r)]};
+    if(x.evapMode==="manual"&&x.highMode==="manual"){
+      const su=suction(x.evap,ctx);
+      if(su&&!pressureMatches(x.bitzerProfile,su.p/BAR,x.high).length)throw Error("Manueller Betriebspunkt ausserhalb der BITZER-Druckkennfelder.");
+    }
     const ts=x.evapMode==="manual"?[x.evap]:grid(-40,maxTe,5);
     const ps=x.highMode==="manual"?[x.high*BAR]:[...grid(6*BAR,x.maxHigh*BAR,5*BAR),PC-1000,PC+1000].filter(p=>p<=x.maxHigh*BAR);
     const best=[],seen=new Set(),suCache=new Map();
@@ -153,8 +163,8 @@ export function createModel(CP){
       try{const r=candidate(ctx,suction(c.te,ctx),c.p,options.samples||128,true);if(r)finals.push(r)}catch{}
     }
     finals.sort((a,b)=>b.score-a.score);
-    if(!finals.length)throw Error("Kein zulässiger Betriebspunkt im untersuchten Suchraster. Temperaturen, Pinch-Points und Betriebsgrenzen prüfen.");
-    return {...finals[0],input:x,search:{globalProof:false,finalSamples:options.samples||128,attempts:seen.size},warnings:[...(x.power===0&&x.aux>0?["Hilfsenergie ohne absolute Leistung nicht eingerechnet."]:[]),...(!ctx.source||!ctx.sink?["Pinch-Prüfung ohne bekannte Fluidtemperaturen teilweise nicht möglich."]:[])]};
+    if(!finals.length)throw Error("Kein Betriebspunkt im untersuchten Suchraster innerhalb der BITZER-Einsatzgrenzen und Pinch-Points. Andere Temperaturen oder ein anderes Anlagenkonzept prüfen.");
+    return {...finals[0],input:x,search:{globalProof:false,finalSamples:options.samples||128,attempts:seen.size},warnings:["BITZER-Vorprüfung bei 50 Hz und 10 K: keine Verdichterauswahl oder Herstellerfreigabe. Öltemperatur, Motorstrom, Leistungskennfelder und Teillast separat prüfen.",...(finals[0].bitzer.oilRecommendation?[finals[0].bitzer.oilRecommendation]:[]),...(x.power===0&&x.aux>0?["Hilfsenergie ohne absolute Leistung nicht eingerechnet."]:[]),...(!ctx.source||!ctx.sink?["Pinch-Prüfung ohne bekannte Fluidtemperaturen teilweise nicht möglich."]:[])]};
   }
   return {props,solve,prepare,suction,candidate};
 }
