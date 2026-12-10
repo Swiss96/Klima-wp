@@ -140,9 +140,9 @@ test("concept power basis, auxiliary loss and useful energy fractions are respec
  assert.equal(scaleConcept(x,150000,210000,50000),null);
  assert.equal(scaleConcept({...x,power:0},150000,200000,50000).mass,null);
 });
-test("no fabricated ejector performance or unsupported concept is ranked",()=>{
+test("ejectors remain outside the current product scope",()=>{
  assert.equal(concepts.length,7);
- assert.ok(unavailable.some(r=>r.id==="ejector"&&r.status==="missing-model"&&!Object.hasOwn(r,"score")));
+ assert.ok([...concepts,...unavailable].every(r=>!/ejector|ejektor/i.test(r.id+" "+r.name)));
  assert.ok(concepts.some(r=>r.id==="staged"&&r.staged));
 });
 
