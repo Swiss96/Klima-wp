@@ -41,7 +41,7 @@ export function createModel(CP){
       return cache.get(u);
     }};
   }
-  function prepare(input){
+  function prepare(input,options={}){
     const x={...defaults,...input};
     for(const key of ["superheat","etaIs","etaMotor","etaVol","pinchEvap","pinchHigh","spread","maxHigh","maxDischarge","maxRatio","heatUse","coldUse","power","aux","evap","high","outlet",...Object.keys(temperatureBounds)]){
       if(!Number.isFinite(x[key]))throw Error("Ungültige Eingabe: "+key);
@@ -50,7 +50,7 @@ export function createModel(CP){
     if(x.bitzerProfile!=="auto"&&!Object.hasOwn(profiles,x.bitzerProfile))throw Error("Unbekanntes BITZER-Einsatzprofil.");
     if(x.superheat!==SCREEN.superheat)throw Error("BITZER-Kennfelder sind für 10 K Sauggasüberhitzung hinterlegt. Andere Überhitzungen benötigen ein separates Kennfeld.");
     if(x.evapMode==="auto")x.sourceKnown=true;
-    if(x.highMode==="auto")x.sinkKnown=true;
+    if(x.highMode==="auto"&&!options.keepOutlet)x.sinkKnown=true;
     if(x.sourceKnown&&x.sourceIn-x.sourceOut<x.spread-1e-9||x.sinkKnown&&x.sinkOut-x.sinkIn<x.spread-1e-9)throw Error("Minimale Fluidspreizung unterschritten.");
     const source=x.sourceKnown?fluid(x.sourceFluid,x.sourceGlycol,x.sourceOut,x.sourceIn):null;
     const sink=x.sinkKnown?fluid(x.sinkFluid,x.sinkGlycol,x.sinkIn,x.sinkOut):null;
@@ -132,7 +132,7 @@ export function createModel(CP){
       sink:m.m===null||!sink?null:m.m*qc/sink.dh/sink.rho*3600}};
   }
   function solve(input,options={}){
-    const ctx=prepare(input),{x}=ctx;
+    const ctx=prepare(input,options),{x}=ctx;
     const maxTe=Math.min(30,x.sourceOut-x.pinchEvap,x.sourceIn-x.superheat-x.pinchEvap);
     const grid=(a,b,step)=>{if(b<a)return [];let r=[a,b];for(let v=a+step;v<b;v+=step)r.push(v);return [...new Set(r)]};
     if(x.evapMode==="manual"&&x.highMode==="manual"){
@@ -160,7 +160,13 @@ export function createModel(CP){
       }
     }
     const finals=[];
-    for(const c of best){
+    // Include the current valid operating point explicitly when comparing with an
+    // automatic search, even if its exact pressure lies between raster points.
+    const candidates=options.seed?[...best,options.seed]:best;
+    const finalSeen=new Set();
+    for(const c of candidates){
+      const key=c.te+":"+c.p;if(finalSeen.has(key))continue;finalSeen.add(key);
+      if(x.evapMode==="manual"&&Math.abs(c.te-x.evap)>1e-7||x.highMode==="manual"&&Math.abs(c.p-x.high*BAR)>1e-3)continue;
       try{const r=candidate(ctx,suction(c.te,ctx),c.p,options.samples||128,true);if(r)finals.push(r)}catch{}
     }
     finals.sort((a,b)=>b.score-a.score);
@@ -170,5 +176,53 @@ export function createModel(CP){
     const catalogueReference=chosen.bitzer.models.flatMap(model=>{const point=exactCataloguePoint(model,{frequency:50,superheat:x.superheat,high:chosen.p/BAR,outlet:chosen.states[2].t-K,evap:chosen.te});return point?[point]:[]});
     return {...chosen,compressors,catalogueReference,input:x,search:{globalProof:false,finalSamples:options.samples||128,attempts:seen.size},warnings:["BITZER-Vorprüfung bei 50 Hz und 10 K: geometrische Verdichter-Vorauswahl, keine Herstellerfreigabe. Öltemperatur, Motorstrom, Leistungskennfelder und Teillast separat prüfen.",...(finals[0].bitzer.oilRecommendation?[finals[0].bitzer.oilRecommendation]:[]),...(x.power===0&&x.aux>0?["Hilfsenergie ohne absolute Leistung nicht eingerechnet."]:[]),...(!ctx.source||!ctx.sink?["Pinch-Prüfung ohne bekannte Fluidtemperaturen teilweise nicht möglich."]:[])]};
   }
-  return {props,solve,prepare,suction,candidate};
+  // A pressure characteristic is evaluated at the CURRENT evaporating
+  // temperature. The automatic reference separately retains auto/manual ND.
+  // Missing sink temperatures are never replaced by arbitrary water settings.
+  function pressureStudy(input,current,{curve=false}={}){
+    if(!current||!Number.isFinite(current.score)||current.score<=0||!Number.isFinite(current.te)||!Number.isFinite(current.p))throw Error("Kein gültiger Ausgangsbetriebspunkt.");
+    const x={...defaults,...input};
+    const fixedOutlet=!x.sinkKnown&&x.highMode==="manual";
+    const ctx=prepare({...x,evapMode:"manual",evap:current.te,highMode:"manual",high:current.p/BAR});
+    const su=suction(current.te,ctx);
+    if(!su)throw Error("Verdampfungspunkt nicht reproduzierbar.");
+    const n=current.search?.finalSamples||128;
+    const brief=r=>({p:r.p/BAR,te:r.te,score:r.score,regime:r.regime|| (r.p<PC?"subkritisch":"transkritisch")});
+    let best=brief(current),referenceKind="current-auto",notice=null;
+    if(x.highMode==="manual"){
+      try{
+        const optimal=solve({...x,highMode:"auto"},{keepOutlet:fixedOutlet,seed:{te:current.te,p:current.p},samples:n});
+        if(optimal.score>=best.score)best=brief(optimal);
+        referenceKind="automatic-raster";
+      }catch{
+        referenceKind="not-determined";notice="Automatischer Vergleich nicht bestimmbar.";
+      }
+    }
+    const points=[];
+    if(curve){
+      const values=new Set([current.p/BAR, x.maxHigh]);
+      for(let p=6;p<=x.maxHigh;p+=2)values.add(p);
+      for(const p of [(PC-1000)/BAR,(PC+1000)/BAR])if(p<=x.maxHigh)values.add(p);
+      if(Math.abs(best.te-current.te)<1e-7)values.add(best.p);
+      const evaluated=new Map();
+      const at=p=>{
+        if(evaluated.has(p))return;
+        let r=null;try{r=candidate(ctx,su,p*BAR,n,false)}catch{}
+        const row={p,score:r&&Number.isFinite(r.score)?r.score:null};
+        evaluated.set(p,row);
+        if(row.score!==null&&row.score>best.score){best={p,te:current.te,score:row.score,regime:p*BAR<PC?"subkritisch":"transkritisch"};referenceKind="refined-pressure-raster";}
+      };
+      for(const p of values)at(p);
+      // Refine the strongest sampled regions without joining across invalid points.
+      const seeds=[...evaluated.values()].filter(q=>q.score!==null).sort((a,b)=>b.score-a.score).slice(0,3);
+      for(const row of seeds)for(let i=-4;i<=4;i++){const p=row.p+i*.25;if(p>=6&&p<=x.maxHigh)at(p)}
+      points.push(...[...evaluated.values()].sort((a,b)=>a.p-b.p));
+    }
+    return {current:brief(current),best:referenceKind==="not-determined"?null:best,referenceKind,notice,points,curveTe:current.te,fixedOutlet,
+      comparisonBasis:x.evapMode==="manual"?"fixed-evaporation":"joint-automatic-raster",
+      pressureDifference:referenceKind==="not-determined"?null:current.p/BAR-best.p,
+      efficiencyLoss:referenceKind==="not-determined"?null:100*Math.max(0,1-current.score/best.score),
+      globalProof:false};
+  }
+  return {props,solve,prepare,suction,candidate,pressureStudy};
 }
