@@ -1,4 +1,5 @@
 import {concepts} from "./co2-cycle-concepts.mjs";
+import {compareAnnual} from "./co2-cycle-economics.mjs";
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
 const fmt=(v,n=2)=>Number.isFinite(v)?v.toLocaleString("de-CH",{maximumFractionDigits:n,minimumFractionDigits:n}):"–";
 const label={compression:"Verdichtung",rejection:"Wärmeabgabe",expansion:"Expansion",evaporation:"Verdampfung",internal:"IWT",separation:"Trennung",mixing:"Mischung",split:"Aufteilung",connection:"Verbindung"};
@@ -12,11 +13,11 @@ function table(parent,heads,rows){
 }
 const X=h=>65+(h+50)/850*625,Y=p=>455-Math.log(p/5)/Math.log(145/5)*415;
 export function makeConceptUI(getInput){
- let worker=null,seq=0,previous=null,previousSnapshot=null,data=null,background=null;
+ let worker=null,seq=0,previous=null,previousSnapshot=null,data=null,background=null,lastInput=null;
  const mode=$("concept-mode"),fixed=$("concept-fixed");
  for(const spec of concepts){const o=html(fixed,"option",spec.name);o.value=spec.id}
  function clear(){
-  seq++;if(worker)worker.terminate();worker=null;data=null;
+  seq++;if(worker)worker.terminate();worker=null;data=null;lastInput=null;$("concept-report").disabled=true;$("concept-economics-result").replaceChildren();
   $("concept-status").textContent="Konzeptsuche läuft – keine aktuellen Endergebnisse.";
   for(const id of ["concept-summary","concept-comparison","concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();
  }
@@ -26,7 +27,7 @@ export function makeConceptUI(getInput){
   const absolute=energy&&$("concept-demand-mode").value==="absolute";
   $("concept-absolute-demands").hidden=!absolute;
   input={...input,maxMid:Number($("concept-max-mid").value),pinchInternal:Number($("concept-pinch").value),demandMode:absolute?"absolute":"fractions",coldDemand:$("concept-cold-demand").valueAsNumber,heatDemand:$("concept-heat-demand").valueAsNumber};
-  clear();const ticket=seq,w=new Worker("/co2-cycle-concept-worker.mjs",{type:"module"});worker=w;
+  clear();lastInput=structuredClone(input);const ticket=seq,w=new Worker("/co2-cycle-concept-worker.mjs",{type:"module"});worker=w;
   w.onmessage=({data:d})=>{
    w.terminate();if(seq!==ticket||worker!==w)return;worker=null;
    if(d.error){$("concept-status").textContent=d.error;return}
@@ -73,6 +74,38 @@ export function makeConceptUI(getInput){
   table(componentBox,["Komponente","Zustandspunkte"],r.components.map(c=>[c.label,c.ports.map(p=>map.get(p)?.num??"–").join(" → ")]));
   html(componentBox,"h3","Alle Zustandspunkte");table(componentBox,["Nr.","Bezeichnung","p bar(a)","T °C","h kJ/kg","kg/h"],[...map.values()].map(s=>[s.num,s.label,fmt(s.p/1e5),fmt(s.t-273.15),fmt(s.h/1000),r.mass===null?"–":fmt(r.mass*s.m*3600)]));
  }
+ function renderEconomics(){
+  const target=$("concept-economics-result");target.replaceChildren();
+  if(!data?.selected){html(target,"p","Zuerst einen gültigen Betriebspunkt berechnen.");return}
+  const reference=data.rows.find(q=>q.id===$("concept-economic-reference").value);
+  const hours=$("concept-hours").valueAsNumber,tariff=$("concept-tariff").valueAsNumber,extraInvestment=$("concept-investment").valueAsNumber;
+  const e=compareAnnual({selected:data.selected,reference,mode:lastInput.mode,basis:data.basis,hours,tariff,extraInvestment});
+  if(!e){html(target,"p","Absolute Anlagenleistung und gültige Kostenparameter erforderlich.");return}
+  table(target,["Jährlicher Modellstrombedarf","Stromkosten pro Jahr"],[[fmt(e.current.kwh,0)+" kWh",fmt(e.current.cost,0)+" CHF"]]);
+  if(e.comparable)table(target,["Vergleichsstrombedarf","Einsparung kWh/a","Einsparung CHF/a","Einfache Amortisation"],[[fmt(e.reference.kwh,0)+" kWh",fmt(e.kwhSaved,0),fmt(e.saving,0),e.payback===null?"–":fmt(e.payback,1)+" Jahre"]]);
+  else html(target,"p","Kein Einsparvergleich: Referenz fehlt oder Nutzleistungen sind nicht identisch. Bei Wärmepumpen Qc, bei Kälteanlagen Q₀, bei Energiezentralen feste Nutzlasten vorgeben.");
+  html(target,"p","Konstanter berechneter Betriebspunkt × äquivalente Betriebsstunden. Keine JAZ, keine Teillast, keine Tarife mit Leistungspreis. Amortisation ohne Zins, Wartung und Restwert.");
+ }
+ for(const id of ["concept-hours","concept-tariff","concept-investment","concept-economic-reference"])$(id).addEventListener("change",renderEconomics);
+ $("concept-report").onclick=()=>{
+  if(!data?.selected||!lastInput)return;
+  const report=$("concept-print");
+  report.replaceChildren();
+  html(report,"h1","KLIMA-WP · R744 Konzeptbericht");
+  html(report,"p","Thermodynamische Vorprüfung · "+new Date().toLocaleString("de-CH")+" · Keine verbindliche Anlagen- oder Sicherheitsauslegung.");
+  const x=lastInput;
+  table(report,["Eingabe","Wert"],[
+   ["Betriebsart",x.mode==="heat"?"Wärmepumpe":x.mode==="cold"?"Kälteanlage":"Energiezentrale"],
+   ["Quelle / Senke",x.sourceKnown?fmt(x.sourceIn)+" → "+fmt(x.sourceOut)+" °C ("+x.sourceFluid+")":"Unbekannt"],["Senke",x.sinkKnown?fmt(x.sinkIn)+" → "+fmt(x.sinkOut)+" °C ("+x.sinkFluid+")":"Unbekannt"],
+   ["Verdampfung / Hochdruck",x.evapMode+" / "+x.highMode],["Leistungsvorgabe",data.basis==="fixed-useful-demands"?"Nutzkälte "+fmt(x.coldDemand)+" kW / Nutzwärme "+fmt(x.heatDemand)+" kW":x.powerType+" "+fmt(x.power)+" kW"],
+   ["Wirkungsgrade isentrop / Motor / volumetrisch",fmt(x.etaIs*100,0)+" / "+fmt(x.etaMotor*100,0)+" / "+fmt(x.etaVol*100,0)+" %"],
+   ["Pinch Verdampfer / Gaskühler / IWT",fmt(x.pinchEvap)+" / "+fmt(x.pinchHigh)+" / "+fmt(x.pinchInternal)+" K"],
+   ["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],["Hilfsenergie",fmt(x.aux)+" kW"]
+  ]);
+  for(const id of ["concept-summary","concept-plot","concept-schematic","concept-components","concept-comparison","concept-economics-result"])report.append($(id).cloneNode(true));
+  html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Keine Druckverluste, keine bestätigten Teillast-, Ejektor- oder Komponentenkennfelder. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
+  window.print();
+ };
  function render(){
   const box=$("concept-summary"),comparison=$("concept-comparison");box.replaceChildren();comparison.replaceChildren();
   const {selected:r,best,rows}=data;
@@ -94,6 +127,10 @@ export function makeConceptUI(getInput){
   }
   table(comparison,["Anlagenkonzept",objective,"Pel gesamt kW","HD bar(a)","MD bar(a)","Flashgas %","Heissgas °C","Abweichung zum Besten","Komponenten","Verdichterstufen","Validierungsstatus"],rows.map(q=>[q.name,fmt(q.score),fmt(q.pTotal),fmt(q.high),fmt(q.mid),Number.isFinite(q.flash)?fmt(q.flash*100,1):"–",fmt(q.discharge,1),best&&Number.isFinite(q.score)?fmt(100*(1-q.score/best.score))+" %":"–",q.components?.length??"–",q.stages?.length??"–",q.status==="thermodynamic-screened"?"Thermodynamisch geprüft, Herstellerdaten fehlen":q.reason]));
   html(comparison,"p","Nur berechnete Varianten werden energetisch sortiert. Fehlende Kennfelder erhalten keine geschätzte Effizienz. Kein globaler Optimalitätsnachweis.");
+  const select=$("concept-economic-reference"),oldReference=select.value;select.replaceChildren();
+  for(const q of rows.filter(q=>Number.isFinite(q.score))){const o=html(select,"option",q.name);o.value=q.id}
+  if([...select.options].some(o=>o.value===oldReference))select.value=oldReference;else if([...select.options].some(o=>o.value==="direct"))select.value="direct";
+  $("concept-report").disabled=!r;renderEconomics();
   if(data.sensitivity?.length){
    const eff=data.efficiencies;
    html(comparison,"h3","Sensitivität der Modellwirkungsgrade");
