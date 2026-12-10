@@ -1,6 +1,22 @@
 import {defaults,couple,temperatureBounds} from "./co2-cycle-engine.mjs";
+import {parseManufacturerMaps} from "./co2-cycle-manufacturer-maps.mjs";
 const $=id=>document.getElementById(id), f=(n,d=1)=>Number.isFinite(n)?n.toLocaleString("de-CH",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
 let input={...defaults},result=null,reference=null,diagram=null,revision=0,busy=false,pending=null,timer;
+let localMaps={schema:"klima-wp.bitzer-map.v1",maps:[]},importRevision=0;
+$("map-file").onchange=async e=>{
+ const ticket=++importRevision,file=e.target.files[0];if(!file)return;
+ localMaps={schema:"klima-wp.bitzer-map.v1",maps:[]};
+ schedule();
+ try{
+  if(file.size>2e6)throw Error("Datei grösser als 2 MB.");
+  const raw=await file.text();if(ticket!==importRevision)return;
+  localMaps.maps=parseManufacturerMaps(raw);
+  $("map-status").textContent=localMaps.maps.length+" Kennfelder lokal geladen. Herkunft und Herstellerfreigabe nicht automatisch verifiziert.";
+ }catch(err){if(ticket!==importRevision)return;$("map-status").textContent=String(err.message||err)}
+ schedule();
+};
+$("map-clear").onclick=()=>{importRevision++;localMaps.maps=[];$("map-file").value="";$("map-status").textContent="Keine Kennfelddatei geladen.";schedule()};
+$("map-voltage").onchange=$("map-connection").onchange=()=>schedule();
 const presets=[["Brauchwarmwasser","heat",10,5,10,65],["Hochtemperatur-WP","heat",15,10,15,90],["Prozesswärme","heat",25,20,20,105],["Fussbodenheizung","heat",10,5,30,35],["Radiatorenheizung","heat",10,5,45,65],["Kaltwassersatz","cold",12,7,25,35],["Tiefkälte / Sole","cold",-5,-10,25,35],["Hotel-Energiezentrale","energy",12,7,10,65],["Industrielle Energiezentrale","energy",20,15,20,90],["Abwärmenutzung","heat",30,25,10,80]];
 const cfg={
  sourceIn:["Eintritt","°C",-15,35,.5],sourceOut:["Austritt","°C",-18,32,.5],sinkIn:["Eintritt","°C",5,90,.5],sinkOut:["Austritt","°C",8,110,.5],
@@ -45,7 +61,7 @@ worker.onmessage=({data})=>{
 };
 worker.onerror=()=>{busy=false;pending=null;result=null;$("cycle-status").textContent="Berechnungsmodul konnte nicht geladen werden.";render()};
 function dispatch(){if(busy||!pending)return;busy=true;worker.postMessage(pending);pending=null}
-function schedule(){revision++;result=null;$("cycle-status").textContent="Berechnung läuft …";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{pending={id:revision,input:{...input}};dispatch()},200)}
+function schedule(){revision++;result=null;$("cycle-status").textContent="Berechnung läuft …";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{pending={id:revision,input:{...input},maps:localMaps,supply:{voltageV:Number($("map-voltage").value),connection:$("map-connection").value.trim()}};dispatch()},200)}
 function metric(name,val,unit,d=1){return '<div><span>'+name+'</span><strong>'+f(val,d)+' <small>'+unit+'</small></strong></div>'}
 function details(rows){return '<dl class="cycle-dl">'+rows.map(([label,v,u,d=1])=>'<div><dt>'+label+'</dt><dd>'+f(v,d)+' '+u+'</dd></div>').join("")+'</dl>'}
 const NS="http://www.w3.org/2000/svg";
@@ -73,6 +89,21 @@ function draw(){
 function showState(i){const s=result?.states[i];if(!s)return;$("cycle-state").innerHTML="<h3>Zustandspunkt "+(i+1)+"</h3>"+details([["Temperatur",s.t-273.15,"°C"],["Druck",s.p/1e5,"bar(a)"],["Enthalpie",s.h/1000,"kJ/kg"],["Entropie",s.s/1000,"kJ/(kg·K)",3],["Dichte",s.rho,"kg/m³"],["Dampfgehalt",s.q===null?null:s.q*100,"%",1]])}
 function profile(id,profile){const svg=$(id);svg.replaceChildren();if(!profile?.points?.length){add(svg,"text",{x:20,y:30},"Keine Fluidtemperaturen verfügbar.");return}const a=profile.points,min=Math.min(...a.flatMap(p=>[p.ref,p.fluid]))-2,max=Math.max(...a.flatMap(p=>[p.ref,p.fluid]))+2;const x=u=>45+u*620,y=t=>210-(t-min)/(max-min)*180;for(const key of ["ref","fluid"])add(svg,"polyline",{points:a.map(p=>x(p.u)+","+y(p[key])).join(" "),stroke:key==="ref"?"#bd4840":"#1577ba",fill:"none","stroke-width":2.5});const p=a.reduce((a,b)=>a.d<b.d?a:b);add(svg,"line",{x1:x(p.u),x2:x(p.u),y1:y(p.ref),y2:y(p.fluid),stroke:"#172c39","stroke-width":2});add(svg,"text",{x:45,y:20,"font-size":13},"CO₂ (rot) · Fluid (blau) · min. ΔT "+f(p.d)+" K");for(let i=0;i<=4;i++)add(svg,"text",{x:x(i/4),y:235,"text-anchor":"middle","font-size":12},i*25+" %");}
 function energy(){const svg=$("cycle-energy");svg.replaceChildren();if(!result){return}const m=result.m,absolute=m.m!==null,q0=absolute?m.q0:result.q0/1000,qc=absolute?m.qc:result.qc/1000,pel=absolute?m.pel:result.w/1000/input.etaMotor,loss=pel-(absolute?m.pverd:result.w/1000)+(absolute?input.aux:0),scale=70/Math.max(qc,q0+pel+loss);const unit=absolute?" kW":" kJ/kg";for(const [x1,y1,x2,y2,q,color,label] of [[25,65,320,95,q0,"#1577ba","Q₀"],[25,155,320,115,pel,"#d6a326","Pel"],[380,100,675,75,qc,"#ca3840","Qc"],[380,135,675,170,loss,"#8b969b","Verluste"]]){add(svg,"line",{x1,y1,x2,y2,stroke:color,"stroke-width":Math.max(0,q*scale),opacity:.82});add(svg,"text",{x:(x1+x2)/2,y:(y1+y2)/2-18,"text-anchor":"middle","font-size":13},label+" "+f(q)+unit)}add(svg,"rect",{x:320,y:55,width:60,height:100,rx:6,fill:"#163745"});add(svg,"text",{x:350,y:108,fill:"white","text-anchor":"middle","font-size":15},"R744")}
+function renderManufacturer(r){
+ const target=$("map-results");target.replaceChildren();
+ const addText=(tag,t)=>{const node=document.createElement(tag);node.textContent=t;target.append(node)};
+ if(!localMaps.maps.length)return;
+ if(!r){addText("p","Keine aktuellen Vergleichsergebnisse.");return}
+ const rows=r.manufacturerComparison||[];
+ if(!rows.length){addText("p","Kein passendes Kennfeld innerhalb der dokumentierten Bedingungen und Plausibilitätsgrenzen. Keine Extrapolation.");return}
+ addText("p","Lokaler Vollastvergleich je Einzelverdichter. Keine geprüfte Herstellerfreigabe, keine neue Pinch-Prüfung und kein Ersatz des Modell-COP.");
+ for(const m of rows){
+  addText("h3",m.model+" · "+m.motor+" · "+m.voltageV+" V · "+m.connection);
+  addText("p","Qc "+f(m.qc)+" kW · Q₀ "+f(m.q0)+" kW · Pel "+f(m.pel)+" kW · COP "+f(m.heatCOP,2)+" · EER "+f(m.eer,2));
+  addText("p","Strom "+f(m.current)+" / "+f(m.maxCurrent)+" A · Heissgas "+f(m.discharge)+" °C · Massenstrom "+f(m.mass)+" kg/h"+(m.count===null?"":" · "+m.count+" Verdichter (Vollast-Deckung)"));
+  addText("p","Quelle: "+m.source+" · Software "+m.softwareVersion+" · Dokument "+m.documentId);
+ }
+}
 function renderCompressors(r){
  const target=$("cycle-compressors");
  if(!r){target.textContent="Kein gültiger Betriebspunkt.";return;}
@@ -85,7 +116,7 @@ function renderCompressors(r){
  target.innerHTML=html;
 }
 function render(){
- const r=result,m=r?.m;renderCompressors(r);const key=input.mode==="heat"?"heat":input.mode==="cold"?"cold":"total";
+ const r=result,m=r?.m;renderCompressors(r);renderManufacturer(r);const key=input.mode==="heat"?"heat":input.mode==="cold"?"cold":"total";
  $("cycle-metrics").innerHTML=metric(input.mode==="heat"?"Heiz-COP":input.mode==="cold"?"EER":"Gesamt-COP",m?.[key],"",2)+metric(input.highMode==="auto"?"Hochdruck · Auto":"Hochdruck · Manuell",r?.p/1e5,"bar(a)")+metric("Qc Wärme",m?.qc,"kW")+metric("Q₀ Kälte",m?.q0,"kW")+metric("Pel Verdichter",m?.pel,"kW");
  $("cycle-results").innerHTML=r?details([["Verdampfung",r.te,"°C"],["Verdampfungsdruck",r.states[0].p/1e5,"bar(a)"],["Heissgas",r.states[1].t-273.15,"°C"],["CO₂-Austritt",r.states[2].t-273.15,"°C"],["Druckverhältnis",r.ratio,"",2],["Pinch Verdampfer",r.low.min,"K"],["Pinch Gaskühler",r.high.min,"K"],["Heiz-COP elektrisch",m.heat,"",2],["EER elektrisch",m.cold,"",2],["Gesamt-COP",m.total,"",2],["Heiz-COP Kreisprozess",m.thermoHeat,"",2],["EER Kreisprozess",m.thermoCold,"",2],["Verdichter an Kältemittel",m.pverd,"kW"],["Gesamtleistung",m.pTotal,"kW"],["Massenstrom",r.flows.mass,"kg/h"],["Sauggasvolumenstrom",r.flows.suction,"m³/h"],["Hubvolumen",r.flows.displacement,"m³/h"],["Wärmeträger Quelle",r.flows.source,"m³/h"],["Wärmeträger Senke",r.flows.sink,"m³/h"]])+("<p><strong>Passende Druckkennfelder:</strong> "+r.bitzer.models.join(" / ")+" · 50 Hz / 10 K</p>")+r.warnings.map(w=>"<p>"+w+"</p>").join("")+(input.power===0?"<p>Keine absolute Leistung vorgegeben.</p>":""):"<p>Keine aktuellen Ergebnisse.</p>";
  $("cycle-state").replaceChildren();$("save-reference").disabled=$("export-svg").disabled=!r;
