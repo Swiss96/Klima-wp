@@ -145,3 +145,16 @@ test("no fabricated ejector performance or unsupported concept is ranked",()=>{
  assert.ok(unavailable.some(r=>r.id==="ejector"&&r.status==="missing-model"&&!Object.hasOwn(r,"score")));
  assert.ok(unavailable.some(r=>r.id==="staged"&&r.status==="not-implemented"));
 });
+
+test("fixed useful loads reject insufficient heat and never count surplus heat",()=>{
+ const x={...defaults,mode:"energy",demandMode:"absolute",coldDemand:100,heatDemand:60,power:999,powerType:"pel",heatUse:1,coldUse:.1,aux:2};
+ const r=scaleConcept(x,150000,200000,50000);
+ assert.ok(r);assert.ok(Math.abs(r.q0-100)<1e-8);assert.equal(r.usefulCold,100);assert.equal(r.usefulHeat,60);
+ assert.ok(Math.abs(r.rejectedHeat-(r.qc-60))<1e-8);
+ assert.ok(Math.abs(r.total-160/r.pTotal)<1e-8);
+ assert.equal(scaleConcept({...x,heatDemand:140},150000,200000,50000),null);
+ assert.equal(scaleConcept({...x,coldDemand:0},150000,200000,50000),null);
+ assert.equal(scaleConcept({...x,heatDemand:-1},150000,200000,50000),null);
+ const improved=scaleConcept(x,150000,180000,30000);
+ assert.ok(improved.total>r.total);assert.ok(improved.rejectedHeat<r.rejectedHeat);
+});
