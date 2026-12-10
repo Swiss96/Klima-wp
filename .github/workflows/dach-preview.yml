@@ -46,3 +46,35 @@ jobs:
             exit 1
           fi
           npx --no-install wrangler deploy --config wrangler.dach.jsonc
+      - name: Verify deployed preview
+        env:
+          PREVIEW_URL: https://klima-wp-dach.sweet-grass-0da4.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base = process.env.PREVIEW_URL;
+          const paths = ['/', '/co2-waermepumpen', '/co2-kaelteanlagen', '/co2-energiezentralen', '/fachpartner', '/ueber-uns', '/co2/anfrage', '/wissen', '/wissen/hochtemperatur-waermepumpen', '/wissen/abwaermenutzung', '/wissen/co2-kaltwassersaetze'];
+          for (const market of ['de','at']) {
+            for (const path of paths) {
+              const response = await fetch(base + path + '?market=' + market, {signal:AbortSignal.timeout(15000)});
+              assert.equal(response.status, 200, path);
+              assert.match(response.headers.get('x-robots-tag') || '', /noindex/);
+              const html = await response.text();
+              assert.ok(html.includes('lang="de-' + market.toUpperCase() + '"'), path);
+              assert.ok(html.includes('rel="canonical" href="https://klima-wp.' + market + path + '"'), path);
+              assert.ok(!/googletagmanager\.com|google-analytics\.com|googleadservices\.com/.test(html), 'Unexpected tracking');
+              console.log('OK', market, path);
+            }
+          }
+          for (const image of ['klima-wp-logo-header.png','verdichter.webp','anlage.webp','waermetauscher.webp']) {
+            const response = await fetch(base+'/assets/'+image,{signal:AbortSignal.timeout(15000)});
+            assert.equal(response.status,200);
+            assert.match(response.headers.get('content-type')||'', /^image\//);
+            assert.ok((await response.arrayBuffer()).byteLength>1000);
+          }
+          const form = await fetch(base+'/api/form',{method:'POST',body:new FormData(),signal:AbortSignal.timeout(15000)});
+          assert.equal(form.status,503,'Preview must not accept inquiries');
+          const sitemap = await fetch(base+'/sitemap.xml',{signal:AbortSignal.timeout(15000)});
+          assert.equal(sitemap.status,404,'Preview sitemap must not be public');
+          console.log('Preview checks passed; public launch remains disabled.');
+          NODE
