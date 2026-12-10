@@ -100,7 +100,7 @@ with sync_playwright() as p:
       const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
       const m=createModel(await load()),e=createConceptEngine(m);
       const found={};
-      for(const spec of concepts.filter(s=>s.receiver)){
+      for(const spec of concepts.filter(s=>s.receiver&&!s.ejector)){
         outer: for(const te of [-10,-5,0])for(const high of [90,95,105])for(const mid of [35,40,45,50])for(const outlet of [25,30,35,40])for(const alpha of spec.parallel?[.5,1]:[0])for(const evapSH of spec.suction?[0,5]:[0]){
           const ctx=m.prepare({evapMode:'manual',highMode:'manual',sourceKnown:false,sinkKnown:false,evap:te,high,outlet,power:100,maxMid:80,pinchInternal:3});
           try{
@@ -137,7 +137,8 @@ with sync_playwright() as p:
     result=concepts["result"]
     assert result["best"] and result["selected"] and not result["componentValidated"]
     assert all(result["best"]["score"]>=r["score"] for r in result["rows"] if r.get("score") is not None)
-    assert not any("ejector" in r["id"] for r in result["rows"])
+    assert all(r.get("ejector",{}).get("deviceValidated") is False for r in result["rows"] if r.get("ejector"))
+    assert result["fallback"] and not result["fallback"].get("ejector")
     assert len(result["sensitivity"])==2
     assert result["efficiencies"]=={"etaIs":.75,"etaMotor":.95,"etaVol":.8}
     for scenario in result["sensitivity"]:
@@ -204,4 +205,34 @@ with sync_playwright() as p:
     # Published rounded measurements are comparison data, not fitted device maps.
     print("Ejector reference: calculated versus observed entrainment",r["entrainment"],ej["ref"]["observedEntrainment"])
     print("Ejector reference: calculated versus observed outlet enthalpy",r["hOut"],ej["ref"]["observedHOut"])
+    loops=page.evaluate("""async () => {
+      const {createModel}=await import('/co2-cycle-engine.mjs');
+      const {createConceptEngine,concepts}=await import('/co2-cycle-concepts.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const m=createModel(await load()),e=createConceptEngine(m);
+      const found={};
+      for(const spec of concepts.filter(s=>s.ejector)){
+        outer: for(const te of [-10,-5,0,5])for(const high of [90,96,105,115])for(const lift of [1,2,3,4,6,8,10])for(const outlet of [30,35,40,45])for(const alpha of spec.parallel?[.5,1]:[1]) {
+          const mid=m.props('P','T',te+273.15,'Q',1)/1e5+lift;
+          const x={evapMode:'manual',highMode:'manual',sourceKnown:false,sinkKnown:false,evap:te,high,outlet,power:100,maxMid:80,pinchInternal:3,etaEjector:.21};
+          try{const r=e.evaluate(m.prepare(x),spec,{te,high,mid,outlet,alpha,evapSH:spec.parallel?10:5},128,true);if(r){found[spec.id]=r;break outer;}}catch{}
+        }
+      }
+      return found;
+    }""")
+    assert "ejector-low" in loops and "ejector-parallel" in loops,list(loops)
+    for key,r in loops.items():
+        assert not r["ejector"]["deviceValidated"]
+        assert abs(r["qcSpecific"]-r["q0Specific"]-r["wSpecific"])<.02
+        assert all(abs(v)<.02 for v in r["balances"].values()),r["balances"]
+        assert math.isclose(sum(s["flow"] for s in r["stages"]),1,abs_tol=1e-9)
+        assert 0<r["ejector"]["beta"]<=1 and r["ejector"]["liftBar"]>0
+        assert r["exchangers"][0]["profile"]["converged"]
+        nodes={s["id"]:s for s in r["nodes"]}
+        a,b,c=[nodes[k] for k in ["ejector-motive","ejector-suction","ejector-out"]]
+        assert math.isclose(a["m"]+b["m"],c["m"],abs_tol=1e-9)
+        assert math.isclose(a["m"]*a["h"]+b["m"]*b["h"],c["m"]*c["h"],abs_tol=.02)
+        for e in r["edges"]:
+            assert e["from"] in nodes and e["to"] in nodes
+        print("Closed ejector concept",key,r["score"],r["high"],r["mid"])
     browser.close()
