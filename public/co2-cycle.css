@@ -38,3 +38,21 @@
 @media(max-width:700px){.cycle-layout{grid-template-columns:minmax(0,1fr)}.cycle-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cycle-tabs button{font-size:.8rem;padding:.5rem .1rem}.cycle-panel{padding:.75rem}.cycle-dl{grid-template-columns:1fr}}
 
 .concept-table{width:100%;border-collapse:collapse;font-size:.8rem;margin:.6rem 0 1rem}.concept-table th,.concept-table td{text-align:left;padding:.5rem;border-bottom:1px solid #e2ebee;vertical-align:top}.concept-table th{color:#526774;background:#f4f7f8}#concept-panel svg{border:1px solid #e2ebee;border-radius:6px;margin-top:.6rem}#concept-panel circle[role=button]{cursor:pointer}
+
+#concept-print{display:none}
+#concept-panel,#concept-panel details,#concept-panel .concept-table{min-width:0}
+#concept-panel svg{width:100%;height:auto}
+@media print {
+ @page{size:A4;margin:12mm}
+ body:has(#concept-print:not(:empty)) > :not(#concept-print){display:none!important}
+ body:has(#concept-print:not(:empty)) #concept-print{display:block!important;color:#182b36;background:white;font-size:10pt}
+ #concept-print h1{font-size:21pt}
+ #concept-print h3{font-size:12pt;break-after:avoid}
+ #concept-print svg{display:block;width:100%;max-height:125mm;break-inside:avoid}
+ #concept-print table{width:100%;border-collapse:collapse;font-size:8pt}
+ #concept-print td,#concept-print th{padding:3pt;border-bottom:1px solid #cbd5db;overflow-wrap:anywhere;text-align:left}
+ #concept-print tr{break-inside:avoid}
+ #concept-print thead{display:table-header-group}
+ #concept-print p{orphans:2;widows:2}
+ #concept-print div{overflow:visible!important}
+}
