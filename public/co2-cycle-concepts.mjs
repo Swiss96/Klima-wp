@@ -1,5 +1,5 @@
 // Modular concept prototype. Mass basis: 1 kg at the gas cooler/condenser.
-// All enthalpies in J/kg, pressures in Pa. No unvalidated ejector gains.
+// All enthalpies in J/kg, pressures in Pa. Ejector concepts intentionally excluded from current product scope.
 import {checkBitzer,pressureMatches} from "./co2-cycle-bitzer.mjs";
 import {adaptivePinch,PINCH_TOLERANCE_K} from "./co2-cycle-pinch.mjs";
 import {sizeByDisplacement} from "./co2-cycle-compressors.mjs";
@@ -15,7 +15,6 @@ const specs=[
 ];
 export const concepts=Object.freeze(specs.map(Object.freeze));
 export const unavailable=Object.freeze([
- {id:"ejector",name:"Gas-Ejektor / Parallelverdichtung + Ejektor",status:"missing-model",reason:"Validiertes Ejektorkennfeld und Baugrössen fehlen. Keine Effizienzannahme."},
  {id:"other-iwt",name:"Weitere IWT-Schaltungen",status:"not-implemented",reason:"Weitere Verschaltungen und Druckverluste noch nicht modelliert."}
 ]);
 const finite=Number.isFinite;
@@ -298,7 +297,7 @@ export function createConceptEngine(model){
    });
    return {id,name,etaIs,etaMotor,etaVol,results};
   });
-  return {best,selected,sensitivity,efficiencies:{etaIs:a.etaIs,etaMotor:a.etaMotor,etaVol:a.etaVol},rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Hersteller-Leistungskennfelder","Frequenz- und Teillastmodelle","Bauteil-Druckverlust- und Druckfreigaben","Ejektorkennfelder","Validierung mehrstufiger Verdichtung"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
+  return {best,selected,sensitivity,efficiencies:{etaIs:a.etaIs,etaMotor:a.etaMotor,etaVol:a.etaVol},rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Hersteller-Leistungskennfelder","Frequenz- und Teillastmodelle","Bauteil-Druckverlust- und Druckfreigaben","Validierung mehrstufiger Verdichtung"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
  }
  return {evaluate,optimize};
 }
