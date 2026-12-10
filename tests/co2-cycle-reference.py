@@ -137,7 +137,7 @@ with sync_playwright() as p:
     result=concepts["result"]
     assert result["best"] and result["selected"] and not result["componentValidated"]
     assert all(result["best"]["score"]>=r["score"] for r in result["rows"] if r.get("score") is not None)
-    assert not any("score" in r for r in result["rows"] if r["id"]=="ejector")
+    assert not any("ejector" in r["id"] for r in result["rows"])
     assert len(result["sensitivity"])==2
     assert result["efficiencies"]=={"etaIs":.75,"etaMotor":.95,"etaVol":.8}
     for scenario in result["sensitivity"]:
