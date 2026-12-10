@@ -1,0 +1,98 @@
+name: Connect international custom domains
+on:
+  push:
+    branches: [feat/dach-b2b]
+    paths: ['.github/workflows/dach-connect-domains.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dach-preview
+  cancel-in-progress: false
+jobs:
+  connect:
+    if: github.ref == 'refs/heads/feat/dach-b2b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: dach-preview
+    steps:
+      - name: Connect only DE AT COM to existing worker
+        env:
+          CF_TOKEN: ${{ secrets.DACH_CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.parse,urllib.error,ipaddress
+          token,account=os.environ.get("CF_TOKEN"),os.environ.get("CF_ACCOUNT")
+          if not token or not account: raise SystemExit("Missing existing deployment credentials")
+          service="klima-wp-dach"
+          domains=("klima-wp.de","klima-wp.at","klima-wp.com")
+          endpoint="/accounts/"+account+"/workers/domains"
+          def api(path,method="GET",data=None):
+              req=urllib.request.Request("https://api.cloudflare.com/client/v4"+path,data=json.dumps(data).encode() if data is not None else None,headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},method=method)
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r: obj=json.load(r)
+              except urllib.error.HTTPError as e:
+                  try: errors=json.load(e).get("errors",[])
+                  except Exception: errors=[]
+                  raise RuntimeError("HTTP "+str(e.code)+" "+str([(x.get("code"),x.get("message")) for x in errors])) from None
+              if not obj.get("success"): raise RuntimeError(str(obj.get("errors")))
+              return obj["result"]
+          def query(path,**kwargs): return api(path+"?"+urllib.parse.urlencode(kwargs))
+          def records(zid,host): return query("/zones/"+zid+"/dns_records",name=host,per_page=100)
+          def lookup(host): return [d for d in query(endpoint,hostname=host) if d.get("hostname")==host]
+          old_ips={ipaddress.ip_address("84.16.66.164"),ipaddress.ip_address("2001:1600:0:aaaa::2:14")}
+          def known_old(r):
+              try: return r["type"] in ("A","AAAA") and ipaddress.ip_address(r["content"]) in old_ips
+              except ValueError: return False
+          failures=[]
+          plans=[]
+          for domain in domains:
+              try:
+                  zs=[z for z in query("/zones",name=domain) if z["name"]==domain and z["account"]["id"]==account]
+                  if len(zs)!=1 or zs[0]["status"]!="active": raise RuntimeError("Zone not active or inaccessible")
+                  zid=zs[0]["id"]
+                  for host in (domain,"www."+domain):
+                      bound=lookup(host)
+                      if bound:
+                          if len(bound)==1 and bound[0]["service"]==service and bound[0].get("enabled",True):
+                              print("ALREADY CONNECTED",host,flush=True); continue
+                          raise RuntimeError("Unexpected existing Worker binding: "+host)
+                      conflicting=[r for r in records(zid,host) if r["type"] in ("A","AAAA","CNAME") and r["name"]==host]
+                      if any(not known_old(r) for r in conflicting):
+                          print("SKIP unknown web record",host,[(r["type"],r["content"]) for r in conflicting],flush=True)
+                          failures.append(host);continue
+                      plans.append((domain,zid,host,conflicting))
+                      print("PREFLIGHT",host,"known old web records:",len(conflicting),flush=True)
+              except Exception as e:
+                  print("SKIP",domain,str(e),flush=True);failures.append(domain)
+          for domain,zid,host,old in plans:
+              deleted=[]
+              base="/zones/"+zid+"/dns_records"
+              try:
+                  if lookup(host): raise RuntimeError("Binding changed during preflight")
+                  current=[r for r in records(zid,host) if r["name"]==host and r["type"] in ("A","AAAA","CNAME")]
+                  if {r["id"] for r in current}!={r["id"] for r in old} or any(not known_old(r) for r in current): raise RuntimeError("DNS changed during preflight")
+                  for r in current:
+                      api(base+"/"+r["id"],"DELETE");deleted.append(r)
+                  api(endpoint,"PUT",{"hostname":host,"service":service,"zone_id":zid,"zone_name":domain,"enabled":True,"previews_enabled":False})
+                  check=lookup(host)
+                  if not any(d["service"]==service and d.get("enabled",True) for d in check): raise RuntimeError("Binding not confirmed")
+                  print("CONNECTED",host,flush=True)
+              except Exception as e:
+                  failures.append(host);print("FAILED",host,str(e),flush=True)
+                  if deleted:
+                      try:
+                          attached=lookup(host)
+                          if attached:
+                              print("Binding exists; do not restore conflicting records",host,flush=True)
+                          else:
+                              for r in deleted:
+                                  payload={k:r[k] for k in ("type","name","content","ttl","proxied","comment","tags","settings") if k in r and r[k] is not None}
+                                  api(base,"POST",payload)
+                              print("RESTORED previous DNS",host,flush=True)
+                      except Exception as rollback:
+                          print("ROLLBACK NEEDS REVIEW",host,str(rollback),flush=True)
+          print("Finished. No TXT, MX, other hosts or .ch records modified.",flush=True)
+          if failures: raise SystemExit("Not all domains connected: "+", ".join(failures))
+          PY
