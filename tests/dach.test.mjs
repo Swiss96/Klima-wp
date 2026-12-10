@@ -61,3 +61,27 @@ test("localized market copy, knowledge pages and Austrian preview navigation",as
  const article=await worker.fetch(new Request("https://klima-wp.at/wissen/co2-kaltwassersaetze"),legal);
  assert.ok((await article.text()).includes('"@type":"Article"'));
 });
+
+const internationalLegal={INT_PUBLIC:"true",INT_IMPRINT:"Test legal notice",INT_PRIVACY:"Test privacy"};
+test("international pages use English and canonical .com URLs",async()=>{
+ for(const path of ["/","/industrial-heat-pumps","/high-temperature-heat-pumps","/waste-heat-recovery","/engineering-supply","/about","/request-quotation","/legal-notice","/privacy"]){
+  const url="https://klima-wp.com"+path,r=await worker.fetch(new Request(url),internationalLegal),html=await r.text();
+  assert.equal(r.status,200,path);assert.ok(html.includes('lang="en"'));assert.ok(html.includes('rel="canonical" href="'+url+'"'));
+ }
+ const r=await worker.fetch(new Request("https://preview.workers.dev/?market=com"),internationalLegal),html=await r.text();
+ assert.ok(html.includes('href="/industrial-heat-pumps?market=com"'));assert.equal(r.headers.get("X-Robots-Tag"),"noindex, nofollow");
+});
+test("international publication is independent and preview cannot submit",async()=>{
+ for(const [url,env] of [["https://klima-wp.com/api/form",legal],["https://preview.workers.dev/api/form?market=com",internationalLegal]]){
+  const r=await worker.fetch(new Request(url,{method:"POST"}),env);assert.equal(r.status,503);
+ }
+ const r=await worker.fetch(new Request("https://klima-wp.com/sitemap.xml"),internationalLegal);
+ const xml=await r.text();assert.ok(xml.includes("https://klima-wp.com/industrial-heat-pumps"));assert.ok(!xml.includes("klima-wp.de"));
+});
+test("international enquiry forwards country and forces HEAT",async()=>{
+ const f=new FormData();for(const [k,v] of Object.entries({firma:"Example Ltd",vorname:"Test",name:"Test",email:"test@example.com",kundenrolle:"Engineering consultant",projektland:"Canada",standort_ort:"Toronto",system:"COOL",datennutzung:"Ja"}))f.set(k,v);
+ const r=await worker.fetch(new Request("https://klima-wp.com/api/form",{method:"POST",body:f,headers:{Origin:"https://klima-wp.com"}}),{...internationalLegal,CH_BACKEND:{fetch:async req=>{
+  const sent=await req.formData();assert.equal(sent.get("system"),"HEAT");assert.equal(sent.get("anfragekanal"),"klima-wp.com / International B2B / Canada");assert.equal(sent.get("standort_ort"),"Canada Toronto");return Response.json({success:true,reference:"TEST"});
+ }}});
+ assert.equal(r.status,200);assert.equal((await r.json()).reference,"TEST");
+});
