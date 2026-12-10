@@ -6,6 +6,7 @@ on:
       - 'src/dach.js'
       - 'wrangler.dach.jsonc'
       - 'tests/dach.test.mjs'
+      - 'tests/international-integration.test.mjs'
       - 'public/assets/**'
       - 'package.json'
       - 'package-lock.json'
@@ -33,7 +34,7 @@ jobs:
         run: |
           node -e 'const c=JSON.parse(require("fs").readFileSync("wrangler.dach.jsonc","utf8")); if(c.name!=="klima-wp-dach"||c.main!=="src/dach.js"||c.vars?.DACH_PUBLIC!=="false"||c.vars?.INT_PUBLIC!=="false"||c.routes||c.route)process.exit(1)'
       - name: Run DACH regression tests
-        run: node --test tests/dach.test.mjs
+        run: node --test tests/dach.test.mjs tests/international-integration.test.mjs
       - name: Install Wrangler
         run: npm install --no-audit --no-fund
       - name: Deploy preview only
@@ -89,4 +90,22 @@ jobs:
           const sitemap = await fetch(base+'/sitemap.xml',{signal:AbortSignal.timeout(15000)});
           assert.equal(sitemap.status,404,'Preview sitemap must not be public');
           console.log('Preview checks passed; public launch remains disabled.');
+          NODE
+      - name: Verify normal forms on public domains
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          for(const [host,path,script] of [['klima-wp.com','/request-quotation','international-form.js'],['klima-wp.de','/co2/anfrage','dach-form.js'],['klima-wp.at','/co2/anfrage','dach-form.js']]){
+            const url='https://'+host+path;
+            const r=await fetch(url,{signal:AbortSignal.timeout(15000)});
+            const html=await r.text();
+            assert.equal(r.status,200);
+            assert.ok(html.includes('src="/'+script+'"'),host);
+            assert.ok(html.includes('type="file"'),host);
+            assert.ok(!html.includes('class="notice"')&&!html.includes('id="draft-panel"'),host);
+            assert.match(r.headers.get('x-robots-tag')||'',/noindex/);
+            const empty=await fetch('https://'+host+'/api/form',{method:'POST',body:new FormData(),headers:{Origin:'https://'+host},signal:AbortSignal.timeout(15000)});
+            assert.equal(empty.status,400,host+' API should accept normal submission but reject empty data');
+            console.log('PUBLIC FORM VERIFIED',host);
+          }
           NODE
