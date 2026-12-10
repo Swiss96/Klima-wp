@@ -166,3 +166,21 @@ test("efficiency scenarios are explicit assumptions, nominal settings remain unc
  const x={...defaults,power:100,aux:0};
  assert.ok(scaleConcept({...x,etaMotor:.92},150000,200000,50000).heat<scaleConcept({...x,etaMotor:.96},150000,200000,50000).heat);
 });
+
+import {annualCost,comparableService,compareAnnual} from "../public/co2-cycle-economics.mjs";
+test("annual cost requires valid hours, tariff and electrical power",()=>{
+ assert.deepEqual(annualCost({pTotal:25,hours:4000,tariff:.25}),{kwh:100000,cost:25000});
+ assert.equal(annualCost({pTotal:25,hours:9000,tariff:.25}),null);
+ assert.equal(annualCost({pTotal:null,hours:4000,tariff:.25}),null);
+ assert.equal(annualCost({pTotal:25,hours:4000,tariff:-.1}),null);
+});
+test("annual savings compare identical useful heat or cooling only",()=>{
+ const selected={pTotal:25,usefulHeat:100,usefulCold:75},reference={pTotal:30,usefulHeat:100,usefulCold:70};
+ const x={selected,reference,mode:"heat",basis:"qc",hours:4000,tariff:.25,extraInvestment:15000};
+ const r=compareAnnual(x);assert.equal(r.saving,5000);assert.equal(r.kwhSaved,20000);assert.equal(r.payback,3);
+ assert.equal(compareAnnual({...x,mode:"cold",basis:"q0"}).saving,null);
+ assert.equal(compareAnnual({...x,basis:"pel"}).saving,null);
+ assert.equal(compareAnnual({...x,mode:"energy",basis:"fixed-useful-demands"}).saving,null);
+ assert.equal(compareAnnual({...x,selected:reference,reference:selected}).payback,null);
+ assert.equal(comparableService(selected,{...reference,usefulCold:75},"energy","fixed-useful-demands"),true);
+});
