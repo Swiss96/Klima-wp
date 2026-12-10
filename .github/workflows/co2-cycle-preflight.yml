@@ -11,6 +11,14 @@ on:
 permissions:
   contents: read
 jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs
   core:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -19,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - run: node --test tests/*.test.mjs
+      - run: node --test tests/co2-cycle-core.test.mjs
       - run: bash scripts/install-co2-coolprop.sh
       - run: python -m pip install playwright==1.56.0 CoolProp==8.1.0
       - run: python -m playwright install --with-deps chromium
