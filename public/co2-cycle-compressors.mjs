@@ -30,3 +30,34 @@ export function exactCataloguePoint(model,point){
  const r=c.reference.find(p=>Number.isFinite(point.evap)&&Math.abs(p.evap-point.evap)<1e-7);
  return r?{...r,model,conditions:catalogueConditions,provisional:c.provisional,eer:r.pel===null?null:r.q0/r.pel,status:"catalogue-reference-not-cycle-model"}:null;
 }
+
+// BITZER AT-744-2 (07.2024), "Leistungsregelung mit Frequenzumrichter".
+// General mechanical frequency ranges, NOT operating-point motor/thermal maps.
+export const frequencySource="https://www.bitzer.de/shared_media/html/at-744/de-DE/708934923709175691.html";
+export function frequencyRange(model){
+ if(!catalogue[model])return null;
+ return model.startsWith("2")?[30,75]:model.startsWith("8")?[30,60]:[25,70];
+}
+// Equal-speed bank of identical inverter compressors, all active. Capacity
+// proportional to frequency at fixed suction density and model etaVol.
+// Stay <=50 Hz because the available pressure envelope is only at 50 Hz.
+// Operation below 50 Hz still requires motor cooling/temperature/current checks.
+export function sizeByFrequency({models,required,maxFrequency=50,maxUnits=64}){
+ if(!Number.isFinite(required)||required<=0||!Number.isFinite(maxFrequency)||maxFrequency<=0||maxFrequency>50||!Number.isInteger(maxUnits)||maxUnits<1)return [];
+ const options=[];
+ for(const model of new Set(models)){
+  const c=catalogue[model],range=frequencyRange(model);if(!c||!range)continue;
+  const [minHz,maxCatalogueHz]=range,upper=Math.min(maxFrequency,maxCatalogueHz);
+  if(upper<minHz)continue;
+  const minimumCount=Math.max(1,Math.ceil(required/(c.volume*upper/50)-1e-10));
+  const maximumCount=Math.min(maxUnits,Math.floor(required/(c.volume*minHz/50)+1e-10));
+  for(let count=minimumCount;count<=maximumCount;count++){
+   const frequency=required*50/(count*c.volume);
+   if(frequency<minHz-1e-8||frequency>upper+1e-8)continue;
+   options.push({model,count,volume:c.volume,installed:count*c.volume,frequency,minHz,maxHz:upper,maxCatalogueHz,
+    required,delivered:count*c.volume*frequency/50,loadFraction:frequency/50,provisional:c.provisional,
+    status:"theoretical-frequency-sizing-only"});
+  }
+ }
+ return options.sort((a,b)=>a.count-b.count||Math.abs(45-a.frequency)-Math.abs(45-b.frequency)||a.installed-b.installed||a.model.localeCompare(b.model));
+}
