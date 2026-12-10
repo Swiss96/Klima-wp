@@ -17,6 +17,7 @@
     }
   ],
   "vars": {
-    "DACH_PUBLIC": "false"
+    "DACH_PUBLIC": "false",
+    "INT_PUBLIC": "false"
   }
 }
