@@ -188,4 +188,20 @@ with sync_playwright() as p:
     assert math.isclose(staged["intercooling"]["sinkBetween"],staged["midProfile"]["points"][-1]["fluid"],abs_tol=1e-6)
     nodes={s["id"]:s for s in staged["nodes"]}
     assert math.isclose(staged["qcSpecific"],nodes["low-out"]["h"]-nodes["mid-in"]["h"]+nodes["high-out"]["h"]-nodes["gc-out"]["h"],abs_tol=.02)
+    ej=page.evaluate("""async () => {
+      const {createModel}=await import('/co2-cycle-engine.mjs');
+      const {ejectorPoint,reference}=await import('/co2-cycle-ejector.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const m=createModel(await load());
+      return {r:ejectorPoint(m.props,reference),ref:reference,invalid:ejectorPoint(m.props,{...reference,pReceiver:reference.pSuction})};
+    }""")
+    assert ej["invalid"] is None
+    r=ej["r"]
+    assert r is not None and r["deviceValidated"] is False
+    assert abs(r["energyResidual"])<1e-6 and abs(r["massResidual"])<1e-9
+    assert r["entropy"]>=-.001 and 0<r["quality"]<1
+    assert abs(r["recovered"]/r["available"]-.21)<1e-9
+    # Published rounded measurements are comparison data, not fitted device maps.
+    print("Ejector reference: calculated versus observed entrainment",r["entrainment"],ej["ref"]["observedEntrainment"])
+    print("Ejector reference: calculated versus observed outlet enthalpy",r["hOut"],ej["ref"]["observedHOut"])
     browser.close()
