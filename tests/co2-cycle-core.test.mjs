@@ -158,3 +158,11 @@ test("fixed useful loads reject insufficient heat and never count surplus heat",
  const improved=scaleConcept(x,150000,180000,30000);
  assert.ok(improved.total>r.total);assert.ok(improved.rejectedHeat<r.rejectedHeat);
 });
+
+import {efficiencyScenarios} from "../public/co2-cycle-concepts.mjs";
+test("efficiency scenarios are explicit assumptions, nominal settings remain unchanged",()=>{
+ assert.deepEqual(efficiencyScenarios.map(s=>[s.etaIs,s.etaMotor,s.etaVol]),[[.65,.92,.70],[.80,.96,.85]]);
+ assert.deepEqual([defaults.etaIs,defaults.etaMotor,defaults.etaVol],[.75,.95,.8]);
+ const x={...defaults,power:100,aux:0};
+ assert.ok(scaleConcept({...x,etaMotor:.92},150000,200000,50000).heat<scaleConcept({...x,etaMotor:.96},150000,200000,50000).heat);
+});
