@@ -93,4 +93,49 @@ with sync_playwright() as p:
         assert a["lowerBound"]<=d+1e-5,(c["p"],a["lowerBound"],d)
         assert a["min"]<=d+0.050001,(c["p"],a["min"],d)
         assert d-a["min"]<0.1,(c["p"],a["min"],d)
+    # Actual CoolProp receiver mass/energy and component graph checks.
+    concepts=page.evaluate("""async () => {
+      const {createModel}=await import('/co2-cycle-engine.mjs');
+      const {createConceptEngine,concepts}=await import('/co2-cycle-concepts.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const m=createModel(await load()),e=createConceptEngine(m);
+      const found={};
+      for(const spec of concepts.filter(s=>s.receiver)){
+        outer: for(const te of [-10,-5,0])for(const high of [90,95,105])for(const mid of [35,40,45,50])for(const outlet of [25,30,35,40])for(const alpha of spec.parallel?[.5,1]:[0])for(const evapSH of spec.suction?[0,5]:[0]){
+          const ctx=m.prepare({evapMode:'manual',highMode:'manual',sourceKnown:false,sinkKnown:false,evap:te,high,outlet,power:100,maxMid:80,pinchInternal:3});
+          try{
+            const r=e.evaluate(ctx,spec,{te,high,mid,outlet,alpha,evapSH},128,true);
+            if(r){found[spec.id]=r;break outer;}
+          }catch{}
+        }
+      }
+      const x={evapMode:'manual',highMode:'manual',sourceKnown:false,sinkKnown:false,evap:-10,high:95,outlet:35,power:100};
+      const result=e.optimize(x);
+      const fixed=e.optimize(x,{mode:'fixed',fixedId:'receiver-bypass'});
+      return {found,result,fixed};
+    }""")
+    found=concepts["found"]
+    assert "receiver-bypass" in found, list(found)
+    assert "receiver-parallel" in found, list(found)
+    for key,r in found.items():
+        assert abs(r["qc"]-r["q0"]-r["w"])<.02
+        assert math.isclose(r["qc"]*r["mass"]/1000,100,abs_tol=1e-8)
+        assert all(abs(v)<.02 for v in r["balances"].values())
+        assert math.isclose(sum(s["flow"] for s in r["stages"]),1,abs_tol=1e-8)
+        nodes={s["id"]:s for s in r["nodes"]}
+        assert math.isclose(nodes["receiver-in"]["m"],nodes["receiver-liquid"]["m"]+nodes["receiver-vapor"]["m"],abs_tol=1e-9)
+        assert math.isclose(nodes["receiver-in"]["h"],sum(nodes[k]["m"]*nodes[k]["h"] for k in ["receiver-liquid","receiver-vapor"]),abs_tol=.02)
+        for e in r["edges"]:
+            assert e["from"] in nodes and e["to"] in nodes
+            if e["kind"]=="expansion":
+                assert math.isclose(nodes[e["from"]]["h"],nodes[e["to"]]["h"],abs_tol=.02)
+        for ex in r["exchangers"]:
+            assert ex["profile"]["converged"] and ex["profile"]["min"]>=3-1e-5
+        assert r["status"]=="thermodynamic-screened"
+    result=concepts["result"]
+    assert result["best"] and result["selected"] and not result["componentValidated"]
+    assert all(result["best"]["score"]>=r["score"] for r in result["rows"] if r.get("score") is not None)
+    assert not any("score" in r for r in result["rows"] if r["id"]=="ejector")
+    fixed=concepts["fixed"]
+    assert all(r["id"]=="receiver-bypass" or r["status"] in ["missing-model","not-implemented"] for r in fixed["rows"])
     browser.close()
