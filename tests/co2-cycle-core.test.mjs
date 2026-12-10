@@ -96,3 +96,23 @@ test("manufacturer comparison separates refrigerant energy and electrical losses
  assert.equal(compareManufacturerMaps([m],r,props,{...supply,voltageV:380}).length,0);
  assert.equal(compareManufacturerMaps([m],{...r,bitzer:{models:[]}},props,supply).length,0);
 });
+
+import {adaptivePinch,PINCH_TOLERANCE_K} from "../public/co2-cycle-pinch.mjs";
+const narrow=u=>{const warm=300+60*u,cold=warm-(3+15*(u-.371)**2);return {warm,cold,ref:warm-273.15,fluid:cold-273.15}};
+test("adaptive pinch brackets an interior minimum between grid nodes",()=>{
+ const a=adaptivePinch(narrow,{keep:true});
+ assert.ok(a.converged);assert.ok(a.lowerBound<=3);assert.ok(a.min>=3);
+ assert.ok(a.min-a.lowerBound<=PINCH_TOLERANCE_K+1e-9);
+ assert.ok(a.min<3.001);assert.ok(a.points.some(p=>p.u!==Math.round(p.u*16)/16));
+});
+test("explicit phase boundary can expose a narrow pinch",()=>{
+ const u0=.383;
+ const sample=u=>{const warm=300+60*u,cold=warm-(2.99+4*Math.abs(u-u0));return {warm,cold,ref:warm-273.15,fluid:cold-273.15}};
+ const a=adaptivePinch(sample,{breakpoints:[u0],required:3,keep:true});
+ assert.ok(a.min<3);assert.equal(a.converged,false);
+});
+test("pinch fails closed on invalid data, nonmonotone profiles or exhausted budget",()=>{
+ assert.throws(()=>adaptivePinch(narrow,{limit:17}),/aufgelöst/);
+ assert.throws(()=>adaptivePinch(()=>({warm:Infinity,cold:280,ref:20,fluid:10})),/Temperaturprofil/);
+ assert.throws(()=>adaptivePinch(u=>({warm:310-u,cold:290+u,ref:37-u,fluid:17+u})),/monotones/);
+});
