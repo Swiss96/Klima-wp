@@ -15,13 +15,13 @@ jobs:
     steps:
       - name: Read-only permission checks
         env:
-          CF_TOKEN: ${{ secrets.DACH_CLOUDFLARE_API_TOKEN }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_INFRASTRUCTURE_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           python3 - <<'PY'
           import os,json,urllib.request,urllib.error,urllib.parse
           token,account=os.environ.get("CF_TOKEN"),os.environ.get("CF_ACCOUNT")
-          if not token or not account: raise SystemExit("Missing credentials")
+          if not token or not account: raise SystemExit("Missing CLOUDFLARE_INFRASTRUCTURE_TOKEN or CLOUDFLARE_ACCOUNT_ID")
           def probe(label,path):
               req=urllib.request.Request("https://api.cloudflare.com/client/v4"+path,headers={"Authorization":"Bearer "+token})
               try:
@@ -33,8 +33,13 @@ jobs:
               except Exception as e:
                   print("CHECK",label,type(e).__name__,flush=True)
           base="/accounts/"+account
-          for label,path in [("user-token", "/user/tokens/verify"),("account-token",base+"/tokens/verify"),("worker-scripts",base+"/workers/scripts"),("worker-domains",base+"/workers/domains")]:
-              probe(label,path)
+          verified=probe("account-token",base+"/tokens/verify")
+          if not isinstance(verified,dict) or verified.get("status")!="active": raise SystemExit("Account token not confirmed active")
+          probe("worker-scripts",base+"/workers/scripts")
+          bindings=probe("worker-domains",base+"/workers/domains")
+          if isinstance(bindings,list):
+              for host in ("klima-wp.de","www.klima-wp.de","klima-wp.at","www.klima-wp.at","klima-wp.com","www.klima-wp.com"):
+                  print("CHECK",host,"binding", "klima-wp-dach" if any(b.get("hostname")==host and b.get("service")=="klima-wp-dach" for b in bindings) else "not confirmed",flush=True)
           for name in ("klima-wp.de","klima-wp.at","klima-wp.com"):
               zones=probe(name+" zone","/zones?"+urllib.parse.urlencode({"name":name}))
               if isinstance(zones,list):
