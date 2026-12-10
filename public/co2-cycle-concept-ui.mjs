@@ -94,6 +94,14 @@ export function makeConceptUI(getInput){
   }
   table(comparison,["Anlagenkonzept",objective,"Pel gesamt kW","HD bar(a)","MD bar(a)","Flashgas %","Heissgas °C","Abweichung zum Besten","Komponenten","Verdichterstufen","Validierungsstatus"],rows.map(q=>[q.name,fmt(q.score),fmt(q.pTotal),fmt(q.high),fmt(q.mid),Number.isFinite(q.flash)?fmt(q.flash*100,1):"–",fmt(q.discharge,1),best&&Number.isFinite(q.score)?fmt(100*(1-q.score/best.score))+" %":"–",q.components?.length??"–",q.stages?.length??"–",q.status==="thermodynamic-screened"?"Thermodynamisch geprüft, Herstellerdaten fehlen":q.reason]));
   html(comparison,"p","Nur berechnete Varianten werden energetisch sortiert. Fehlende Kennfelder erhalten keine geschätzte Effizienz. Kein globaler Optimalitätsnachweis.");
+  if(data.sensitivity?.length){
+   const eff=data.efficiencies;
+   html(comparison,"h3","Sensitivität der Modellwirkungsgrade");
+   html(comparison,"p","Aktuelles Modell: ηis "+fmt(eff.etaIs*100,0)+" %, ηMotor "+fmt(eff.etaMotor*100,0)+" %, ηvol "+fmt(eff.etaVol*100,0)+" %.");
+   table(comparison,["Konzept","Aktuelles "+objective,...data.sensitivity.map(s=>s.name+" "+objective)],rows.filter(q=>Number.isFinite(q.score)).map(q=>[q.name,fmt(q.score),...data.sensitivity.map(s=>{const p=s.results.find(v=>v.id===q.id);return Number.isFinite(p?.score)?fmt(p.score):"Punkt nicht zulässig"})]));
+   for(const s of data.sensitivity)html(comparison,"p",s.name+": ηis "+fmt(s.etaIs*100,0)+" %, ηMotor "+fmt(s.etaMotor*100,0)+" %, ηvol "+fmt(s.etaVol*100,0)+" %.");
+   html(comparison,"p","Szenarien bei den unveränderten, zuvor optimierten Drücken und IWT-Einstellungen. Verdichtertemperaturen, Energiebilanz und Pinch werden neu gerechnet. Keine erneute Optimierung und kein statistischer Vertrauensbereich; keine Hersteller-Leistungsgarantie.");
+  }
  }
  return {start,invalidate,setBackground};
 }
