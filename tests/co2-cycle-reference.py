@@ -138,6 +138,15 @@ with sync_playwright() as p:
     assert result["best"] and result["selected"] and not result["componentValidated"]
     assert all(result["best"]["score"]>=r["score"] for r in result["rows"] if r.get("score") is not None)
     assert not any("score" in r for r in result["rows"] if r["id"]=="ejector")
+    assert len(result["sensitivity"])==2
+    assert result["efficiencies"]=={"etaIs":.75,"etaMotor":.95,"etaVol":.8}
+    for scenario in result["sensitivity"]:
+        assert {r["id"] for r in scenario["results"]}=={r["id"] for r in result["rows"] if r.get("score") is not None}
+        for row in scenario["results"]:
+            if row["score"] is None:
+                assert row["status"]=="not-found" and row["pTotal"] is None
+            else:
+                assert row["score"]>0 and row["discharge"]<=140
     fixed=concepts["fixed"]
     assert all(r["id"]=="receiver-bypass" or r["status"] in ["missing-model","not-implemented"] for r in fixed["rows"])
     demand=page.evaluate("""async () => {
