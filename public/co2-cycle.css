@@ -1,0 +1,38 @@
+
+.cycle-page{background:#f4f7f8;color:#142f3c;padding-bottom:3rem}
+.cycle-page [hidden]{display:none!important}
+.cycle-intro{padding-block:2rem}
+.cycle-intro h1{font-size:clamp(2rem,4vw,3.2rem);line-height:1.1;margin:.5rem 0 1rem}
+.cycle-kicker{font-size:.78rem;font-weight:750;letter-spacing:.1em;color:#496b78}
+.cycle-note{font-size:.85rem;color:#526774}
+.cycle-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px;background:#e6eef0;border-radius:10px}
+.cycle-page button,.cycle-page select,.cycle-page input[type=number]{font:inherit;border:1px solid #b9c9ce;border-radius:6px;background:#fff;color:#153745;padding:.55rem}
+.cycle-page button{cursor:pointer}.cycle-page button:disabled{opacity:.5;cursor:default}
+.cycle-tabs button[aria-pressed=true]{background:#0b3445;color:#fff;border-color:#0b3445;font-weight:700}
+.cycle-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.75rem;margin-top:1rem}
+.cycle-metrics>div,.cycle-panel{border:1px solid #dbe5e8;border-radius:10px;background:white;padding:1rem;min-width:0}
+.cycle-metrics span,.cycle-metrics small{color:#526774;font-size:.8rem}
+.cycle-metrics strong{display:block;font-size:clamp(1.1rem,2vw,1.75rem);white-space:normal}
+.cycle-layout{display:grid;grid-template-columns:minmax(255px,1fr) minmax(0,2.25fr);gap:1rem;align-items:start}
+.cycle-panel{margin-bottom:1rem}.cycle-panel h2{font-size:1.15rem;margin:1.2rem 0 .7rem}.cycle-panel h2:first-child{margin-top:0}
+.cycle-panel h3{font-size:1rem}
+.cycle-panel label{display:block;font-size:.85rem;font-weight:650;margin-top:.5rem}
+.cycle-panel select{width:100%;display:block;margin:.25rem 0 .6rem}
+.cycle-field{margin:.65rem 0}
+.cycle-field label span{color:#526774;font-weight:400}
+.cycle-field>div{display:grid;grid-template-columns:minmax(0,1fr) 5.1rem;align-items:center;gap:.6rem}
+.cycle-field input[type=range]{width:100%;accent-color:#146e85}
+.cycle-field input[type=number]{width:100%;min-width:0}
+.cycle-spread{font-size:.8rem;color:#42616f;margin:.15rem 0 .6rem}
+.cycle-page summary{cursor:pointer;font-weight:700;padding:.55rem 0}
+.cycle-chart svg,.cycle-panel svg{display:block;width:100%;height:auto}
+.cycle-chart svg{border:1px solid #e1e8eb;border-radius:5px;margin-top:.75rem}
+.cycle-chart circle[role=button]{cursor:pointer}
+#plot-controls{display:flex;flex-wrap:wrap;gap:.3rem}
+#plot-controls button{font-size:.78rem;padding:.4rem}
+#cycle-status,#cycle-legend{font-size:.85rem;color:#536570}
+.cycle-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.2rem .8rem}
+.cycle-dl>div{display:flex;justify-content:space-between;gap:.5rem;border-bottom:1px solid #e7eef0;padding:.35rem 0}
+.cycle-dl dt{font-size:.85rem;color:#526774}.cycle-dl dd{font-size:.85rem;font-weight:700;text-align:right;margin:0}
+@media(max-width:900px){.cycle-layout{grid-template-columns:minmax(220px,1fr) minmax(0,1.5fr)}.cycle-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.cycle-layout{grid-template-columns:minmax(0,1fr)}.cycle-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cycle-tabs button{font-size:.8rem;padding:.5rem .1rem}.cycle-panel{padding:.75rem}.cycle-dl{grid-template-columns:1fr}}
