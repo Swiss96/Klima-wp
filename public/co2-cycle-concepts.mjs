@@ -62,6 +62,12 @@ export function scaleConcept(x,q0,qc,w){
   usefulHeatCOP:mass===null?null:usefulHeat/pTotal,usefulColdEER:mass===null?null:usefulCold/pTotal,
   rejectedHeat:mass===null?null:Math.max(0,grossHeat-usefulHeat),demandMode:dual?"absolute":"fractions"};
 }
+// Explicit engineering scenarios, not a statistical confidence interval,
+// not a manufacturer curve. Same operating parameters in each scenario.
+export const efficiencyScenarios=Object.freeze([
+ Object.freeze({id:"conservative",name:"Konservativ",etaIs:.65,etaMotor:.92,etaVol:.70}),
+ Object.freeze({id:"favorable",name:"Günstig",etaIs:.80,etaMotor:.96,etaVol:.85})
+]);
 export function createConceptEngine(model){
  const {props:P}=model;
  const cache=new Map();
@@ -191,7 +197,7 @@ export function createConceptEngine(model){
   const nodes=r.states.map((s,i)=>({...s,id:"d"+i,label:labels[i],m:1,phase:s.q===null?"einphasig":s.q===0?"gesättigte Flüssigkeit":s.q===1?"gesättigter Dampf":"zweiphasig"}));
   const edges=["compression","rejection","expansion","evaporation"].map((kind,i)=>({from:"d"+i,to:"d"+((i+1)%4),kind}));
   const components=["Hauptverdichter","Gaskühler / Kondensator","Expansionsventil","Verdampfer"].map((label,i)=>({id:"c"+i,label,ports:[edges[i].from,edges[i].to]}));
-  return {id:"direct",name:"Direktexpansion",te:r.te,high:r.p/B,mid:null,alpha:0,flash:0,q0Specific:r.q0,qcSpecific:r.qc,wSpecific:r.w,...sc,discharge:r.states[1].t-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",externalProfilesChecked:r.low.min!==null&&r.high.min!==null,nodes,edges,components,exchangers:[],low:r.low,highProfile:r.high,stages:[{name:"Hauptverdichter",flow:1,mass:r.flows.mass,suction:r.flows.suction,required:r.flows.displacement,discharge:r.states[1].t-K,models:r.bitzer.models,options:r.compressors}],balances:{mass:0,receiver:0,energy:r.qc-r.q0-r.w,internal:0}};
+  return {id:"direct",name:"Direktexpansion",parameters:{te:r.te,high:r.p/B,mid:0,outlet:r.states[2].t-K,alpha:0,evapSH:0,order:"flash-first"},te:r.te,high:r.p/B,mid:null,alpha:0,flash:0,q0Specific:r.q0,qcSpecific:r.qc,wSpecific:r.w,...sc,discharge:r.states[1].t-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",externalProfilesChecked:r.low.min!==null&&r.high.min!==null,nodes,edges,components,exchangers:[],low:r.low,highProfile:r.high,stages:[{name:"Hauptverdichter",flow:1,mass:r.flows.mass,suction:r.flows.suction,required:r.flows.displacement,discharge:r.states[1].t-K,models:r.bitzer.models,options:r.compressors}],balances:{mass:0,receiver:0,energy:r.qc-r.q0-r.w,internal:0}};
  }
  function optimize(input,{mode="auto",fixedId=null,previousId=null,baseline=null}={}){
   const x={...input,maxMid:input.maxMid??80,pinchInternal:input.pinchInternal??3};
@@ -245,7 +251,20 @@ export function createConceptEngine(model){
   // 0.2% switching band, do not replace the actual numerical best score.
   const prior=valid.find(r=>r.id===previousId);
   const selected=best&&prior&&(best.score-prior.score)/best.score<=.002?prior:best;
-  return {best,selected,rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Hersteller-Leistungskennfelder","Frequenz- und Teillastmodelle","Bauteil-Druckverlust- und Druckfreigaben","Ejektorkennfelder","Mehrstufenmodell"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
+  // Re-evaluate each retained concept at its already calculated pressure,
+  // outlet and split. No re-optimisation or claim of robust global ranking.
+  const sensitivity=efficiencyScenarios.map(scenario=>{
+   const {id,name,etaIs,etaMotor,etaVol}=scenario;
+   const c=model.prepare({...a,etaIs,etaMotor,etaVol});
+   Object.assign(c.x,{maxMid:a.maxMid,pinchInternal:a.pinchInternal});
+   const results=valid.map(row=>{
+    const spec=concepts.find(q=>q.id===row.id);
+    let v=null;try{v=evaluate(c,spec,row.parameters,128,false)}catch{}
+    return {id:row.id,name:row.name,score:v?.score??null,pTotal:v?.pTotal??null,discharge:v?.discharge??null,status:v?"thermodynamic-screened":"not-found"};
+   });
+   return {id,name,etaIs,etaMotor,etaVol,results};
+  });
+  return {best,selected,sensitivity,efficiencies:{etaIs:a.etaIs,etaMotor:a.etaMotor,etaVol:a.etaVol},rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Hersteller-Leistungskennfelder","Frequenz- und Teillastmodelle","Bauteil-Druckverlust- und Druckfreigaben","Ejektorkennfelder","Mehrstufenmodell"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
  }
  return {evaluate,optimize};
 }
