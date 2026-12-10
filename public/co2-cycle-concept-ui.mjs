@@ -1,0 +1,91 @@
+import {concepts} from "./co2-cycle-concepts.mjs";
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
+const fmt=(v,n=2)=>Number.isFinite(v)?v.toLocaleString("de-CH",{maximumFractionDigits:n,minimumFractionDigits:n}):"–";
+const label={compression:"Verdichtung",rejection:"Wärmeabgabe",expansion:"Expansion",evaporation:"Verdampfung",internal:"IWT",separation:"Trennung",mixing:"Mischung",split:"Aufteilung",connection:"Verbindung"};
+const colors={compression:"#d97706",rejection:"#bb3a38",expansion:"#26805d",evaporation:"#1977b2",internal:"#7c4eb2",separation:"#697e87",mixing:"#697e87",split:"#697e87",connection:"#697e87"};
+function html(parent,tag,t){const n=document.createElement(tag);if(t!==undefined)n.textContent=t;parent.append(n);return n}
+function svg(parent,tag,attrs={},t){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(t!==undefined)n.textContent=t;parent.append(n);return n}
+function table(parent,heads,rows){
+ const wrap=html(parent,"div");wrap.style.overflowX="auto";const t=html(wrap,"table");t.className="concept-table";
+ const head=html(html(t,"thead"),"tr");for(const h of heads)html(head,"th",h);
+ const body=html(t,"tbody");for(const row of rows){const tr=html(body,"tr");for(const v of row)html(tr,"td",String(v??"–"))}
+}
+const X=h=>65+(h+50)/850*625,Y=p=>455-Math.log(p/5)/Math.log(145/5)*415;
+export function makeConceptUI(getInput){
+ let worker=null,seq=0,previous=null,previousSnapshot=null,data=null,background=null;
+ const mode=$("concept-mode"),fixed=$("concept-fixed");
+ for(const spec of concepts){const o=html(fixed,"option",spec.name);o.value=spec.id}
+ function clear(){
+  seq++;if(worker)worker.terminate();worker=null;data=null;
+  $("concept-status").textContent="Konzeptsuche läuft – keine aktuellen Endergebnisse.";
+  for(const id of ["concept-summary","concept-comparison","concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();
+ }
+ function run(input,baseline=null){
+  clear();const ticket=seq,w=new Worker("/co2-cycle-concept-worker.mjs",{type:"module"});worker=w;
+  w.onmessage=({data:d})=>{
+   w.terminate();if(seq!==ticket||worker!==w)return;worker=null;
+   if(d.error){$("concept-status").textContent=d.error;return}
+   data=d.result;render();
+  };
+  w.onerror=()=>{w.terminate();if(seq!==ticket||worker!==w)return;worker=null;$("concept-status").textContent="Konzeptmodul konnte nicht berechnet werden."};
+  w.postMessage({id:ticket,input,mode:mode.value,fixedId:fixed.value,previousId:previous,baseline});
+ }
+ let lastBaseline=null;
+ mode.onchange=()=>{$("concept-fixed-label").hidden=mode.value!=="fixed";if(mode.value==="fixed"&&previous)fixed.value=previous;run(getInput(),lastBaseline)};
+ fixed.onchange=()=>run(getInput(),lastBaseline);
+ function start(input,baseline){lastBaseline=baseline;run(input,baseline)}
+ function invalidate(){lastBaseline=null;clear()}
+ function setBackground(bg){background=bg;if(data?.selected)draw(data.selected)}
+ function draw(r){
+  const plot=$("concept-plot"),scheme=$("concept-schematic"),stateBox=$("concept-state"),componentBox=$("concept-components");
+  plot.replaceChildren();scheme.replaceChildren();stateBox.replaceChildren();componentBox.replaceChildren();
+  svg(plot,"rect",{x:0,y:0,width:720,height:510,fill:"#fff"});
+  for(let h=0;h<=800;h+=100){svg(plot,"line",{x1:X(h),x2:X(h),y1:40,y2:455,stroke:"#e3e9eb"});svg(plot,"text",{x:X(h),y:475,"text-anchor":"middle","font-size":12},h)}
+  for(const p of [5,10,20,30,40,60,80,100,120,140]){svg(plot,"line",{x1:65,x2:690,y1:Y(p),y2:Y(p),stroke:"#e3e9eb"});svg(plot,"text",{x:55,y:Y(p)+4,"text-anchor":"end","font-size":12},p)}
+  svg(plot,"text",{x:380,y:500,"text-anchor":"middle","font-size":13},"Enthalpie h [kJ/kg]");svg(plot,"text",{x:12,y:250,transform:"rotate(-90 12 250)","text-anchor":"middle","font-size":13},"Druck [bar(a)]");
+  if(background)for(const l of background.lines||[]){if(!l.points?.length)continue;svg(plot,"polyline",{points:l.points.map(([h,p])=>X(h)+","+Y(p)).join(" "),stroke:l.kind==="sat"?"#718590":"#d6dfe2","stroke-width":l.kind==="sat"?1.8:.6,fill:"none"})}
+  const map=new Map(r.nodes.map((s,i)=>[s.id,{...s,num:i+1}]));
+  for(const e of r.edges){const a=map.get(e.from),b=map.get(e.to);if(!a||!b)continue;
+   const x1=X(a.h/1000),y1=Y(a.p/1e5),x2=X(b.h/1000),y2=Y(b.p/1e5);
+   if(Math.hypot(x2-x1,y2-y1)<1)continue;
+   const l=svg(plot,"line",{x1,y1,x2,y2,stroke:colors[e.kind]||"#667","stroke-width":2.4,"stroke-dasharray":["mixing","separation","split","connection"].includes(e.kind)?"4 3":""});svg(l,"title",{},label[e.kind]+" "+a.num+" → "+b.num);
+  }
+  const show=s=>{stateBox.replaceChildren();html(stateBox,"h3",s.num+" · "+s.label);table(stateBox,["T °C","p bar(a)","h kJ/kg","s kJ/(kg·K)","ρ kg/m³","Dampfgehalt","Massenstrom kg/h","Zustand"],[[fmt(s.t-273.15),fmt(s.p/1e5),fmt(s.h/1000),fmt(s.s/1000,3),fmt(s.rho),s.q===null?"–":fmt(s.q*100)+" %",r.mass===null?"–":fmt(r.mass*s.m*3600),s.phase]])};
+  // Multiple states can coincide physically. The state table below lists every ID.
+  for(const s of map.values()){const c=svg(plot,"circle",{cx:X(s.h/1000),cy:Y(s.p/1e5),r:4.5,fill:"#153745",stroke:"#fff",tabindex:0,role:"button","aria-label":s.num+" "+s.label});svg(c,"title",{},s.num+" "+s.label);c.addEventListener("click",()=>show(s));c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")show(s)});svg(plot,"text",{x:X(s.h/1000)+7,y:Y(s.p/1e5)-6,"font-size":10,fill:"#153745"},s.num)}
+  const groups=new Map();for(const s of map.values()){const key=Math.round(s.p);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s)}
+  const levels=[...groups.entries()].sort((a,b)=>b[0]-a[0]),positions=new Map();
+  svg(scheme,"rect",{x:0,y:0,width:900,height:340,fill:"#fff"});
+  levels.forEach(([p,states],i)=>{const y=55+i*(220/Math.max(1,levels.length-1));const color=["#bb3a38","#aa7825","#1977b2"][i]||"#697e87";svg(scheme,"text",{x:12,y:y-22,fill:color,"font-size":13},fmt(p/1e5)+" bar(a)");svg(scheme,"line",{x1:12,x2:888,y1:y+17,y2:y+17,stroke:color,"stroke-opacity":.16});states.forEach((s,j)=>positions.set(s.id,{x:65+j*770/Math.max(1,states.length-1),y,color}))});
+  const defs=svg(scheme,"defs");const marker=svg(defs,"marker",{id:"concept-arrow",markerWidth:7,markerHeight:7,refX:6,refY:3.5,orient:"auto"});svg(marker,"path",{d:"M0 0 L7 3.5 L0 7 Z",fill:"#607681"});
+  r.edges.forEach((e,i)=>{const a=positions.get(e.from),b=positions.get(e.to);if(!a||!b)return;const offset=(i%3-1)*9;
+   const bend=a.y===b.y?Math.min(315,a.y+27+offset):(a.y+b.y)/2+offset;
+   const line=svg(scheme,"path",{d:"M"+a.x+" "+a.y+" L"+a.x+" "+bend+" L"+b.x+" "+bend+" L"+b.x+" "+b.y,fill:"none",stroke:colors[e.kind]||"#607681","stroke-width":1.5,"marker-end":"url(#concept-arrow)"});svg(line,"title",{},map.get(e.from).num+" → "+map.get(e.to).num+" · "+label[e.kind]);
+  });
+  for(const s of map.values()){const p=positions.get(s.id);svg(scheme,"rect",{x:p.x-16,y:p.y-12,width:32,height:24,rx:5,fill:p.color});svg(scheme,"text",{x:p.x,y:p.y+4,"text-anchor":"middle","font-size":12,fill:"#fff"},s.num)}
+  html(componentBox,"h3","Komponenten und Zustandspunkte");
+  table(componentBox,["Komponente","Zustandspunkte"],r.components.map(c=>[c.label,c.ports.map(p=>map.get(p)?.num??"–").join(" → ")]));
+  html(componentBox,"h3","Alle Zustandspunkte");table(componentBox,["Nr.","Bezeichnung","p bar(a)","T °C","h kJ/kg","kg/h"],[...map.values()].map(s=>[s.num,s.label,fmt(s.p/1e5),fmt(s.t-273.15),fmt(s.h/1000),r.mass===null?"–":fmt(r.mass*s.m*3600)]));
+ }
+ function render(){
+  const box=$("concept-summary"),comparison=$("concept-comparison");box.replaceChildren();comparison.replaceChildren();
+  const {selected:r,best,rows}=data;
+  $("concept-status").textContent=r?"Beste gefundene thermodynamische Variante – keine komponentenvalidierte Freigabe.":"Kein konvergierter Betriebspunkt im untersuchten Raster.";
+  const objective=getInput().mode==="cold"?"EER":getInput().mode==="energy"?"TER":"Heiz-COP";
+  if(r){
+   html(box,"h3",r.name+" · "+objective+" "+fmt(r.score));
+   table(box,["Hochdruck","Mitteldruck","Verdampfung","Flashgas","Heissgas","Pel gesamt"],[[fmt(r.high)+" bar(a)",r.mid===null?"–":fmt(r.mid)+" bar(a)",fmt(r.te)+" °C",fmt(r.flash*100,1)+" %",fmt(r.discharge,1)+" °C",r.pTotal===null?"–":fmt(r.pTotal)+" kW"]]);
+   table(box,["Qc","Q₀","Rückkühlung","Gesamtmassenstrom","Flashgasmassenstrom","Parallelanteil am Flashgas"],[[fmt(r.qc)+" kW",fmt(r.q0)+" kW",fmt(r.rejectedHeat)+" kW",r.mass===null?"–":fmt(r.mass*3600)+" kg/h",r.mass===null?"–":fmt(r.mass*r.flash*3600)+" kg/h",fmt(r.alpha*100,1)+" %"]]);
+   if(r.id!==best.id)html(box,"p","Konzept innerhalb der Umschalttoleranz von 0,2 % beibehalten; numerisch bester Punkt: "+best.name+" ("+fmt(best.score)+").");
+   if(previousSnapshot&&previousSnapshot.id!==r.id){const old=rows.find(q=>q.id===previousSnapshot.id&&Number.isFinite(q.score));html(box,"p",old?"Konzeptwechsel: "+r.name+" erreicht unter den aktuellen Eingaben "+fmt((r.score/old.score-1)*100)+" % mehr "+objective+" als "+old.name+".":"Konzeptwechsel: Für die vorherige Variante wurde unter den aktuellen Eingaben kein konvergierter Punkt gefunden.");}
+   previous=r.id;previousSnapshot={id:r.id};
+   if(r.exchangers.length)table(box,["IWT","Wärmeleistung","Min. Pinch"],r.exchangers.map(e=>[e.id==="flash"?"Flashgas-IWT":"Sauggas-IWT",r.mass===null?fmt(e.duty/1000)+" kJ/kg":fmt(e.duty*r.mass/1000)+" kW",fmt(e.profile.min)+" K"]));
+   table(box,["Verdichterstufe","Massenstrom kg/h","Hubvolumen m³/h","Geometrische Optionen"],r.stages.map(s=>[s.name,fmt(s.mass),fmt(s.required),s.options.slice(0,3).map(o=>o.count+" × "+o.model).join(" / ")||"Leistung eingeben"]));
+   html(box,"p","Verdichter-Vorauswahl bei 50 Hz, Modellwirkungsgrade; keine bestätigte Motorstrom-, Frequenz- oder Teillastprüfung.");
+   draw(r);
+  }
+  table(comparison,["Anlagenkonzept",objective,"Pel gesamt kW","HD bar(a)","MD bar(a)","Flashgas %","Heissgas °C","Abweichung zum Besten","Validierungsstatus"],rows.map(q=>[q.name,fmt(q.score),fmt(q.pTotal),fmt(q.high),fmt(q.mid),Number.isFinite(q.flash)?fmt(q.flash*100,1):"–",fmt(q.discharge,1),best&&Number.isFinite(q.score)?fmt(100*(1-q.score/best.score))+" %":"–",q.status==="thermodynamic-screened"?"Thermodynamisch geprüft, Herstellerdaten fehlen":q.reason]));
+  html(comparison,"p","Nur berechnete Varianten werden energetisch sortiert. Fehlende Kennfelder erhalten keine geschätzte Effizienz. Kein globaler Optimalitätsnachweis.");
+ }
+ return {start,invalidate,setBackground};
+}
