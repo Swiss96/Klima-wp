@@ -1,0 +1,48 @@
+name: DACH Worker preview
+on:
+  push:
+    branches: [feat/dach-b2b]
+    paths:
+      - 'src/dach.js'
+      - 'wrangler.dach.jsonc'
+      - 'tests/dach.test.mjs'
+      - 'public/assets/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dach-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dach-preview
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/feat/dach-b2b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: dach-preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check preview isolation
+        run: |
+          node -e 'const c=JSON.parse(require("fs").readFileSync("wrangler.dach.jsonc","utf8")); if(c.name!=="klima-wp-dach"||c.main!=="src/dach.js"||c.vars?.DACH_PUBLIC!=="false"||c.routes||c.route)process.exit(1)'
+      - name: Run DACH regression tests
+        run: node --test tests/dach.test.mjs
+      - name: Install Wrangler
+        run: npm install --no-audit --no-fund
+      - name: Deploy preview only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DACH_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set both secrets in the dach-preview GitHub environment."
+            exit 1
+          fi
+          npx --no-install wrangler deploy --config wrangler.dach.jsonc
