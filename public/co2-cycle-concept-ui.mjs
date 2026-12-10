@@ -105,7 +105,7 @@ export function makeConceptUI(getInput){
    ["Gas-Ejektor Modell",x.enableEjector?"Aktiv · "+fmt(x.etaEjector*100,0)+" % Arbeitsrückgewinnung":"Aus"],["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],["Hilfsenergie",fmt(x.aux)+" kW"]
   ]);
   for(const id of ["concept-summary","concept-plot","concept-schematic","concept-components","concept-comparison","concept-economics-result"]){const clone=$(id).cloneNode(true);clone.removeAttribute("id");report.append(clone);}
-  html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Keine Druckverluste, keine bestätigten Teillast- oder Komponentenkennfelder. Ejektor: theoretische Arbeitsrückgewinnung, kein Gerätekennfeld. Zweistufenmodell mit nutzbarer Zwischenkühlung theoretisch. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
+  html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Keine Druckverluste, keine bestätigten Teillast- oder Komponentenkennfelder. Verdichter: geometrische Frequenzvorauswahl gemäss AT-744-2, maximal 50 Hz, keine Betriebspunktfreigabe. Ejektor: theoretische Arbeitsrückgewinnung, kein Gerätekennfeld. Zweistufenmodell mit nutzbarer Zwischenkühlung theoretisch. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
   window.print();
  };
  function render(){
@@ -131,8 +131,8 @@ export function makeConceptUI(getInput){
    }
    if(r.intercooling)table(box,["Zwischenkühlung","Wasseraustritt Zwischenkühler","Min. Pinch"],[[r.mass===null?fmt(r.intercooling.specific/1000)+" kJ/kg":fmt(r.intercooling.kw)+" kW",fmt(r.intercooling.sinkBetween)+" °C",fmt(r.intercooling.pinch)+" K"]]);
    if(r.exchangers.length)table(box,["IWT","Wärmeleistung","Min. Pinch"],r.exchangers.map(e=>[e.id==="flash"?"Flashgas-IWT":"Sauggas-IWT",r.mass===null?fmt(e.duty/1000)+" kJ/kg":fmt(e.duty*r.mass/1000)+" kW",fmt(e.profile.min)+" K"]));
-   table(box,["Verdichterstufe","Massenstrom kg/h","Hubvolumen m³/h","Geometrische Optionen"],r.stages.map(s=>[s.name,fmt(s.mass),fmt(s.required),s.options.slice(0,3).map(o=>o.count+" × "+o.model).join(" / ")||"Leistung eingeben"]));
-   html(box,"p","Verdichter-Vorauswahl bei 50 Hz, Modellwirkungsgrade; keine bestätigte Motorstrom-, Frequenz- oder Teillastprüfung.");
+   table(box,["Verdichterstufe","Massenstrom kg/h","Hubvolumen m³/h","Theoretische Vorauswahl","Alternativen"],r.stages.map(s=>[s.name,fmt(s.mass),fmt(s.required),s.frequencyOptions?.length?s.frequencyOptions[0].count+" × "+s.frequencyOptions[0].model+" · "+fmt(s.frequencyOptions[0].frequency,1)+" Hz":"Leistung eingeben",s.frequencyOptions?.slice(1,4).map(o=>o.count+" × "+o.model+" · "+fmt(o.frequency,1)+" Hz").join(" / ")||"–"]));
+   html(box,"p","Modell-Hubvolumen exakt auf den berechneten Massenstrom abgestimmt: gleiche Verdichter je Stufe, alle aktiv, Drehzahl proportional zum Fördervolumen. Vorauswahl bis 50 Hz. Mechanische Mindestfrequenz nach BITZER AT-744-2. Keine bestätigte Motorstrom-, Temperatur- oder Teillastfreigabe; keine frequenzabhängige Effizienzannahme.");
    draw(r);
   }
   table(comparison,["Anlagenkonzept",objective,"Pel gesamt kW","HD bar(a)","MD bar(a)","Flashgas %","Heissgas °C","Abweichung zum Besten","Komponenten","Verdichterstufen","Validierungsstatus"],rows.map(q=>[q.name,fmt(q.score),fmt(q.pTotal),fmt(q.high),fmt(q.mid),Number.isFinite(q.flash)?fmt(q.flash*100,1):"–",fmt(q.discharge,1),best&&Number.isFinite(q.score)?fmt(100*(1-q.score/best.score))+" %":"–",q.components?.length??"–",q.stages?.length??"–",q.status==="thermodynamic-screened"?(q.ejector?"Theoretisches Ejektormodell; Kennfeld fehlt":"Thermodynamisch geprüft, Herstellerdaten fehlen"):q.reason]));
