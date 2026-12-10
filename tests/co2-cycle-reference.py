@@ -164,4 +164,28 @@ with sync_playwright() as p:
     assert math.isclose(d["qc"],d["usefulHeat"]+d["rejectedHeat"],abs_tol=1e-8)
     assert math.isclose(d["total"],160/d["pTotal"],abs_tol=1e-8)
     assert demand["impossible"]["best"] is None
+    staged=page.evaluate("""async () => {
+      const {createModel}=await import('/co2-cycle-engine.mjs');
+      const {createConceptEngine,concepts}=await import('/co2-cycle-concepts.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const m=createModel(await load()),e=createConceptEngine(m),spec=concepts.find(s=>s.staged);
+      let found=null;
+      outer: for(const te of [-18,-15,-10,-5])for(const high of [90,95,105,115,120])for(const mid of [43,45,48,50,52,55])for(const outlet of [13,18,23,28,33]) {
+        const x={evapMode:'manual',highMode:'manual',evap:te,high,sourceKnown:false,sinkKnown:true,sinkIn:10,sinkOut:45,power:100,maxMid:80,pinchInternal:3};
+        try{const r=e.evaluate(m.prepare(x),spec,{te,high,mid,outlet},128,true);if(r){found=r;break outer;}}catch{}
+      }
+      return found;
+    }""")
+    assert staged is not None,"No converged two-stage model point found"
+    assert staged["mid"]<staged["high"]
+    assert len(staged["stages"])==2 and all(s["flow"]==1 for s in staged["stages"])
+    assert abs(staged["qcSpecific"]-staged["q0Specific"]-staged["wSpecific"])<.02
+    assert math.isclose(staged["qc"],100,abs_tol=1e-8)
+    assert staged["intercooling"]["kw"]>0
+    assert staged["midProfile"]["converged"] and staged["highProfile"]["converged"]
+    assert staged["midProfile"]["min"]>=3-1e-5 and staged["highProfile"]["min"]>=3-1e-5
+    assert math.isclose(staged["midProfile"]["points"][-1]["fluid"],staged["highProfile"]["points"][0]["fluid"],abs_tol=1e-6)
+    assert math.isclose(staged["intercooling"]["sinkBetween"],staged["midProfile"]["points"][-1]["fluid"],abs_tol=1e-6)
+    nodes={s["id"]:s for s in staged["nodes"]}
+    assert math.isclose(staged["qcSpecific"],nodes["low-out"]["h"]-nodes["mid-in"]["h"]+nodes["high-out"]["h"]-nodes["gc-out"]["h"],abs_tol=.02)
     browser.close()
