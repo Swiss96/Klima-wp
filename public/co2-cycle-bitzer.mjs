@@ -3,7 +3,7 @@
 export const source="https://www.bitzer.de/shared_media/documentation/kp-130-11-de.pdf#page=8";
 export const guide="https://www.bitzer.de/shared_media/html/at-744/de-DE/672738955672740747.html";
 export const profiles=Object.freeze({
- motor1:Object.freeze({models:["4MTE-10K","4HTE-20K"],label:"ECOLINE Motor 1 · 4MTE-10K / 4HTE-20K",minSuction:21,maxSuction:56,low:p=>42+2.5*Math.max(0,p-25),high:p=>Math.min(138,95+3.2*(p-20))}),
+ motor1:Object.freeze({models:["2MTE-5K","2KTE-7K","4MTE-10K","4JTE-15K","4HTE-20K","4GTE-30K","4FTE-30K","6FTE-50K"],label:"ECOLINE Motor 1 · 2–6 Zylinder",minSuction:21,maxSuction:56,low:p=>42+2.5*Math.max(0,p-25),high:p=>Math.min(138,95+3.2*(p-20))}),
  eight:Object.freeze({models:["8FTE-140K"],label:"ECOLINE 8FTE-140K",minSuction:21,maxSuction:63,low:p=>62+.93*Math.max(0,p-30),high:p=>Math.min(128,98+3.1*(p-20))})
 });
 export const SCREEN=Object.freeze({superheat:10,frequency:50,minDischarge:50,maxDischarge:140,oilMin:30});
