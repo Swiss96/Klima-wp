@@ -2,6 +2,7 @@ import {defaults,couple,temperatureBounds} from "./co2-cycle-engine.mjs";
 import {parseManufacturerMaps} from "./co2-cycle-manufacturer-maps.mjs";
 const $=id=>document.getElementById(id), f=(n,d=1)=>Number.isFinite(n)?n.toLocaleString("de-CH",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
 let input={...defaults},result=null,reference=null,diagram=null,revision=0,busy=false,pending=null,timer;
+let study=null,studyWorker=null,studyPending=false,studyError=null,studyCurve=false;
 let localMaps={schema:"klima-wp.bitzer-map.v1",maps:[]},importRevision=0;
 $("map-file").onchange=async e=>{
  const ticket=++importRevision,file=e.target.files[0];if(!file)return;
@@ -56,12 +57,92 @@ worker.onmessage=({data})=>{
  if(data.diagram){diagram=data.diagram;draw();return}
  if(data.diagramError)return;
  busy=false;
- if(data.id===revision){result=data.result||null;$("cycle-status").textContent=data.error||"Berechnet · "+result.regime+" · BITZER-Vorprüfung bestanden, keine Herstellerfreigabe";render()}
+ if(data.id===revision){result=data.result||null;$("cycle-status").textContent=data.error||"Berechnet · "+result.regime+" · BITZER-Vorprüfung bestanden, keine Herstellerfreigabe";render();startStudy()}
  dispatch();
 };
 worker.onerror=()=>{busy=false;pending=null;result=null;$("cycle-status").textContent="Berechnungsmodul konnte nicht geladen werden.";render()};
 function dispatch(){if(busy||!pending)return;busy=true;worker.postMessage(pending);pending=null}
-function schedule(){revision++;result=null;$("cycle-status").textContent="Berechnung läuft …";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{pending={id:revision,input:{...input},maps:localMaps,supply:{voltageV:Number($("map-voltage").value),connection:$("map-connection").value.trim()}};dispatch()},200)}
+function schedule(){revision++;cancelStudy();result=null;$("cycle-status").textContent="Berechnung läuft …";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{pending={id:revision,input:{...input},maps:localMaps,supply:{voltageV:Number($("map-voltage").value),connection:$("map-connection").value.trim()}};dispatch()},200)}
+function cancelStudy(){
+ if(studyWorker)studyWorker.terminate();
+ studyWorker=null;study=null;studyPending=false;studyError=null;studyCurve=false;
+}
+function startStudy(){
+ const curve=$("pressure-details").open;
+ if(!result||(!curve&&input.highMode!=="manual"))return;
+ if(study&&(!curve||study.points.length))return;
+ if(studyPending&&(!curve||studyCurve))return;
+ if(studyWorker)studyWorker.terminate();
+ studyPending=true;studyCurve=curve;studyError=null;
+ const ticket=revision,w=new Worker("/co2-cycle-pressure-worker.mjs",{type:"module"});
+ studyWorker=w;renderPressure();
+ const finish=(data)=>{
+  w.terminate();
+  if(ticket!==revision||studyWorker!==w)return;
+  studyWorker=null;studyPending=false;study=data.study||null;studyError=data.error||null;renderPressure();
+ };
+ w.onmessage=({data})=>finish(data);
+ w.onerror=()=>finish({error:"Hochdruckanalyse konnte nicht geladen werden."});
+ w.postMessage({id:ticket,input:{...input},current:result,curve});
+}
+$("pressure-details").addEventListener("toggle",()=>{if($("pressure-details").open)startStudy()});
+function renderPressure(){
+ const panel=$("cycle-pressure-summary"),caption=$("pressure-caption"),svg=$("pressure-plot");
+ panel.replaceChildren();svg.replaceChildren();
+ caption.textContent=!result?"Kein gültiger aktueller Betriebspunkt.":studyPending?"Kennlinie wird berechnet …":studyError||"Für die Kennlinie diesen Bereich öffnen.";
+ const label=input.mode==="heat"?"Heiz-COP":input.mode==="cold"?"EER":"Gesamt-COP";
+ if(result&&(input.highMode==="manual"||study)){
+  const heading=document.createElement("h3");heading.textContent="Hochdruckvergleich";panel.append(heading);
+  if(!study||!study.best){
+   const p=document.createElement("p");p.textContent=studyPending?"Automatischer Referenzpunkt wird berechnet …":studyError||study?.notice||"Automatischer Referenzpunkt noch nicht bestimmbar.";panel.append(p);
+  }else{
+   panel.insertAdjacentHTML("beforeend",details([["Aktueller Hochdruck",study.current.p,"bar(a)",2],["Bester gefundener Hochdruck",study.best.p,"bar(a)",2],["Druckabweichung (Ist − Referenz)",study.pressureDifference,"bar",2],["Aktuell "+label,study.current.score,"",2],["Referenz "+label,study.best.score,"",2],["Relativer Effizienzverlust",study.efficiencyLoss,"%",2],["Verdampfung Ist / Referenz",study.current.te,"°C",2],["Verdampfung Referenz",study.best.te,"°C",2]]));
+   const p=document.createElement("p");p.className="cycle-note";p.textContent=(study.fixedOutlet?"CO₂-Austrittstemperatur konstant. ":"Gleiche Wärmeträgertemperaturen. ")+(study.comparisonBasis==="fixed-evaporation"?"Verdampfung konstant. ":"Automatische ND-Suche berücksichtigt. ")+"Numerisches Rasteroptimum, keine globale Garantie; kein Hersteller-Leistungskennfeld.";
+   panel.append(p);
+  }
+ }
+ if(!study?.points?.length)return;
+ const pts=study.points,good=pts.filter(p=>Number.isFinite(p.score));
+ caption.textContent="Verdampfung konstant bei "+f(study.curveTe,2)+" °C · "+label+" · "+good.length+" von "+pts.length+" geprüften Druckpunkten zulässig.";
+ if(!good.length){caption.textContent+=" Keine darstellbare Kennlinie.";return}
+ const xmin=pts[0].p,xmax=pts[pts.length-1].p;
+ const ymax=Math.max(1,...good.map(p=>p.score),study.current.score)*1.12;
+ const px=p=>55+(p-xmin)/Math.max(1,xmax-xmin)*620,py=v=>255-v/ymax*220;
+ add(svg,"rect",{x:0,y:0,width:700,height:310,fill:"#fff"});
+ for(let i=0;i<=4;i++){
+  const y=ymax*i/4;
+  add(svg,"line",{x1:55,x2:675,y1:py(y),y2:py(y),stroke:"#dce5e8"});
+  add(svg,"text",{x:48,y:py(y)+4,"text-anchor":"end","font-size":12,fill:"#536570"},f(y,1));
+ }
+ for(let i=0;i<=5;i++){
+  const p=xmin+(xmax-xmin)*i/5;
+  add(svg,"line",{x1:px(p),x2:px(p),y1:35,y2:255,stroke:"#e4eaed"});
+  add(svg,"text",{x:px(p),y:274,"text-anchor":"middle","font-size":12,fill:"#536570"},f(p,0));
+ }
+ add(svg,"text",{x:365,y:300,"text-anchor":"middle","font-size":13},"Hochdruck [bar(a)]");
+ add(svg,"text",{x:55,y:19,"font-size":13,fill:"#153745"},label);
+ let run=[];
+ const flush=()=>{if(run.length>1)add(svg,"polyline",{points:run.map(p=>px(p.p)+","+py(p.score)).join(" "),fill:"none",stroke:"#146e85","stroke-width":2});run=[]};
+ for(const p of pts){
+  if(!Number.isFinite(p.score)){
+   flush();const x=px(p.p),y=255;add(svg,"path",{d:"M"+(x-2.5)+" "+(y-2.5)+" l5 5 m-5 0 l5 -5",stroke:"#aab4b9",fill:"none"});continue;
+  }
+  if(run.length&&run.at(-1).p<73.773&&p.p>73.773)flush();
+  run.push(p);
+  const dot=add(svg,"circle",{cx:px(p.p),cy:py(p.score),r:2.2,fill:"#146e85"});add(dot,"title",{},f(p.p,2)+" bar(a): "+f(p.score,3));
+ }
+ flush();
+ const peak=good.reduce((a,b)=>a.score>=b.score?a:b);
+ const marker=(v,color,name,radius)=>{
+  const x=px(v.p),y=py(v.score);
+  add(svg,"line",{x1:x,x2:x,y1:y,y2:255,stroke:color,"stroke-dasharray":"4 4"});
+  const c=add(svg,"circle",{cx:x,cy:y,r:radius,fill:color,stroke:"#fff","stroke-width":1.5});add(c,"title",{},name+" · "+f(v.p,2)+" bar(a) · "+f(v.score,3));
+ };
+ marker(peak,"#24835e","Bester Punkt der Kennlinie",7);
+ marker(study.current,"#e68a23","Aktueller Punkt",4.5);
+ caption.textContent+=" · Grün: bester Punkt bei konstantem ND ("+f(peak.p,2)+" bar(a)) · Orange: Ist.";
+ if(study.best&&Math.abs(study.best.te-study.curveTe)>1e-7)caption.textContent+=" Die gemeinsame ND-/HD-Referenz liegt bei anderer Verdampfung und deshalb nicht auf dieser Kennlinie.";
+}
 function metric(name,val,unit,d=1){return '<div><span>'+name+'</span><strong>'+f(val,d)+' <small>'+unit+'</small></strong></div>'}
 function details(rows){return '<dl class="cycle-dl">'+rows.map(([label,v,u,d=1])=>'<div><dt>'+label+'</dt><dd>'+f(v,d)+' '+u+'</dd></div>').join("")+'</dl>'}
 const NS="http://www.w3.org/2000/svg";
@@ -121,7 +202,7 @@ function render(){
  $("cycle-results").innerHTML=r?details([["Verdampfung",r.te,"°C"],["Verdampfungsdruck",r.states[0].p/1e5,"bar(a)"],["Heissgas",r.states[1].t-273.15,"°C"],["CO₂-Austritt",r.states[2].t-273.15,"°C"],["Druckverhältnis",r.ratio,"",2],["Pinch Verdampfer",r.low.min,"K"],["Pinch Gaskühler",r.high.min,"K"],["Heiz-COP elektrisch",m.heat,"",2],["EER elektrisch",m.cold,"",2],["Gesamt-COP",m.total,"",2],["Heiz-COP Kreisprozess",m.thermoHeat,"",2],["EER Kreisprozess",m.thermoCold,"",2],["Verdichter an Kältemittel",m.pverd,"kW"],["Gesamtleistung",m.pTotal,"kW"],["Massenstrom",r.flows.mass,"kg/h"],["Sauggasvolumenstrom",r.flows.suction,"m³/h"],["Hubvolumen",r.flows.displacement,"m³/h"],["Wärmeträger Quelle",r.flows.source,"m³/h"],["Wärmeträger Senke",r.flows.sink,"m³/h"]])+("<p><strong>Passende Druckkennfelder:</strong> "+r.bitzer.models.join(" / ")+" · 50 Hz / 10 K</p>")+r.warnings.map(w=>"<p>"+w+"</p>").join("")+(input.power===0?"<p>Keine absolute Leistung vorgegeben.</p>":""):"<p>Keine aktuellen Ergebnisse.</p>";
  $("cycle-state").replaceChildren();$("save-reference").disabled=$("export-svg").disabled=!r;
  $("cycle-reference").innerHTML=r&&reference?details([["Δ Heiz-COP",m.heat-reference.m.heat,"",2],["Δ EER",m.cold-reference.m.cold,"",2],["Δ Hochdruck",(r.p-reference.p)/1e5,"bar(a)"],["Δ Verdampfung",r.te-reference.te,"K"],["Δ Heissgas",r.states[1].t-reference.states[1].t,"K"]]):"";
- draw();energy();profile("profile-high",r?.high);profile("profile-low",r?.low);
+ draw();energy();profile("profile-high",r?.high);profile("profile-low",r?.low);renderPressure();
 }
 $("save-reference").onclick=()=>{if(result){reference=structuredClone(result);render()}};$("clear-reference").onclick=()=>{reference=null;render()};
 $("export-svg").onclick=()=>{const blob=new Blob([new XMLSerializer().serializeToString($("cycle-plot"))],{type:"image/svg+xml"}),url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="R744-Kreisprozess.svg";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
