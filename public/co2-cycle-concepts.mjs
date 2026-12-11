@@ -97,13 +97,30 @@ export function createConceptEngine(model){
   return {id,label,p,h,t:temp(p,h),s:cp("S","P",p,"H",h),rho:cp("D","P",p,"H",h),q:quality>=0&&quality<=1?quality:null,m,
    phase:quality>=0&&quality<=1?(quality===0?"gesättigte Flüssigkeit":quality===1?"gesättigter Dampf":"zweiphasig"):cp("T","P",p,"H",h)>=304.1282&&p>=PC?"überkritisch":p<PC&&h>sat(p,1)?"Dampf":p<PC&&h<sat(p,0)?"Flüssigkeit":"einphasig"};
  };
- function compressor(x,pl,ph,h){
-  if(pl>=PC||!pressureMatches(x.bitzerProfile,pl/B,ph/B).length||ph/pl>x.maxRatio)return null;
+ // Lumped, adiabatic gas-line pressure losses. The heat exchangers themselves
+ // remain isobaric. All pressure values in Pa, UI inputs in bar difference.
+ const inletPressure=(x,p)=>p-(x.suctionDrop??0)*B;
+ const outletPressure=(x,p)=>p+(x.dischargeDrop??0)*B;
+ const withIwt=(x,active)=>active?{...x,suctionDrop:(x.suctionDrop??0)+(x.iwtSuctionDrop??0)}:x;
+ const canCompress=(x,pl,ph)=>pressureMatches(x.bitzerProfile,inletPressure(x,pl)/B,outletPressure(x,ph)/B).length>0;
+ function suctionH(x,p){
+  const ps=inletPressure(x,p);
+  if(!(ps>0&&ps<PC))throw Error("Saugdruck ausserhalb Stoffdatenbereich.");
+  return cp("H","P",ps,"T",cp("T","P",ps,"Q",1)+x.superheat);
+ }
+ function compressor(x,circuitLow,circuitHigh,h){
+  const pl=inletPressure(x,circuitLow),ph=outletPressure(x,circuitHigh);
+  if(!(pl>0&&pl<PC&&ph<=x.maxHigh*B+1&&ph>pl)||!canCompress(x,circuitLow,circuitHigh)||ph/pl>x.maxRatio)return null;
+  if(h<sat(circuitLow,1)-.01)return null;
   const ts=cp("T","P",pl,"Q",1),t=temp(pl,h);
   if(Math.abs(t-ts-x.superheat)>.002||h<=sat(pl,1))return null;
   const s=cp("S","P",pl,"H",h),hs=cp("H","P",ph,"S",s),out=h+(hs-h)/x.etaIs;
   const screen=checkBitzer({selection:x.bitzerProfile,lowBar:pl/B,highBar:ph/B,superheat:x.superheat,discharge:temp(ph,out)-K,condensing:ph<PC?cp("T","P",ph,"Q",0)-K:null,maxDischarge:x.maxDischarge});
-  return out>h&&screen.ok?{h,out,screen,pl,ph}:null;
+  if(!screen.ok||!(out>h))return null;
+  // Isenthalpic line losses must not decrease entropy or condense the suction gas.
+  if(pl<circuitLow&&s+1e-5<cp("S","P",circuitLow,"H",h))return null;
+  if(ph>circuitHigh&&cp("S","P",circuitHigh,"H",out)+1e-5<cp("S","P",ph,"H",out))return null;
+  return {h,out,screen,pl,ph,circuitLow,circuitHigh};
  }
  function anchors(p,a,b){return p<PC?[sat(p,0),sat(p,1)].map(h=>(h-a)/(b-a)).filter(u=>u>0&&u<1):[]}
  function pinch(sample,breakpoints,n,required,keep){
@@ -128,7 +145,7 @@ export function createConceptEngine(model){
  }
  function bank(c,flow,scaled,x,name){
   const rho=cp("D","P",c.pl,"H",c.h),mass=scaled.mass===null?null:scaled.mass*flow*3600,suction=mass===null?null:mass/rho,required=suction===null?null:suction/x.etaVol;
-  return {name,flow,mass,suction,required,discharge:temp(c.ph,c.out)-K,models:c.screen.models,options:sizeByDisplacement({models:c.screen.models,required,suction,etaVol:x.etaVol}),frequencyOptions:sizeByFrequency({models:c.screen.models,required})};
+  return {name,flow,mass,suction,required,pIn:c.pl,pOut:c.ph,circuitLow:c.circuitLow,circuitHigh:c.circuitHigh,discharge:temp(c.ph,c.out)-K,models:c.screen.models,options:sizeByDisplacement({models:c.screen.models,required,suction,etaVol:x.etaVol}),frequencyOptions:sizeByFrequency({models:c.screen.models,required})};
  }
  function bankFeasible(stages,scaled){return scaled.mass===null||stages.every(s=>s.frequencyOptions.length>0)}
  function evaluateStaged(ctx,spec,v,n,keep){
@@ -140,8 +157,8 @@ export function createConceptEngine(model){
   if(!(pl<pm&&pm<ph&&pm<PC-1000&&mid<=x.maxMid&&ph<=x.maxHigh*B+1)||Math.abs(ph-PC)<20)return null;
   if(x.evapMode==="manual"&&Math.abs(te-x.evap)>1e-7||x.highMode==="manual"&&Math.abs(high-x.high)>1e-7)return null;
   if(outlet<x.sinkIn+x.pinchHigh-1e-7||ph<PC&&outlet+K>=cp("T","P",ph,"Q",0)-1e-5)return null;
-  if(!pressureMatches(x.bitzerProfile,pl/B,mid).length||!pressureMatches(x.bitzerProfile,mid,high).length)return null;
-  const h1=cp("H","P",pl,"T",te+K+x.superheat),hM=cp("H","P",pm,"T",cp("T","P",pm,"Q",1)+x.superheat);
+  if(!canCompress(x,pl,pm)||!canCompress(x,pm,ph)||outletPressure(x,pm)>x.maxMid*B+1)return null;
+  const h1=suctionH(x,pl),hM=suctionH(x,pm);
   const a=compressor(x,pl,pm,h1),b=compressor(x,pm,ph,hM);
   if(!a||!b||!(a.out>hM))return null;
   const h3=cp("H","P",ph,"T",outlet+K);
@@ -155,7 +172,7 @@ export function createConceptEngine(model){
   const midProfile=external(pm,hM,a.out,{t:u=>sink.t(f*u)},"high",n,x.pinchHigh,keep);if(!midProfile)return null;
   const highProfile=external(ph,h3,b.out,{t:u=>sink.t(f+(1-f)*u)},"high",n,x.pinchHigh,keep);if(!highProfile)return null;
   const row={id:spec.id,name:spec.name,parameters:{...v},te,high,mid,alpha:0,flash:0,q0Specific:q0,qcSpecific:qc,wSpecific:w,...scaled,
-   discharge:Math.max(temp(pm,a.out),temp(ph,b.out))-K,status:"thermodynamic-screened",validation:"Theoretisches Zweistufenmodell, keine Herstellerfreigabe",externalProfilesChecked:!!source,low,highProfile,midProfile,
+   discharge:Math.max(temp(a.ph,a.out),temp(b.ph,b.out))-K,status:"thermodynamic-screened",validation:"Theoretisches Zweistufenmodell, keine Herstellerfreigabe",externalProfilesChecked:!!source,low,highProfile,midProfile,
    intercooling:{specific:qInter,kw:scaled.mass===null?null:qInter*scaled.mass/1000,sinkBetween:sink.t(f)-K,pinch:midProfile.min}};
   if(!keep)return row;
   const nodes=[state("low-in","ND-Verdichter Eintritt",pl,h1,1),state("low-out","ND-Verdichter Austritt",pm,a.out,1),state("mid-in","HD-Verdichter Eintritt nach Zwischenkühler",pm,hM,1),state("high-out","HD-Verdichter Austritt",ph,b.out,1),state("gc-out","Gaskühler Austritt",ph,h3,1),state("evap-in","Verdampfer Eintritt",pl,h3,1)];
@@ -173,11 +190,11 @@ export function createConceptEngine(model){
   if(!sink&&Math.abs(outlet-x.outlet)>1e-7||sink&&outlet<x.sinkIn+x.pinchHigh-1e-7)return null;
   if(ph<PC&&outlet+K>=cp("T","P",ph,"Q",0)-1e-5)return null;
   const hgc=cp("H","P",ph,"T",outlet+K),hL=sat(pm,0),hV=sat(pm,1);
-  const hP=cp("H","P",pm,"T",cp("T","P",pm,"Q",1)+x.superheat);
+  const midX=withIwt(x,true),hP=suctionH(midX,pm);
   const sh=spec.parallel?x.superheat:evapSH;
   if(sh<0||sh>x.superheat)return null;
-  const hE=sh===0?sat(pl,1):cp("H","P",pl,"T",te+K+sh);
-  const midComp=compressor(x,pm,ph,hP);if(!midComp)return null;
+  const hE=spec.parallel?suctionH(x,pl):sh===0?sat(pl,1):cp("H","P",pl,"T",te+K+sh);
+  const midComp=compressor(midX,pm,ph,hP);if(!midComp)return null;
   const mainComp=spec.parallel?compressor(x,pl,ph,hE):null;if(spec.parallel&&!mainComp)return null;
   const eta=x.etaEjector??.21;
   const loop=closeEjectorLoop({hgc,hL,hV,hP,hE,mode:spec.ejector,beta:alpha,point:hMotive=>ejectorPoint(cp,{pMotive:ph,hMotive,pSuction:pl,hSuction:hE,pReceiver:pm,etaRecovery:eta})});
@@ -191,7 +208,7 @@ export function createConceptEngine(model){
   const highProfile=external(ph,hgc,h2,sink,"high",n,x.pinchHigh,keep);if(!highProfile)return null;
   const iwt=internal(ph,motiveH,hgc,pm,hV,hP,n,x.pinchInternal,keep);if(!iwt)return null;
   const row={id:spec.id,name:spec.name,parameters:{...v},te,high,mid,alpha:V,flash:loop.flash,q0Specific:q0,qcSpecific:qc,wSpecific:w,...scaled,
-   discharge:Math.max(temp(ph,midComp.out),main>EPS?temp(ph,mainComp.out):-Infinity)-K,status:"thermodynamic-screened",validation:"Theoretischer Gas-Ejektor, keine Baugrössen-/Kennfeldfreigabe",externalProfilesChecked:!!source&&!!sink,low,highProfile,
+   discharge:Math.max(temp(midComp.ph,midComp.out),main>EPS?temp(mainComp.ph,mainComp.out):-Infinity)-K,status:"thermodynamic-screened",validation:"Theoretischer Gas-Ejektor, keine Baugrössen-/Kennfeldfreigabe",externalProfilesChecked:!!source&&!!sink,low,highProfile,
    ejector:{...e,etaRecovery:eta,beta,suctionFraction:R/L,motiveMass:scaled.mass===null?null:beta*scaled.mass*3600,suctionMass:scaled.mass===null?null:R*scaled.mass*3600,receiverVapour:V,receiverLiquid:L,conventionalFallback:"Hochdruckventil und Flashgas-Bypass separat auslegen"}};
   if(!keep)return row;
   const nodes=[],edges=[],components=[];
@@ -226,26 +243,27 @@ export function createConceptEngine(model){
   return {...row,nodes,edges,components,exchangers:[{id:"flash",duty:qIwt,profile:iwt}],stages,
    balances:{mass:main+V-1,receiver:loop.receiverMassResidual,receiverEnergy:loop.receiverEnergyResidual,evaporator:loop.evaporatorResidual,energy:qc-q0-w,ejector:beta*e.energyResidual,internal:hgc-motiveH-qIwt}};
  }
- function evaluate(ctx,spec,v,n=8,keep=false){
+ function evaluateRaw(ctx,spec,v,n=8,keep=false){
   if(spec.ejector)return evaluateEjector(ctx,spec,v,n,keep);
   if(spec.staged)return evaluateStaged(ctx,spec,v,n,keep);
   const {x,source,sink}=ctx,{te,high,mid,outlet,alpha=0,evapSH=0,order="flash-first"}=v;
   const pl=cp("P","T",te+K,"Q",1),ph=high*B,pm=mid*B;
-  if(te< -40||te>30||ph<=pl||ph>x.maxHigh*B+1||Math.abs(ph-PC)<20||!pressureMatches(x.bitzerProfile,pl/B,high).length)return null;
+  const mainX=withIwt(x,spec.suction),parallelX=withIwt(x,spec.parallel);
+  if(te< -40||te>30||ph<=pl||ph>x.maxHigh*B+1||Math.abs(ph-PC)<20||!canCompress(mainX,pl,ph))return null;
   if(x.evapMode==="manual"&&Math.abs(te-x.evap)>1e-7||x.highMode==="manual"&&Math.abs(high-x.high)>1e-7)return null;
   if(!sink&&Math.abs(outlet-x.outlet)>1e-7||sink&&outlet<x.sinkIn+x.pinchHigh-1e-7)return null;
   if(ph<PC&&outlet+K>=cp("T","P",ph,"Q",0)-1e-5)return null;
-  const hgc=cp("H","P",ph,"T",outlet+K),h1=cp("H","P",pl,"T",te+K+x.superheat),hg=sat(pl,1);
-  const mainComp=compressor(x,pl,ph,h1);if(!mainComp)return null;
+  const hgc=cp("H","P",ph,"T",outlet+K),h1=suctionH(mainX,pl),hg=sat(pl,1);
+  const mainComp=compressor(mainX,pl,ph,h1);if(!mainComp)return null;
   let hE=evapSH===0?hg:cp("H","P",pl,"T",te+K+evapSH),hL=hgc,hV=null,hP=null,split,parComp=null;
   if(spec.receiver){
    // 80 bar(a) design assumption; receiver must remain subcritical and two-phase.
    if(!(pm>pl&&pm<ph&&pm<PC-1000&&mid<=x.maxMid)||spec.parallel&&!(alpha>0&&alpha<=1)||!spec.parallel&&alpha!==0)return null;
    hL=sat(pm,0);hV=sat(pm,1);
-   hP=spec.parallel?cp("H","P",pm,"T",cp("T","P",pm,"Q",1)+x.superheat):hV;
+   hP=spec.parallel?suctionH(parallelX,pm):hV;
    split=receiverSplit({hgc,hL,hV,h1,hP,hE,alpha,suction:spec.suction});if(!split)return null;
    hE=split.hE;
-   if(spec.parallel){parComp=compressor(x,pm,ph,hP);if(!parComp)return null}
+   if(spec.parallel){parComp=compressor(parallelX,pm,ph,hP);if(!parComp)return null}
   }else{
    if(!spec.suction)hE=h1;
    const qS=h1-hE;if(qS<0||spec.suction&&qS<=1)return null;
@@ -270,7 +288,7 @@ export function createConceptEngine(model){
   }
   if(Math.abs(hot-hReceiver)>.02)return null;
   const row={id:spec.id,name:spec.name,parameters:{...v},te,high,mid:spec.receiver?mid:null,alpha:spec.parallel?alpha:0,flash:split.z,q0Specific:q0,qcSpecific:qc,wSpecific:w,...scaled,
-   discharge:Math.max(temp(ph,mainComp.out),parallel?temp(ph,parComp.out):-Infinity)-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",externalProfilesChecked:!!source&&!!sink,low,highProfile};
+   discharge:Math.max(temp(mainComp.ph,mainComp.out),parallel?temp(parComp.ph,parComp.out):-Infinity)-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",externalProfilesChecked:!!source&&!!sink,low,highProfile};
   if(!keep)return row;
   const nodes=[],edges=[],components=[];
   const add=(id,label,p,h,m)=>{nodes.push(state(id,label,p,h,m));return id};
@@ -305,6 +323,36 @@ export function createConceptEngine(model){
   for(const ex of exchangers)comp(ex.id+"-iwt",ex.id==="flash"?"Flashgas-IWT":"Sauggas-IWT",[ex.hotInId,ex.id+"-hot-out",ex.id==="flash"?"flash-cold-in":lowPrev,ex.id==="flash"?"parallel-in":"main-in"]);
   return {...row,nodes,edges,components,exchangers,stages,balances:{mass:main+parallel-1,receiver:spec.receiver?liquid+split.z-1:0,energy:qc-q0-w,internal:hgc-hot-qF-qS}};
  }
+ function evaluate(ctx,spec,v,n=8,keep=false){
+  const result=evaluateRaw(ctx,spec,v,n,keep);
+  if(!result||!keep)return result;
+  // The underlying heat-transfer, valve and mixing states are circuit-level.
+  // Insert true compressor inlet/outlet states and explicit isenthalpic lines.
+  const {nodes,edges,components,stages}=result;
+  const compressionEdges=edges.filter(e=>e.kind==="compression");
+  if(compressionEdges.length!==stages.length)throw Error("Verdichter-Zustandspunkte inkonsistent.");
+  const map=new Map(nodes.map(s=>[s.id,s]));
+  for(let i=0;i<stages.length;i++){
+   const c=stages[i],e=compressionEdges[i],a=map.get(e.from),b=map.get(e.to);
+   const oldFrom=e.from,oldTo=e.to;
+   if(Math.abs(a.p-c.circuitLow)>1||Math.abs(b.p-c.circuitHigh)>1)throw Error("Verdichterdruck inkonsistent.");
+   if(c.pIn<a.p-1e-5){
+    const id=a.id+"-compressor";a.label+=" (vor Saugleitung)";
+    nodes.push(state(id,c.name+" Saugstutzen",c.pIn,a.h,a.m));e.from=id;
+    edges.push({from:oldFrom,to:id,kind:"pressure-loss"});
+    components.push({id:"suction-loss-"+i,label:"Saugleitung / äquivalenter IWT-Druckverlust",ports:[oldFrom,id]});
+   }
+   if(c.pOut>b.p+1e-5){
+    const id=b.id+"-compressor";b.label+=" (nach Druckleitung)";
+    nodes.push(state(id,c.name+" Druckstutzen",c.pOut,b.h,b.m));e.to=id;
+    edges.push({from:id,to:oldTo,kind:"pressure-loss"});
+    components.push({id:"discharge-loss-"+i,label:"Druckleitung",ports:[id,oldTo]});
+   }
+   const comp=components.find(c=>c.ports.length===2&&c.ports[0]===oldFrom&&c.ports[1]===oldTo);
+   if(comp)comp.ports=[e.from,e.to];
+  }
+  return {...result,pressureLosses:{suction:ctx.x.suctionDrop??0,discharge:ctx.x.dischargeDrop??0,iwtSuction:ctx.x.iwtSuctionDrop??0}};
+ }
  function directBaseline(r,x){
   if(!r)return null;
   const sc=scaleConcept(x,r.q0,r.qc,r.w);
@@ -317,9 +365,10 @@ export function createConceptEngine(model){
   return {id:"direct",name:"Direktexpansion",parameters:{te:r.te,high:r.p/B,mid:0,outlet:r.states[2].t-K,alpha:0,evapSH:0,order:"flash-first"},te:r.te,high:r.p/B,mid:null,alpha:0,flash:0,q0Specific:r.q0,qcSpecific:r.qc,wSpecific:r.w,...sc,discharge:r.states[1].t-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",externalProfilesChecked:r.low.min!==null&&r.high.min!==null,nodes,edges,components,exchangers:[],low:r.low,highProfile:r.high,stages:[{name:"Hauptverdichter",flow:1,mass:r.flows.mass,suction:r.flows.suction,required:r.flows.displacement,discharge:r.states[1].t-K,models:r.bitzer.models,options:r.compressors,frequencyOptions}],balances:{mass:0,receiver:0,energy:r.qc-r.q0-r.w,internal:0}};
  }
  function optimize(input,{mode="auto",fixedId=null,previousId=null,baseline=null}={}){
-  const x={...input,maxMid:input.maxMid??80,pinchInternal:input.pinchInternal??3,etaEjector:input.etaEjector??.21};
+  const x={...input,maxMid:input.maxMid??80,pinchInternal:input.pinchInternal??3,etaEjector:input.etaEjector??.21,suctionDrop:input.suctionDrop??0,dischargeDrop:input.dischargeDrop??0,iwtSuctionDrop:input.iwtSuctionDrop??0};
   if(!positive(x.maxMid)||x.maxMid>80||!positive(x.pinchInternal)||!positive(x.etaEjector)||x.etaEjector>.4)throw Error("Mitteldruck- oder IWT-Grenze ungültig.");
-  const ctx=model.prepare(x);Object.assign(ctx.x,{maxMid:x.maxMid,pinchInternal:x.pinchInternal});
+  if(![x.suctionDrop,x.dischargeDrop,x.iwtSuctionDrop].every(d=>finite(d)&&d>=0&&d<=5))throw Error("Druckverluste müssen zwischen 0 und 5 bar liegen.");
+  const ctx=model.prepare(x);Object.assign(ctx.x,{maxMid:x.maxMid,pinchInternal:x.pinchInternal,suctionDrop:x.suctionDrop,dischargeDrop:x.dischargeDrop,iwtSuctionDrop:x.iwtSuctionDrop});
   const dual=ctx.x.mode==="energy"&&ctx.x.demandMode==="absolute";
   if(dual&&(!positive(ctx.x.coldDemand)||!finite(ctx.x.heatDemand)||ctx.x.heatDemand<0))throw Error("Nutzkälteleistung muss positiv, Nutzwärme nicht negativ sein.");
   if(dual&&(!ctx.source||!ctx.sink))throw Error("Für absolute Nutzlasten beide Medien-Temperaturpaare angeben.");
@@ -333,7 +382,7 @@ export function createConceptEngine(model){
   const highs=a.highMode==="manual"?[a.high]:[...Array.from({length:Math.max(0,Math.floor((a.maxHigh-50)/10)+1)},(_,i)=>50+i*10),a.maxHigh,73.75,74,baseline?.p/B].filter(v=>finite(v)&&v<=a.maxHigh);
   const outlets=ctx.sink?[a.sinkIn+a.pinchHigh,a.sinkIn+a.pinchHigh+4,a.sinkIn+a.pinchHigh+10,baseline?.states[2].t-K].filter(finite):[a.outlet];
   for(const spec of chosenSpecs){
-   if(spec.id==="direct"&&!dual){
+   if(spec.id==="direct"&&!dual&&a.suctionDrop===0&&a.dischargeDrop===0){
     let r=baseline;if(!r)try{r=model.solve(input)}catch{}
     const d=directBaseline(r,a);if(d){rows.push(d);continue}
    }
@@ -344,7 +393,7 @@ export function createConceptEngine(model){
    };
    for(const te of new Set(evaps))for(const high of new Set(highs)){
     let pl;try{pl=cp("P","T",te+K,"Q",1)/B}catch{continue}
-    if(!spec.staged&&(!spec.ejector||spec.parallel)&&!pressureMatches(a.bitzerProfile,pl,high).length)continue;
+    if(!spec.staged&&(!spec.ejector||spec.parallel)&&!canCompress(withIwt(a,spec.suction),pl*B,high*B))continue;
     const top=Math.min(a.maxMid,73.7,high-1),mids=spec.ejector==="low-lift"?[1,2,3,4,6,8].map(d=>pl+d).filter(p=>p<top):spec.ejector?[2,4,6,10,15].map(d=>pl+d).filter(p=>p<top):spec.staged?[.15,.25,.35,.45,.55,.65,.75,.85].map(f=>pl+(top-pl)*f):spec.receiver?[.25,.5,.75].map(f=>pl+(top-pl)*f):[0];
     for(const mid of mids)for(const outlet of new Set(spec.staged&&ctx.sink?[...outlets,a.sinkIn+a.pinchHigh+15,a.sinkIn+a.pinchHigh+25]:outlets))for(const alpha of spec.ejector?(spec.parallel?[.5,1]:[1]):spec.parallel?[.5,1]:[0])for(const evapSH of spec.ejector?(spec.parallel?[10]:[0,5,10]):spec.suction?[0,5]:[0])for(const order of spec.parallel&&spec.suction?["flash-first","suction-first"]:["flash-first"])at({te,high,mid,outlet,alpha,evapSH,order},8);
    }
@@ -372,7 +421,7 @@ export function createConceptEngine(model){
   const sensitivity=efficiencyScenarios.map(scenario=>{
    const {id,name,etaIs,etaMotor,etaVol}=scenario;
    const c=model.prepare({...a,etaIs,etaMotor,etaVol});
-   Object.assign(c.x,{maxMid:a.maxMid,pinchInternal:a.pinchInternal,etaEjector:a.etaEjector});
+   Object.assign(c.x,{maxMid:a.maxMid,pinchInternal:a.pinchInternal,etaEjector:a.etaEjector,suctionDrop:a.suctionDrop,dischargeDrop:a.dischargeDrop,iwtSuctionDrop:a.iwtSuctionDrop});
    const results=valid.map(row=>{
     const spec=concepts.find(q=>q.id===row.id);
     let v=null;try{v=evaluate(c,spec,row.parameters,128,false)}catch{}
@@ -380,7 +429,7 @@ export function createConceptEngine(model){
    });
    return {id,name,etaIs,etaMotor,etaVol,results};
   });
-  return {best,selected,fallback,sensitivity,efficiencies:{etaIs:a.etaIs,etaMotor:a.etaMotor,etaVol:a.etaVol},rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Ejektor-Gerätekennfelder und reale Rückfallregelung","Hersteller-Leistungskennfelder","Frequenzabhängige Motor-, Temperatur- und Teillastkennfelder","Bauteil-Druckverlust- und Druckfreigaben","Validierung mehrstufiger Verdichtung"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
+  return {best,selected,fallback,sensitivity,efficiencies:{etaIs:a.etaIs,etaMotor:a.etaMotor,etaVol:a.etaVol},rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Ejektor-Gerätekennfelder und reale Rückfallregelung","Hersteller-Leistungskennfelder","Frequenzabhängige Motor-, Temperatur- und Teillastkennfelder","Bauteil-Druckverlustkennfelder und Druckfreigaben","Validierung mehrstufiger Verdichtung"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
  }
  return {evaluate,optimize};
 }
