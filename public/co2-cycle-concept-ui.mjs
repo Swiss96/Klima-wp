@@ -2,8 +2,8 @@ import {concepts} from "./co2-cycle-concepts.mjs";
 import {compareAnnual} from "./co2-cycle-economics.mjs";
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
 const fmt=(v,n=2)=>Number.isFinite(v)?v.toLocaleString("de-CH",{maximumFractionDigits:n,minimumFractionDigits:n}):"–";
-const label={compression:"Verdichtung",rejection:"Wärmeabgabe",expansion:"Expansion",evaporation:"Verdampfung",internal:"IWT",separation:"Trennung",mixing:"Mischung",split:"Aufteilung",connection:"Verbindung",ejector:"Ejektor / Zustandsverbindung"};
-const colors={compression:"#d97706",rejection:"#bb3a38",expansion:"#26805d",evaporation:"#1977b2",internal:"#7c4eb2",separation:"#697e87",mixing:"#697e87",split:"#697e87",connection:"#697e87",ejector:"#008c91"};
+const label={compression:"Verdichtung",rejection:"Wärmeabgabe",expansion:"Expansion",evaporation:"Verdampfung",internal:"IWT",separation:"Trennung",mixing:"Mischung",split:"Aufteilung",connection:"Verbindung",ejector:"Ejektor / Zustandsverbindung","pressure-loss":"Druckverlust"};
+const colors={compression:"#d97706",rejection:"#bb3a38",expansion:"#26805d",evaporation:"#1977b2",internal:"#7c4eb2",separation:"#697e87",mixing:"#697e87",split:"#697e87",connection:"#697e87",ejector:"#008c91","pressure-loss":"#64748b"};
 function html(parent,tag,t){const n=document.createElement(tag);if(t!==undefined)n.textContent=t;parent.append(n);return n}
 function svg(parent,tag,attrs={},t){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(t!==undefined)n.textContent=t;parent.append(n);return n}
 function table(parent,heads,rows){
@@ -26,7 +26,7 @@ export function makeConceptUI(getInput){
   $("concept-energy-demands").hidden=!energy;
   const absolute=energy&&$("concept-demand-mode").value==="absolute";
   $("concept-absolute-demands").hidden=!absolute;
-  input={...input,maxMid:Number($("concept-max-mid").value),pinchInternal:Number($("concept-pinch").value),enableEjector:$("concept-ejector-enabled").checked,etaEjector:$("concept-ejector-eta").valueAsNumber/100,demandMode:absolute?"absolute":"fractions",coldDemand:$("concept-cold-demand").valueAsNumber,heatDemand:$("concept-heat-demand").valueAsNumber};
+  input={...input,maxMid:Number($("concept-max-mid").value),pinchInternal:Number($("concept-pinch").value),enableEjector:$("concept-ejector-enabled").checked,etaEjector:$("concept-ejector-eta").valueAsNumber/100,suctionDrop:$("concept-suction-drop").valueAsNumber,dischargeDrop:$("concept-discharge-drop").valueAsNumber,iwtSuctionDrop:$("concept-iwt-drop").valueAsNumber,demandMode:absolute?"absolute":"fractions",coldDemand:$("concept-cold-demand").valueAsNumber,heatDemand:$("concept-heat-demand").valueAsNumber};
   for(const o of fixed.options)o.disabled=!input.enableEjector&&concepts.some(c=>c.id===o.value&&c.ejector);
   if(fixed.selectedOptions[0]?.disabled)fixed.value="direct";
   clear();lastInput=structuredClone(input);const ticket=seq,w=new Worker("/co2-cycle-concept-worker.mjs",{type:"module"});worker=w;
@@ -41,7 +41,7 @@ export function makeConceptUI(getInput){
  let lastBaseline=null;
  mode.onchange=()=>{$("concept-fixed-label").hidden=mode.value!=="fixed";if(mode.value==="fixed"&&previous)fixed.value=previous;run(getInput(),lastBaseline)};
  fixed.onchange=()=>run(getInput(),lastBaseline);
- for(const id of ["concept-max-mid","concept-pinch","concept-ejector-enabled","concept-ejector-eta","concept-demand-mode","concept-cold-demand","concept-heat-demand"])$(id).onchange=()=>run(getInput(),lastBaseline);
+ for(const id of ["concept-max-mid","concept-pinch","concept-ejector-enabled","concept-ejector-eta","concept-suction-drop","concept-discharge-drop","concept-iwt-drop","concept-demand-mode","concept-cold-demand","concept-heat-demand"])$(id).onchange=()=>run(getInput(),lastBaseline);
  function start(input,baseline){lastBaseline=baseline;run(input,baseline)}
  function invalidate(){lastBaseline=null;clear()}
  function setBackground(bg){background=bg;if(data?.selected)draw(data.selected)}
@@ -102,10 +102,10 @@ export function makeConceptUI(getInput){
    ["Verdampfung / Hochdruck",x.evapMode+" / "+x.highMode],["Leistungsvorgabe",data.basis==="fixed-useful-demands"?"Nutzkälte "+fmt(x.coldDemand)+" kW / Nutzwärme "+fmt(x.heatDemand)+" kW":x.powerType+" "+fmt(x.power)+" kW"],
    ["Wirkungsgrade isentrop / Motor / volumetrisch",fmt(x.etaIs*100,0)+" / "+fmt(x.etaMotor*100,0)+" / "+fmt(x.etaVol*100,0)+" %"],
    ["Pinch Verdampfer / Gaskühler / IWT",fmt(x.pinchEvap)+" / "+fmt(x.pinchHigh)+" / "+fmt(x.pinchInternal)+" K"],
-   ["Gas-Ejektor Modell",x.enableEjector?"Aktiv · "+fmt(x.etaEjector*100,0)+" % Arbeitsrückgewinnung":"Aus"],["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],["Hilfsenergie",fmt(x.aux)+" kW"]
+   ["Gas-Ejektor Modell",x.enableEjector?"Aktiv · "+fmt(x.etaEjector*100,0)+" % Arbeitsrückgewinnung":"Aus"],["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],["Hilfsenergie",fmt(x.aux)+" kW"],["Saugleitung / Druckleitung / zusätzlicher IWT-Verlust",fmt(x.suctionDrop,2)+" / "+fmt(x.dischargeDrop,2)+" / "+fmt(x.iwtSuctionDrop,2)+" bar"]
   ]);
   for(const id of ["concept-summary","concept-plot","concept-schematic","concept-components","concept-comparison","concept-economics-result"]){const clone=$(id).cloneNode(true);clone.removeAttribute("id");report.append(clone);}
-  html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Keine Druckverluste, keine bestätigten Teillast- oder Komponentenkennfelder. Verdichter: geometrische Frequenzvorauswahl gemäss AT-744-2, maximal 50 Hz, keine Betriebspunktfreigabe. Ejektor: theoretische Arbeitsrückgewinnung, kein Gerätekennfeld. Zweistufenmodell mit nutzbarer Zwischenkühlung theoretisch. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
+  html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Äquivalente Leitungsdruckverluste als Modellannahmen; keine bestätigten Wärmeübertrager-Druckverlust-, Teillast- oder Komponentenkennfelder. Verdichter: geometrische Frequenzvorauswahl gemäss AT-744-2, maximal 50 Hz, keine Betriebspunktfreigabe. Ejektor: theoretische Arbeitsrückgewinnung, kein Gerätekennfeld. Zweistufenmodell mit nutzbarer Zwischenkühlung theoretisch. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
   window.print();
  };
  function render(){
@@ -129,9 +129,10 @@ export function makeConceptUI(getInput){
     if(data.fallback)html(box,"p","Beste gefundene Variante ohne Ejektor: "+data.fallback.name+" · "+objective+" "+fmt(data.fallback.score)+". Modellvorteil "+fmt((r.score/data.fallback.score-1)*100)+" %.");
     html(box,"p","Arbeitsrückgewinnung: "+fmt(e.etaRecovery*100,0)+" % Modellannahme, kein pauschaler Effizienzbonus. Flashgasanteil bezogen auf den Sammlereintritt inklusive rezirkuliertem Ansaugstrom.");
    }
+   if(r.pressureLosses)html(box,"p","Modell-Druckverluste je Verdichter: Saug "+fmt(r.pressureLosses.suction,2)+" bar, Druck "+fmt(r.pressureLosses.discharge,2)+" bar, zusätzlich IWT saugseitig "+fmt(r.pressureLosses.iwtSuction,2)+" bar. Keine hydraulische Dimensionierung.");
    if(r.intercooling)table(box,["Zwischenkühlung","Wasseraustritt Zwischenkühler","Min. Pinch"],[[r.mass===null?fmt(r.intercooling.specific/1000)+" kJ/kg":fmt(r.intercooling.kw)+" kW",fmt(r.intercooling.sinkBetween)+" °C",fmt(r.intercooling.pinch)+" K"]]);
    if(r.exchangers.length)table(box,["IWT","Wärmeleistung","Min. Pinch"],r.exchangers.map(e=>[e.id==="flash"?"Flashgas-IWT":"Sauggas-IWT",r.mass===null?fmt(e.duty/1000)+" kJ/kg":fmt(e.duty*r.mass/1000)+" kW",fmt(e.profile.min)+" K"]));
-   table(box,["Verdichterstufe","Massenstrom kg/h","Hubvolumen m³/h","Theoretische Vorauswahl","Alternativen"],r.stages.map(s=>[s.name,fmt(s.mass),fmt(s.required),s.frequencyOptions?.length?s.frequencyOptions[0].count+" × "+s.frequencyOptions[0].model+" · "+fmt(s.frequencyOptions[0].frequency,1)+" Hz":"Leistung eingeben",s.frequencyOptions?.slice(1,4).map(o=>o.count+" × "+o.model+" · "+fmt(o.frequency,1)+" Hz").join(" / ")||"–"]));
+   table(box,["Verdichterstufe","Saug-/Druckstutzen bar(a)","Massenstrom kg/h","Hubvolumen m³/h","Theoretische Vorauswahl","Alternativen"],r.stages.map(s=>[s.name,fmt(s.pIn/1e5)+" / "+fmt(s.pOut/1e5),fmt(s.mass),fmt(s.required),s.frequencyOptions?.length?s.frequencyOptions[0].count+" × "+s.frequencyOptions[0].model+" · "+fmt(s.frequencyOptions[0].frequency,1)+" Hz":"Leistung eingeben",s.frequencyOptions?.slice(1,4).map(o=>o.count+" × "+o.model+" · "+fmt(o.frequency,1)+" Hz").join(" / ")||"–"]));
    html(box,"p","Modell-Hubvolumen exakt auf den berechneten Massenstrom abgestimmt: gleiche Verdichter je Stufe, alle aktiv, Drehzahl proportional zum Fördervolumen. Vorauswahl bis 50 Hz. Mechanische Mindestfrequenz nach BITZER AT-744-2. Keine bestätigte Motorstrom-, Temperatur- oder Teillastfreigabe; keine frequenzabhängige Effizienzannahme.");
    draw(r);
   }
