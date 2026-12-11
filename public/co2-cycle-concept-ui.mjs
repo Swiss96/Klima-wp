@@ -38,12 +38,13 @@ export function makeConceptUI(getInput){
   w.onerror=()=>{w.terminate();if(seq!==ticket||worker!==w)return;worker=null;$("concept-status").textContent="Konzeptmodul konnte nicht berechnet werden."};
   w.postMessage({id:ticket,input,mode:mode.value,fixedId:fixed.value,previousId:previous,baseline});
  }
- let lastBaseline=null;
- mode.onchange=()=>{$("concept-fixed-label").hidden=mode.value!=="fixed";if(mode.value==="fixed"&&previous)fixed.value=previous;run(getInput(),lastBaseline)};
- fixed.onchange=()=>run(getInput(),lastBaseline);
- for(const id of ["concept-max-mid","concept-pinch","concept-ejector-enabled","concept-ejector-eta","concept-suction-drop","concept-discharge-drop","concept-iwt-drop","concept-demand-mode","concept-cold-demand","concept-heat-demand"])$(id).onchange=()=>run(getInput(),lastBaseline);
- function start(input,baseline){lastBaseline=baseline;run(input,baseline)}
- function invalidate(){lastBaseline=null;clear()}
+ let lastBaseline=null,ready=false;
+ const rerun=()=>{if(ready)run(getInput(),lastBaseline)};
+ mode.onchange=()=>{$("concept-fixed-label").hidden=mode.value!=="fixed";if(mode.value==="fixed"&&previous)fixed.value=previous;rerun()};
+ fixed.onchange=rerun;
+ for(const id of ["concept-max-mid","concept-pinch","concept-ejector-enabled","concept-ejector-eta","concept-suction-drop","concept-discharge-drop","concept-iwt-drop","concept-demand-mode","concept-cold-demand","concept-heat-demand"])$(id).onchange=rerun;
+ function start(input,baseline){ready=true;lastBaseline=baseline;run(input,baseline)}
+ function invalidate(){ready=false;lastBaseline=null;clear()}
  function setBackground(bg){background=bg;if(data?.selected)draw(data.selected)}
  function draw(r){
   const plot=$("concept-plot"),scheme=$("concept-schematic"),stateBox=$("concept-state"),componentBox=$("concept-components");
