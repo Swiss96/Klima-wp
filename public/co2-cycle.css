@@ -56,3 +56,12 @@
  #concept-print p{orphans:2;widows:2}
  #concept-print div{overflow:visible!important}
 }
+
+.concept-workspace{display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,2.35fr);align-items:start;gap:1rem;margin-top:1rem}
+.concept-workspace>aside,.concept-workspace>section{min-width:0}
+#concept-panel input[type=number]{max-width:100%;width:100%;box-sizing:border-box}
+#concept-panel table{font-variant-numeric:tabular-nums}
+#concept-panel #concept-summary h3{font-size:1.2rem;line-height:1.35}
+#concept-status{font-size:.88rem;color:#42616f}
+#direct-reference>.cycle-panel{margin-top:1rem}
+@media(max-width:900px){.concept-workspace{grid-template-columns:minmax(0,1fr);gap:0}}
