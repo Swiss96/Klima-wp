@@ -235,4 +235,30 @@ with sync_playwright() as p:
         for e in r["edges"]:
             assert e["from"] in nodes and e["to"] in nodes
         print("Closed ejector concept",key,r["score"],r["high"],r["mid"])
+    losses=page.evaluate("""async () => {
+      const {createModel}=await import('/co2-cycle-engine.mjs');
+      const {createConceptEngine,concepts}=await import('/co2-cycle-concepts.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const m=createModel(await load()),e=createConceptEngine(m);
+      const x={mode:'cold',powerType:'q0',evapMode:'manual',highMode:'manual',sourceKnown:false,sinkKnown:false,evap:-10,high:95,outlet:35,power:100};
+      const spec=concepts.find(c=>c.id==='direct'),v={te:-10,high:95,mid:0,outlet:35,alpha:0,evapSH:0,order:'flash-first'};
+      const a=e.evaluate(m.prepare(x),spec,v,128,true);
+      const b=e.evaluate(m.prepare({...x,suctionDrop:.2,dischargeDrop:.5,iwtSuctionDrop:.1}),spec,v,128,true);
+      const c=e.optimize({...x,suctionDrop:.2,dischargeDrop:.5,iwtSuctionDrop:.1},{mode:'fixed',fixedId:'direct'});
+      return {a,b,c:c.best};
+    }""")
+    a,b,c=[losses[k] for k in ["a","b","c"]]
+    assert a and b and c
+    assert b["pTotal"]>a["pTotal"] and b["score"]<a["score"]
+    assert math.isclose(b["stages"][0]["pIn"],a["stages"][0]["pIn"]-20000,abs_tol=1e-4)
+    assert math.isclose(b["stages"][0]["pOut"],9550000,abs_tol=1e-4)
+    assert math.isclose(b["q0"],100,abs_tol=1e-8)
+    assert abs(b["balances"]["energy"])<.02
+    nodes={n["id"]:n for n in b["nodes"]}
+    lines=[e for e in b["edges"] if e["kind"]=="pressure-loss"]
+    assert len(lines)==2
+    for line in lines:
+        u,v=[nodes[line[k]] for k in ["from","to"]]
+        assert u["p"]>v["p"] and math.isclose(u["h"],v["h"],abs_tol=.001) and v["s"]>=u["s"]-1e-5
+    assert c["pressureLosses"]["suction"]==.2
     browser.close()
