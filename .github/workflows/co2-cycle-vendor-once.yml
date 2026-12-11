@@ -15,10 +15,16 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: feature/co2-cycle-simulator
+          fetch-depth: 0
       - run: bash scripts/install-co2-coolprop.sh
       - name: Commit only pinned official assets and license (no deployment)
         run: |
           git add public/vendor/coolprop-8.1.0/coolprop.js public/vendor/coolprop-8.1.0/coolprop.wasm public/vendor/coolprop-8.1.0/LICENSE
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Vendor verified CoolProp 8.1.0 browser runtime and license'
-          git push origin HEAD:refs/heads/feature/co2-cycle-simulator
+          for attempt in 1 2 3; do
+            git fetch origin feature/co2-cycle-simulator
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' rebase origin/feature/co2-cycle-simulator
+            if git push origin HEAD:refs/heads/feature/co2-cycle-simulator; then exit 0; fi
+          done
+          exit 1
