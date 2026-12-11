@@ -30,6 +30,7 @@ jobs:
           python - <<'PY'
           from playwright.sync_api import sync_playwright
           from pathlib import Path
+          from urllib.parse import urlsplit, parse_qs
           with sync_playwright() as p:
               browser = p.chromium.launch()
               page = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True, device_scale_factor=1)
@@ -47,12 +48,12 @@ jobs:
               page.locator('[name=roomHeightM]').fill("3")
               page.locator("#cp-next").click()
               result=page.locator("#cp-result")
-              assert "4 offene" in result.inner_text(), result.inner_text()
+              assert "4 erforderliche Massnahmen noch nicht eingeplant" in result.inner_text(), result.inner_text()
               assert "480 m³/h" in result.inner_text()
               assert "1’800 m³/h" in result.inner_text() or "1'800 m³/h" in result.inner_text()
               assert result.locator("[data-measure]").count()==4
               result.locator('[data-measure="VENTILATION"]').check()
-              assert "3 offene" in result.inner_text()
+              assert "3 erforderliche Massnahmen noch nicht eingeplant" in result.inner_text()
               assert result.locator('[data-measure="VENTILATION"]').is_checked()
               assert page.locator("#co2-planner-app").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
               Path("test-output").mkdir(exist_ok=True)
@@ -63,7 +64,7 @@ jobs:
               page.locator("#cp-back").click()
               assert result.locator('[data-measure="VENTILATION"]').is_checked()
               assert not errors, errors
-              assert all(m=="GET" and "?" not in u for m,u in requests), requests
+              assert all(m=="GET" and (not urlsplit(u).query or (urlsplit(u).path in {"/co2-planner.mjs","/co2-planner.css","/measurement.js"} and set(parse_qs(urlsplit(u).query))=={"v"})) for m,u in requests), requests
               browser.close()
           PY
       - uses: actions/upload-artifact@v4
