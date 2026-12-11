@@ -1,5 +1,6 @@
 """Actual UI smoke test; no external form submissions or deployment."""
 from playwright.sync_api import sync_playwright
+from time import monotonic
 
 URL="http://127.0.0.1:8765/co2-kreisprozess-simulator.html"
 with sync_playwright() as p:
@@ -40,5 +41,19 @@ with sync_playwright() as p:
     page.evaluate("""() => {const e=document.getElementById('n-high');e.value='6';e.dispatchEvent(new Event('change'))}""")
     assert page.locator("#concept-report").is_disabled()
     assert page.locator("#concept-summary").text_content()==""
+    assert not errors,errors
+    # Actual default automatic concept selection at mobile viewport.
+    page.close()
+    page=browser.new_page(viewport={"width":820,"height":1180},has_touch=True)
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    start=monotonic()
+    page.goto(URL,wait_until="domcontentloaded")
+    page.wait_for_function("document.getElementById('concept-report').disabled===false",timeout=180000)
+    assert page.locator("#concept-summary h3").count()>0
+    assert page.locator("#concept-comparison tbody tr").count()>=9
+    assert page.locator("#concept-status").inner_text().startswith("Beste gefundene")
+    assert page.locator("#concept-plot circle[role=button]").count()>=4
+    print("Automatic default concept UI completed in",round(monotonic()-start,2),"seconds")
     assert not errors,errors
     browser.close()
