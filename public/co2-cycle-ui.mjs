@@ -59,12 +59,12 @@ worker.onmessage=({data})=>{
  if(data.diagram){diagram=data.diagram;draw();conceptUI.setBackground(diagram);return}
  if(data.diagramError)return;
  busy=false;
- if(data.id===revision){result=data.result||null;$("cycle-status").textContent=data.error||"Berechnet · "+result.regime+" · BITZER-Vorprüfung bestanden, keine Herstellerfreigabe";render();startStudy();conceptUI.start({...input},result)}
+ if(data.id===revision){result=data.result||null;$("cycle-status").textContent=data.error||"Berechnet · "+result.regime+" · BITZER-Vorprüfung bestanden, keine Herstellerfreigabe";render();startStudy()}
  dispatch();
 };
 worker.onerror=()=>{busy=false;pending=null;result=null;$("cycle-status").textContent="Berechnungsmodul konnte nicht geladen werden.";render()};
 function dispatch(){if(busy||!pending)return;busy=true;worker.postMessage(pending);pending=null}
-function schedule(){revision++;cancelStudy();conceptUI.invalidate();result=null;$("cycle-status").textContent="Berechnung läuft …";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{pending={id:revision,input:{...input},maps:localMaps,supply:{voltageV:Number($("map-voltage").value),connection:$("map-connection").value.trim()}};dispatch()},200)}
+function schedule(){revision++;cancelStudy();conceptUI.invalidate();result=null;$("cycle-status").textContent="Berechnung läuft …";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{conceptUI.start({...input},null);pending={id:revision,input:{...input},maps:localMaps,supply:{voltageV:Number($("map-voltage").value),connection:$("map-connection").value.trim()}};dispatch()},200)}
 function cancelStudy(){
  if(studyWorker)studyWorker.terminate();
  studyWorker=null;study=null;studyPending=false;studyError=null;studyCurve=false;
