@@ -122,3 +122,26 @@ test("expanded English high-temperature and waste heat pages",async()=>{
  const f=await worker.fetch(new Request("https://klima-wp.com/request-quotation?system=HEAT&source=waste&application=process"),env),h=await f.text();
  assert.ok(h.includes('value="Waste heat"'));assert.ok(h.includes('value="Process heat"'));assert.ok(h.includes('type="file"'));
 });
+
+test("localized planning tools and checklist routes",async()=>{
+ const env={ENQUIRY_PUBLIC:"true"};
+ for(const [host,calc,check,lang] of [["klima-wp.de","/planungsrechner","/projektcheckliste","de-DE"],["klima-wp.at","/planungsrechner","/projektcheckliste","de-AT"],["klima-wp.com","/engineering-calculators","/project-checklist","en"]]){
+  const home=await worker.fetch(new Request("https://"+host+"/"),env),h=await home.text();assert.ok(h.includes('href="'+calc+'"'));assert.ok(h.includes('href="'+check+'"'));
+  const r=await worker.fetch(new Request("https://"+host+calc),env),body=await r.text();assert.equal(r.status,200);assert.ok(body.includes('lang="'+lang+'"'));for(const id of ["volume","energy","recovery"])assert.ok(body.includes('data-calculator="'+id+'"'));assert.ok(body.includes('src="/planning-tools.js"'));assert.match(r.headers.get("X-Robots-Tag"),/noindex/);
+  if(lang==="en")assert.ok(body.includes('<option>USD</option>'));else assert.ok(body.includes('name="currency" value="EUR"'));
+  const p=await worker.fetch(new Request("https://"+host+check),env),b=await p.text();assert.equal(p.status,200);assert.ok(b.includes('id="print-checklist"'));assert.ok(b.includes('class="print-only check-value"'));assert.ok(!b.includes('action="/api/form"'));
+ }
+});
+test("planning browser script calculates real results and reacts to invalid input",async()=>{
+ const {runInNewContext}=await import("node:vm");
+ const response=await worker.fetch(new Request("https://klima-wp.com/planning-tools.js"),{});assert.equal(response.status,200);const code=await response.text();
+ const make=(name,values)=>{const out={replaceChildren(node){this.node=node;},textContent:""},listeners={},form={dataset:{calculator:name},elements:{namedItem:k=>({valueAsNumber:values[k],value:values[k]})},checkValidity:()=>form.valid,valid:true,querySelector:()=>out,addEventListener:(k,v)=>listeners[k]=v};return {form,out,listeners,values};};
+ const vol=make("volume",{power:500,delta:20}),energy=make("energy",{heat:1500,spf:3,electricity:0.2,efficiency:90,fuel:0.09,currency:"EUR"}),rec=make("recovery",{cooling:300,compressor:100,fraction:75,hours:2000});
+ const node=()=>({children:[],textContent:"",append(...nodes){this.children.push(...nodes);}});let printed=false;const entry={value:"Long project notes",nextElementSibling:{}},button={addEventListener:(k,cb)=>button.click=cb};
+ runInNewContext(code,{Intl,document:{documentElement:{lang:"en"},querySelectorAll:s=>s==="[data-calculator]"?[vol.form,energy.form,rec.form]:[entry],querySelector:()=>button,createElement:node},window:{addEventListener(){},print(){printed=true;}}});
+ const values=x=>x.out.node.children.map(n=>n.textContent);
+ assert.ok(values(vol).includes("21.53 m³/h"));assert.ok(values(energy).includes("50,000 EUR/a"));assert.ok(values(rec).includes("600 MWh/a"));
+ vol.values.delta=10;vol.listeners.input();assert.ok(values(vol).includes("43.06 m³/h"));
+ vol.form.valid=false;vol.listeners.input();assert.match(vol.out.textContent,/permitted ranges/);
+ button.click();assert.equal(printed,true);assert.equal(entry.nextElementSibling.textContent,"Long project notes");
+});
