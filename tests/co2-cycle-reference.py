@@ -110,7 +110,9 @@ with sync_playwright() as p:
         }
       }
       const x={evapMode:'manual',highMode:'manual',sourceKnown:false,sinkKnown:false,evap:-10,high:95,outlet:35,power:100};
-      const result=e.optimize(x);
+      const progress=[];
+      const result=e.optimize(x,{onProgress:p=>progress.push({completed:p.completed,total:p.total,selected:p.selected?.id??null})});
+      if(!progress.length || progress.length!==progress.at(-1).total || !progress.some(p=>p.selected))throw Error("Concept engine did not report valid provisional results: "+JSON.stringify(progress));
       const fixed=e.optimize(x,{mode:'fixed',fixedId:'receiver-bypass'});
       return {found,result,fixed};
     }""")
