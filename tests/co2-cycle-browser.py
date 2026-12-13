@@ -80,6 +80,15 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={"width":820,"height":1180},has_touch=True)
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
+    page.add_init_script("""() => {
+      window.__firstPreview=null;
+      new MutationObserver(()=>{
+        const status=document.getElementById("concept-status");
+        if(window.__firstPreview===null && status?.textContent.includes("Vorläufiger thermodynamisch geprüfter")){
+          window.__firstPreview={ms:performance.now(),reportDisabled:document.getElementById("concept-report").disabled,points:document.querySelectorAll("#concept-plot circle[role=button]").length};
+        }
+      }).observe(document,{childList:true,subtree:true,characterData:true});
+    }""")
     start=monotonic()
     page.goto(URL,wait_until="domcontentloaded")
     page.wait_for_function("document.getElementById('concept-report').disabled===false",timeout=180000)
@@ -89,6 +98,10 @@ with sync_playwright() as p:
     assert page.locator("#concept-plot circle[role=button]").count()>=4
     assert page.locator("#concept-plot").is_visible()
     assert page.locator("#cycle-energy text").count()==0
+    preview=page.evaluate("window.__firstPreview")
+    assert preview and preview["reportDisabled"] and preview["points"]>=4,preview
+    assert preview["ms"]<page.evaluate("performance.now()"),preview
+    print("First verified provisional cycle in",round(preview["ms"]/1000,2),"seconds")
     print("Automatic default concept UI completed in",round(monotonic()-start,2),"seconds")
     assert not errors,errors
     browser.close()

@@ -13,11 +13,11 @@ function table(parent,heads,rows){
 }
 const X=h=>65+(h+50)/850*625,Y=p=>455-Math.log(p/5)/Math.log(145/5)*415;
 export function makeConceptUI(getInput){
- let worker=null,seq=0,previous=null,previousSnapshot=null,data=null,background=null,lastInput=null;
+ let worker=null,seq=0,previous=null,previousSnapshot=null,data=null,background=null,lastInput=null,preview=null;
  const mode=$("concept-mode"),fixed=$("concept-fixed");
  for(const spec of concepts){const o=html(fixed,"option",spec.name);o.value=spec.id}
  function clear(){
-  seq++;if(worker)worker.terminate();worker=null;data=null;lastInput=null;$("concept-print").replaceChildren();$("concept-report").disabled=true;$("concept-economics-result").replaceChildren();
+  seq++;if(worker)worker.terminate();worker=null;data=null;preview=null;lastInput=null;$("concept-print").replaceChildren();$("concept-report").disabled=true;$("concept-economics-result").replaceChildren();
   $("concept-status").textContent="Konzeptsuche läuft – keine aktuellen Endergebnisse.";
   for(const id of ["concept-summary","concept-comparison","concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();
  }
@@ -31,11 +31,13 @@ export function makeConceptUI(getInput){
   if(fixed.selectedOptions[0]?.disabled)fixed.value="direct";
   clear();lastInput=structuredClone(input);const ticket=seq,w=new Worker("/co2-cycle-concept-worker.mjs",{type:"module"});worker=w;
   w.onmessage=({data:d})=>{
-   w.terminate();if(seq!==ticket||worker!==w)return;worker=null;
-   if(d.error){$("concept-status").textContent=d.error;return}
+   if(seq!==ticket||worker!==w||d.id!==ticket)return;
+   if(d.progress){renderProgress(d.progress);return}
+   w.terminate();worker=null;preview=null;
+   if(d.error){$("concept-summary").replaceChildren();for(const id of ["concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();$("concept-status").textContent=d.error;return}
    data=d.result;render();
   };
-  w.onerror=()=>{w.terminate();if(seq!==ticket||worker!==w)return;worker=null;$("concept-status").textContent="Konzeptmodul konnte nicht berechnet werden."};
+  w.onerror=()=>{if(seq!==ticket||worker!==w)return;clear();$("concept-status").textContent="Konzeptmodul konnte nicht berechnet werden."};
   w.postMessage({id:ticket,input,mode:mode.value,fixedId:fixed.value,previousId:previous,baseline});
  }
  let lastBaseline=null,ready=false;
@@ -45,7 +47,17 @@ export function makeConceptUI(getInput){
  for(const id of ["concept-max-mid","concept-pinch","concept-ejector-enabled","concept-ejector-eta","concept-suction-drop","concept-discharge-drop","concept-iwt-drop","concept-demand-mode","concept-cold-demand","concept-heat-demand"])$(id).onchange=rerun;
  function start(input,baseline){ready=true;lastBaseline=baseline;run(input,baseline)}
  function invalidate(){ready=false;lastBaseline=null;clear()}
- function setBackground(bg){background=bg;if(data?.selected)draw(data.selected)}
+ function setBackground(bg){background=bg;if(data?.selected||preview)draw(data?.selected||preview)}
+ function renderProgress(p){
+  const box=$("concept-summary");box.replaceChildren();preview=p.selected;
+  $("concept-status").textContent="Konzeptsuche läuft: "+p.completed+" / "+p.total+" Varianten untersucht. "+(preview?"Vorläufiger thermodynamisch geprüfter Betriebspunkt, kein Gesamtergebnis.":"Noch kein zulässiger Betriebspunkt gefunden.");
+  if(!preview)return;
+  const objective=lastInput.mode==="cold"?"EER":lastInput.mode==="energy"?"TER":"Heiz-COP";
+  html(box,"h3","Vorläufig: "+preview.name+" · "+objective+" "+fmt(preview.score));
+  table(box,["Hochdruck","Verdampfung","Qc","Q₀","Pel gesamt"],[[fmt(preview.high)+" bar(a)",fmt(preview.te)+" °C",fmt(preview.qc)+" kW",fmt(preview.q0)+" kW",fmt(preview.pTotal)+" kW"]]);
+  html(box,"p","Nur die bisher untersuchten Konzepte sind berücksichtigt. Bericht und Wirtschaftlichkeitsvergleich bleiben bis zum Abschluss gesperrt.");
+  draw(preview);
+ }
  function draw(r){
   const plot=$("concept-plot"),scheme=$("concept-schematic"),stateBox=$("concept-state"),componentBox=$("concept-components");
   plot.replaceChildren();scheme.replaceChildren();stateBox.replaceChildren();componentBox.replaceChildren();
@@ -112,6 +124,7 @@ export function makeConceptUI(getInput){
  function render(){
   const box=$("concept-summary"),comparison=$("concept-comparison");box.replaceChildren();comparison.replaceChildren();
   const {selected:r,best,rows}=data;
+  if(!r)for(const id of ["concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();
   $("concept-status").textContent=r?"Beste gefundene thermodynamische Variante – keine komponentenvalidierte Freigabe.":"Kein konvergierter Betriebspunkt im untersuchten Raster.";
   const objective=getInput().mode==="cold"?"EER":getInput().mode==="energy"?"TER":"Heiz-COP";
   if(r){

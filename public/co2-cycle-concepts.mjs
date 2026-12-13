@@ -364,7 +364,7 @@ export function createConceptEngine(model){
   const components=["Hauptverdichter","Gaskühler / Kondensator","Expansionsventil","Verdampfer"].map((label,i)=>({id:"c"+i,label,ports:[edges[i].from,edges[i].to]}));
   return {id:"direct",name:"Direktexpansion",parameters:{te:r.te,high:r.p/B,mid:0,outlet:r.states[2].t-K,alpha:0,evapSH:0,order:"flash-first"},te:r.te,high:r.p/B,mid:null,alpha:0,flash:0,q0Specific:r.q0,qcSpecific:r.qc,wSpecific:r.w,...sc,discharge:r.states[1].t-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",externalProfilesChecked:r.low.min!==null&&r.high.min!==null,nodes,edges,components,exchangers:[],low:r.low,highProfile:r.high,stages:[{name:"Hauptverdichter",flow:1,mass:r.flows.mass,suction:r.flows.suction,required:r.flows.displacement,pIn:r.states[0].p,pOut:r.states[1].p,discharge:r.states[1].t-K,models:r.bitzer.models,options:r.compressors,frequencyOptions}],balances:{mass:0,receiver:0,energy:r.qc-r.q0-r.w,internal:0}};
  }
- function optimize(input,{mode="auto",fixedId=null,previousId=null,baseline=null}={}){
+ function optimize(input,{mode="auto",fixedId=null,previousId=null,baseline=null,onProgress=null}={}){
   const x={...input,maxMid:input.maxMid??80,pinchInternal:input.pinchInternal??3,etaEjector:input.etaEjector??.21,suctionDrop:input.suctionDrop??0,dischargeDrop:input.dischargeDrop??0,iwtSuctionDrop:input.iwtSuctionDrop??0};
   if(!positive(x.maxMid)||x.maxMid>80||!positive(x.pinchInternal)||!positive(x.etaEjector)||x.etaEjector>.4)throw Error("Mitteldruck- oder IWT-Grenze ungültig.");
   if(![x.suctionDrop,x.dischargeDrop,x.iwtSuctionDrop].every(d=>finite(d)&&d>=0&&d<=5))throw Error("Druckverluste müssen zwischen 0 und 5 bar liegen.");
@@ -381,10 +381,15 @@ export function createConceptEngine(model){
   const evaps=a.evapMode==="manual"?[a.evap]:[maxTe,maxTe-4,maxTe-8,maxTe-12,baseline?.te].filter(v=>finite(v)&&v>=-40);
   const highs=a.highMode==="manual"?[a.high]:[...Array.from({length:Math.max(0,Math.floor((a.maxHigh-50)/10)+1)},(_,i)=>50+i*10),a.maxHigh,73.75,74,baseline?.p/B].filter(v=>finite(v)&&v<=a.maxHigh);
   const outlets=ctx.sink?[a.sinkIn+a.pinchHigh,a.sinkIn+a.pinchHigh+4,a.sinkIn+a.pinchHigh+10,baseline?.states[2].t-K].filter(finite):[a.outlet];
+  function progress(){
+   if(typeof onProgress!=="function"||mode!=="auto")return;
+   const valid=rows.filter(r=>r.status==="thermodynamic-screened");
+   onProgress({completed:rows.length,total:chosenSpecs.length,selected:selectConcept(valid,previousId,.002).selected??null});
+  }
   for(const spec of chosenSpecs){
    if(spec.id==="direct"&&!dual&&a.suctionDrop===0&&a.dischargeDrop===0){
     let r=baseline;if(!r)try{r=model.solve(input)}catch{}
-    const d=directBaseline(r,a);if(d){rows.push(d);continue}
+    const d=directBaseline(r,a);if(d){rows.push(d);progress();continue}
    }
    const best=[],seen=new Set();let tried=0;
    const at=(v,n)=>{
@@ -412,6 +417,7 @@ export function createConceptEngine(model){
     if(final&&used.size>=4)break;
    }
    rows.push(final?{...final,attempts:tried}:{id:spec.id,name:spec.name,status:"not-found",reason:"Kein konvergierter Betriebspunkt mit kontinuierlich passendem Modell-Hubvolumen im untersuchten Raster.",attempts:tried});
+   progress();
   }
   const valid=rows.filter(r=>r.status==="thermodynamic-screened").sort((a,b)=>b.score-a.score);
   const fallback=valid.find(r=>!r.ejector)||null;

@@ -5,7 +5,7 @@ self.onmessage=async ({data})=>{
  try{
   const {default:load}=await import("./vendor/coolprop-8.1.0/coolprop.js");
   const model=createModel(await load());
-  const result=createConceptEngine(model).optimize(input,{mode,fixedId,previousId,baseline});
+  const result=createConceptEngine(model).optimize(input,{mode,fixedId,previousId,baseline,onProgress:progress=>self.postMessage({id,progress})});
   self.postMessage({id,result});
  }catch(e){self.postMessage({id,error:String(e?.message||e)})}
 };
