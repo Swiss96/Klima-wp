@@ -98,3 +98,27 @@ test("enhanced heat pump pages preserve language, source and application enquiry
   assert.ok(!(await unsafe.text()).includes('value="<script>"'));
  }
 });
+
+test("expanded refrigeration and energy product journeys",async()=>{
+ const env={ENQUIRY_PUBLIC:"true"};
+ for(const host of ["klima-wp.de","klima-wp.at"]){
+  const cooling=await worker.fetch(new Request("https://"+host+"/co2-kaelteanlagen"),env),ch=await cooling.text();
+  assert.equal(cooling.status,200);assert.ok(ch.includes("28,7 m³/h"));assert.ok(ch.includes("system=CHILL&amp;concept=brine"));
+  const energy=await worker.fetch(new Request("https://"+host+"/co2-energiezentralen"),env),eh=await energy.text();
+  assert.equal(energy.status,200);assert.ok(eh.includes("135 kW"));assert.ok(eh.includes("system=ENERGY&amp;concept=recovery"));
+  for(const [system,concept,label] of [["CHILL","brine","Sole / Glykol"],["COOL","direct","Direktverdampfung"],["ENERGY","recovery","Wärmerückgewinnung"]]){
+   const f=await worker.fetch(new Request("https://"+host+"/co2/anfrage?system="+system+"&concept="+concept),env),h=await f.text();
+   assert.ok(h.includes('value="'+system+'" selected'));assert.ok(h.includes("Gewähltes Anlagenkonzept: "+label));assert.ok(h.includes("<details open>"));assert.ok(h.includes('name="kaltwasser_ruecklauf_c"'));assert.ok(h.includes('name="nk_leistung_kw"'));assert.ok(h.includes('name="wrg_leistung_kw"'));assert.ok(h.includes('type="file"'));
+  }
+  const bad=await worker.fetch(new Request("https://"+host+"/co2/anfrage?system=HEAT&concept=brine"),env);assert.ok(!(await bad.text()).includes("Gewähltes Anlagenkonzept:"));
+ }
+});
+test("expanded English high-temperature and waste heat pages",async()=>{
+ const env={ENQUIRY_PUBLIC:"true"};
+ for(const [path,needle,preset] of [["/high-temperature-heat-pumps","7.2 m³/h","application=process"],["/waste-heat-recovery","400 kW","source=waste&amp;application=process"]]){
+  const r=await worker.fetch(new Request("https://klima-wp.com"+path),env),h=await r.text();
+  assert.equal(r.status,200);assert.ok(h.includes(needle));assert.ok(h.includes(preset));assert.ok(h.includes("Illustrative calculation"));
+ }
+ const f=await worker.fetch(new Request("https://klima-wp.com/request-quotation?system=HEAT&source=waste&application=process"),env),h=await f.text();
+ assert.ok(h.includes('value="Waste heat"'));assert.ok(h.includes('value="Process heat"'));assert.ok(h.includes('type="file"'));
+});
