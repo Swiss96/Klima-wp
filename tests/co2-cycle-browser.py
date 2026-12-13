@@ -10,6 +10,28 @@ with sync_playwright() as p:
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(URL,wait_until="domcontentloaded")
     page.wait_for_selector("#n-power")
+    # Check linked temperature controls, including hard limits, via both UI input paths.
+    page.evaluate("""() => {
+      const change=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change'))};
+      const slide=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('input'))};
+      change('n-sourceOut','12');
+      if (+document.getElementById('n-sourceIn').value!==15) throw Error('Source coupling');
+      slide('r-sinkOut','8');
+      if (+document.getElementById('n-sinkIn').value!==5) throw Error('Sink coupling');
+      change('n-spread','15');
+      slide('r-sinkOut','8');
+      if (+document.getElementById('n-sinkOut').value!==20 || +document.getElementById('n-sinkIn').value!==5) throw Error('Coupling at hard bound');
+      change('n-spread','3');
+      change('n-sourceIn','10');change('n-sourceOut','5');
+      change('n-sinkIn','15');change('n-sinkOut','65');
+      for(const mode of ['cold','energy','heat']){
+        const b=document.querySelector('[data-mode="'+mode+'"]');b.click();
+        if(b.getAttribute('aria-pressed')!=='true')throw Error('Mode selection '+mode);
+      }
+      change('n-power','1500');
+      if (+document.getElementById('n-power').value!==1500) throw Error('Numeric power above slider range');
+      change('n-power','100');
+    }""")
     # Set a small deterministic manual case instead of waiting for every prior
     # slider event. This also exercises cancellation of obsolete requests.
     page.evaluate("""() => {
