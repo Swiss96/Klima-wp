@@ -46,6 +46,8 @@ with sync_playwright() as p:
     assert "100" in page.locator("#concept-summary").inner_text()
     # The reference energy diagram must include auxiliary electricity on the
     # input side and account for it as a non-useful output, not create energy.
+    assert page.locator("#cycle-energy text").count()==0
+    page.locator("#direct-reference > summary").click()
     page.wait_for_function("document.getElementById('cycle-energy').textContent.includes('P gesamt')",timeout=180000)
     labels=page.locator("#cycle-energy text").all_text_contents()
     def kw(prefix):
@@ -55,7 +57,7 @@ with sync_playwright() as p:
     assert kw("Verluste")>=5,labels
     assert "Freigabe" in page.locator("#concept-status").inner_text()
     assert page.locator("#concept-plot circle[role=button]").count()>=4
-    page.locator("#concept-graphs summary").click()
+    assert page.locator("#concept-graphs").evaluate("(e)=>e.open")
     page.locator("#concept-plot circle[role=button]").first.focus()
     page.keyboard.press("Enter")
     assert "kJ/kg" in page.locator("#concept-state").inner_text()
@@ -85,6 +87,8 @@ with sync_playwright() as p:
     assert page.locator("#concept-comparison tbody tr").count()>=9
     assert page.locator("#concept-status").inner_text().startswith("Beste gefundene")
     assert page.locator("#concept-plot circle[role=button]").count()>=4
+    assert page.locator("#concept-plot").is_visible()
+    assert page.locator("#cycle-energy text").count()==0
     print("Automatic default concept UI completed in",round(monotonic()-start,2),"seconds")
     assert not errors,errors
     browser.close()

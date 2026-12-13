@@ -56,15 +56,24 @@ function refresh(){
 }
 const worker=new Worker("/co2-cycle-worker.mjs",{type:"module"});
 worker.onmessage=({data})=>{
- if(data.diagram){diagram=data.diagram;draw();conceptUI.setBackground(diagram);return}
- if(data.diagramError)return;
+ if(data.diagram){diagram=data.diagram;draw();conceptUI.setBackground(diagram);if(data.diagramOnly){busy=false;dispatch()}return}
+ if(data.diagramError){if(data.diagramOnly){busy=false;dispatch()}return}
  busy=false;
  if(data.id===revision){result=data.result||null;$("cycle-status").textContent=data.error||"Berechnet · "+result.regime+" · BITZER-Vorprüfung bestanden, keine Herstellerfreigabe";render();startStudy()}
  dispatch();
 };
 worker.onerror=()=>{busy=false;pending=null;result=null;$("cycle-status").textContent="Berechnungsmodul konnte nicht geladen werden.";render()};
 function dispatch(){if(busy||!pending)return;busy=true;worker.postMessage(pending);pending=null}
-function schedule(){revision++;cancelStudy();conceptUI.invalidate();result=null;$("cycle-status").textContent="Berechnung läuft …";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{conceptUI.start({...input},null);pending={id:revision,input:{...input},maps:localMaps,supply:{voltageV:Number($("map-voltage").value),connection:$("map-connection").value.trim()}};dispatch()},200)}
+let referenceRequested=-1;
+function requestReference(){
+ if(!$("direct-reference").open||referenceRequested===revision)return;
+ referenceRequested=revision;$("cycle-status").textContent="Berechnung läuft …";
+ pending={id:revision,input:{...input},maps:localMaps,supply:{voltageV:Number($("map-voltage").value),connection:$("map-connection").value.trim()}};dispatch();
+}
+$("direct-reference").addEventListener("toggle",()=>{if($("direct-reference").open)requestReference()});
+function schedule(){revision++;cancelStudy();conceptUI.invalidate();result=null;$("cycle-status").textContent=$("direct-reference").open?"Berechnung läuft …":"Referenzrechnung beim Öffnen verfügbar.";render();clearTimeout(timer);pending=null;timer=setTimeout(()=>{conceptUI.start({...input},null);requestReference()},200)}
+// Generate the common EOS chart once; do not solve a hidden reference cycle.
+busy=true;worker.postMessage({diagramOnly:true});
 function cancelStudy(){
  if(studyWorker)studyWorker.terminate();
  studyWorker=null;study=null;studyPending=false;studyError=null;studyCurve=false;

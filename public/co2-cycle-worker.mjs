@@ -11,6 +11,11 @@ async function init(){
 }
 self.onmessage=async ({data})=>{
   const {id,input,maps,supply}=data;
+  if(data.diagramOnly){
+    try{if(!diagram)diagram=background(await init());self.postMessage({diagram,diagramOnly:true});}
+    catch(e){self.postMessage({diagramError:String(e?.message||e),diagramOnly:true});}
+    return;
+  }
   try{
     const m=await init();
     const result=m.solve(input);
