@@ -39,11 +39,20 @@ with sync_playwright() as p:
       const check=(id,v)=>{const e=document.getElementById(id);e.checked=v;e.dispatchEvent(new Event('change'))};
       select('evapMode','manual');select('highMode','manual');
       check('sourceKnown',false);check('sinkKnown',false);
-      select('n-evap','-10');select('n-high','95');select('n-outlet','35');select('n-power','100');
+      select('n-evap','-10');select('n-high','95');select('n-outlet','35');select('n-power','100');select('n-aux','5');
       select('concept-mode','fixed');select('concept-fixed','direct');
     }""")
     page.wait_for_function("document.getElementById('concept-report').disabled===false && document.getElementById('concept-summary').innerText.includes('Direktexpansion')",timeout=180000)
     assert "100" in page.locator("#concept-summary").inner_text()
+    # The reference energy diagram must include auxiliary electricity on the
+    # input side and account for it as a non-useful output, not create energy.
+    page.wait_for_function("document.getElementById('cycle-energy').textContent.includes('P gesamt')",timeout=180000)
+    labels=page.locator("#cycle-energy text").all_text_contents()
+    def kw(prefix):
+        label=next(s for s in labels if s.startswith(prefix+" "))
+        return float(label[len(prefix):].strip().split()[0].replace("’","").replace(",","." ))
+    assert abs(kw("Q₀")+kw("P gesamt")-kw("Qc")-kw("Verluste"))<=0.3,labels
+    assert kw("Verluste")>=5,labels
     assert "Freigabe" in page.locator("#concept-status").inner_text()
     assert page.locator("#concept-plot circle[role=button]").count()>=4
     page.locator("#concept-graphs summary").click()
