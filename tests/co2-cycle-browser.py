@@ -80,16 +80,17 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={"width":820,"height":1180},has_touch=True)
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
-    page.add_init_script("""() => {
+    page.add_init_script("""(() => {
       window.__conceptProgress=[];
       document.addEventListener("co2-concept-progress",e=>{
         window.__conceptProgress.push({...e.detail,ms:performance.now(),
           reportDisabled:document.getElementById("concept-report").disabled,
           points:document.querySelectorAll("#concept-plot circle[role=button]").length});
       });
-    }""")
+    })()""")
     start=monotonic()
     page.goto(URL,wait_until="domcontentloaded")
+    assert page.evaluate("Array.isArray(window.__conceptProgress)"), "Progress instrumentation was not initialized"
     page.wait_for_function("document.getElementById('concept-report').disabled===false",timeout=180000)
     assert page.locator("#concept-summary h3").count()>0
     assert page.locator("#concept-comparison tbody tr").count()>=9
