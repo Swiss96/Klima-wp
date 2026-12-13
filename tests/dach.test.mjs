@@ -145,3 +145,18 @@ test("planning browser script calculates real results and reacts to invalid inpu
  vol.form.valid=false;vol.listeners.input();assert.match(vol.out.textContent,/permitted ranges/);
  button.click();assert.equal(printed,true);assert.equal(entry.nextElementSibling.textContent,"Long project notes");
 });
+
+test("partner pages localize roles, clarify scope and prefill enquiry",async()=>{
+ const env={ENQUIRY_PUBLIC:"true"};
+ for(const [host,page,form,roleLabel,heading,calculator,checklist] of [
+  ["klima-wp.de","/fachpartner","/co2/anfrage","TGA-Planungsbüro","Klare Zuständigkeiten von Anfang an.","/planungsrechner","/projektcheckliste"],
+  ["klima-wp.at","/fachpartner","/co2/anfrage","HKLS-Planungsbüro","Klare Zuständigkeiten von Anfang an.","/planungsrechner","/projektcheckliste"],
+  ["klima-wp.com","/engineering-supply","/request-quotation","Engineering consultant","Clear responsibilities from the outset.","/engineering-calculators","/project-checklist"]
+ ]){
+  const p=await worker.fetch(new Request("https://"+host+page),env),html=await p.text();assert.equal(p.status,200);
+  assert.ok(html.includes(heading));assert.ok(html.includes('href="'+form+'?role=planner"'));assert.ok(html.includes('href="'+calculator+'"'));assert.ok(html.includes('href="'+checklist+'"'));assert.ok(html.includes("partner-faq"));
+  const r=await worker.fetch(new Request("https://"+host+form+"?role=planner"),env),body=await r.text();assert.equal(r.status,200);assert.ok(body.includes('value="'+roleLabel+'" selected'));assert.ok(body.includes('type="file"'));
+  const bad=await worker.fetch(new Request("https://"+host+form+"?role=unknown"),env);assert.ok(!(await bad.text()).includes('value="'+roleLabel+'" selected'));
+ }
+ const r=await worker.fetch(new Request("https://klima-wp.at/co2/anfrage?role=installer"),env);assert.ok((await r.text()).includes('value="Installationsunternehmen" selected'));
+});
