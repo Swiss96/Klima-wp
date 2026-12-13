@@ -160,3 +160,18 @@ test("partner pages localize roles, clarify scope and prefill enquiry",async()=>
  }
  const r=await worker.fetch(new Request("https://klima-wp.at/co2/anfrage?role=installer"),env);assert.ok((await r.text()).includes('value="Installationsunternehmen" selected'));
 });
+
+test("regional SEO metadata, linked guides and reciprocal alternates",async()=>{
+ const env={ENQUIRY_PUBLIC:"true"};
+ for(const [host,phrase] of [["klima-wp.de","deutsche TGA- und Prozesswärmeprojekte"],["klima-wp.at","österreichische HKLS- und Nahwärmeprojekte"]]){
+  const p=await worker.fetch(new Request("https://"+host+"/co2-waermepumpen"),env),h=await p.text();assert.equal(p.status,200);assert.ok(h.includes(phrase));assert.ok(h.includes('/wissen/gewerbliche-warmwasserbereitung'));assert.ok(h.includes('/wissen/waermenetze'));
+  for(const [path,english] of [["/wissen/gewerbliche-warmwasserbereitung","/commercial-hot-water"],["/wissen/waermenetze","/district-heating"],["/planungsrechner","/engineering-calculators"]]){
+   const a=await worker.fetch(new Request("https://"+host+path),env),b=await a.text();assert.equal(a.status,200);assert.ok(b.includes('hreflang="en" href="https://klima-wp.com'+english+'"'));assert.match(a.headers.get("X-Robots-Tag"),/noindex/);
+   const c=await worker.fetch(new Request("https://klima-wp.com"+english),env),d=await c.text();assert.equal(c.status,200);assert.ok(d.includes('hreflang="de-DE" href="https://klima-wp.de'+path+'"'));assert.ok(d.includes('hreflang="de-AT" href="https://klima-wp.at'+path+'"'));assert.ok(d.includes('hreflang="en" href="https://klima-wp.com'+english+'"'));
+  }
+ }
+ const de=await (await worker.fetch(new Request("https://klima-wp.de/fachpartner"),env)).text();
+ const at=await (await worker.fetch(new Request("https://klima-wp.at/fachpartner"),env)).text();
+ assert.ok(de.includes("CO₂-Systempartner für TGA-Planer und SHK-Fachbetriebe"));assert.ok(at.includes("CO₂-Systempartner für HKLS und Kältetechnik"));
+ const intl=await (await worker.fetch(new Request("https://klima-wp.com/"),env)).text();assert.ok(intl.includes('href="/commercial-hot-water"'));assert.ok(intl.includes('href="/district-heating"'));
+});
