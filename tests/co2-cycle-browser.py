@@ -1,10 +1,14 @@
 """Actual UI smoke test; no external form submissions or deployment."""
 from playwright.sync_api import sync_playwright
 from time import monotonic
+from os import environ
 
 URL="http://127.0.0.1:8765/co2-kreisprozess-simulator.html"
 with sync_playwright() as p:
-    browser=p.chromium.launch()
+    engine=environ.get("CO2_TEST_BROWSER","chromium")
+    assert engine in ("chromium","webkit"),engine
+    print("Browser engine:",engine)
+    browser=getattr(p,engine).launch()
     page=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,device_scale_factor=2)
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
