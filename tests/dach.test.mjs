@@ -85,3 +85,16 @@ test("international enquiry forwards country and forces HEAT",async()=>{
  }}});
  assert.equal(r.status,200);assert.equal((await r.json()).reference,"TEST");
 });
+
+test("enhanced heat pump pages preserve language, source and application enquiry selection",async()=>{
+ const env={ENQUIRY_PUBLIC:"true"};
+ for(const [host,product,form,source,app,flow] of [["klima-wp.de","/co2-waermepumpen","/co2/anfrage","Prozessabwärme","Prozesswärme","43,0"],["klima-wp.at","/co2-waermepumpen","/co2/anfrage","Prozessabwärme","Prozesswärme","43,0"],["klima-wp.com","/industrial-heat-pumps","/request-quotation","Waste heat","Process heat","43.0"]]){
+  const r=await worker.fetch(new Request("https://"+host+product),env),html=await r.text();
+  assert.equal(r.status,200);assert.ok(html.includes(flow));assert.ok(html.includes("14,3")||html.includes("14.3"));assert.ok(html.includes("system=HEAT&amp;source=waste"));assert.ok(html.includes("system=HEAT&amp;application=process"));
+  const f=await worker.fetch(new Request("https://"+host+form+"?system=HEAT&source=waste&application=process"),env),body=await f.text();
+  assert.equal(f.status,200);assert.ok(body.includes('name="waermequelle" maxlength="150" value="'+source+'"'));assert.ok(body.includes('name="waermeanwendung" maxlength="150" value="'+app+'"'));assert.ok(body.includes("<details open>"));assert.ok(body.includes('type="file"'));
+  if(host!=="klima-wp.com")assert.ok(body.includes('value="HEAT" selected'));
+  const unsafe=await worker.fetch(new Request("https://"+host+form+"?source=%3Cscript%3E&application=invalid"),env);
+  assert.ok(!(await unsafe.text()).includes('value="<script>"'));
+ }
+});
