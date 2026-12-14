@@ -51,6 +51,14 @@ with sync_playwright() as p:
     assert page.locator("#concept-summary .concept-key-metrics > div").count()==6
     assert page.locator("#concept-technical-details").evaluate("(e)=>!e.open")
     assert page.locator("#concept-plot").is_visible()
+    page.wait_for_selector("#concept-plot .concept-curve-label[data-kind=temp]",timeout=60000,state="attached")
+    assert page.locator("#concept-plot .concept-curve-label[data-kind=entropy]").count()>0
+    assert page.locator("#concept-plot .concept-point-label").count()>=4
+    assert page.locator("#concept-symbols [data-symbol=compressor]").count()>=1
+    assert page.locator("#concept-symbols [data-symbol=valve]").count()>=1
+    flow=page.locator("#concept-energy-flow svg").evaluate("(e)=>Object.fromEntries(Object.entries(e.dataset).map(([k,v])=>[k,Number(v)]))")
+    assert abs(flow["q0"]+flow["pel"]-flow["qc"]-flow["loss"])<1e-5,flow
+    assert flow["loss"]>=5,flow
     assert page.locator("#concept-plot").evaluate("(e)=>!!(e.compareDocumentPosition(document.getElementById('concept-technical')) & Node.DOCUMENT_POSITION_FOLLOWING)")
     # The reference energy diagram must include auxiliary electricity on the
     # input side and account for it as a non-useful output, not create energy.

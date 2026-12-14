@@ -13,6 +13,65 @@ function table(parent,heads,rows){
 }
 function metrics(parent,entries){const grid=html(parent,"dl");grid.className="concept-key-metrics";for(const [key,value] of entries){const cell=html(grid,"div");html(cell,"dt",key);html(cell,"dd",value)}}
 const X=h=>65+(h+50)/850*625,Y=p=>455-Math.log(p/5)/Math.log(145/5)*415;
+
+function drawEnergy(parent,r,x){
+ parent.replaceChildren();
+ const absolute=r.mass!==null,unit=absolute?"kW":"kJ/kg";
+ const q0=absolute?r.q0:r.q0Specific/1000,qc=absolute?r.qc:r.qcSpecific/1000;
+ const pel=absolute?r.pTotal:r.wSpecific/1000/x.etaMotor;
+ const loss=pel-(absolute?r.mass*r.wSpecific/1000:r.wSpecific/1000);
+ if(![q0,qc,pel,loss].every(Number.isFinite)||loss< -1e-6)return;
+ const v=svg(parent,"svg",{viewBox:"0 0 360 220",role:"img","aria-label":"Energieflussbilanz des ausgewählten Konzepts","data-q0":q0,"data-qc":qc,"data-pel":pel,"data-loss":Math.max(0,loss)});
+ const scale=38/Math.max(qc,q0+pel),f=(a,b,c,d,w,color)=>svg(v,"path",{d:"M"+a+" "+b+" L"+c+" "+d,stroke:color,"stroke-width":Math.max(0,w*scale),fill:"none"});
+ f(15,66,135,66,q0,"#1977b2");f(15,150,135,150,pel,"#d69a25");f(225,66,345,66,qc,"#bb3a38");f(225,150,345,150,loss,"#718590");
+ svg(v,"rect",{x:135,y:42,width:90,height:130,rx:9,fill:"#153745"});
+ svg(v,"text",{x:180,y:101,fill:"#fff","font-size":16,"font-weight":700,"text-anchor":"middle"},"R744");
+ svg(v,"text",{x:180,y:119,fill:"#fff","font-size":10,"text-anchor":"middle"},"Kreisprozess");
+ for(const [a,b,name,w,color] of [[15,32,"Q₀ Kälte",q0,"#1977b2"],[15,119,"P elektrisch",pel,"#986713"],[345,32,"Qc Wärme",qc,"#bb3a38"],[345,119,"Verluste",loss,"#536570"]]){
+  const align=a<180?"start":"end";svg(v,"text",{x:a,y:b,"text-anchor":align,fill:color,"font-size":11},name);svg(v,"text",{x:a,y:b+15,"text-anchor":align,fill:color,"font-size":12,"font-weight":700},fmt(w)+" "+unit);
+ }
+ svg(v,"text",{x:180,y:202,"text-anchor":"middle","font-size":11,fill:"#42616f"},"Q₀ + P elektrisch = Qc + Verluste");
+ if(absolute&&x.mode==="energy")html(parent,"p","Nutzwärme "+fmt(r.usefulHeat)+" kW · Nutzkälte "+fmt(r.usefulCold)+" kW · nicht genutzte Wärme "+fmt(r.rejectedHeat)+" kW. Qc und Q₀ im Diagramm sind Bruttoleistungen.");
+ html(parent,"p",absolute?"Verluste = Motorverluste und separat modellierte Hilfsenergie; keine zusätzliche Nutzwärme.":"Spezifische Bilanz ohne absolute Leistungsvorgabe und ohne Hilfsenergie.");
+}
+function componentSymbol(parent,c,map){
+ const card=html(parent,"div");card.className="concept-symbol-card";
+ const v=svg(card,"svg",{viewBox:"0 0 100 65",role:"img","aria-label":c.label});
+ const stroke="#153745",base={stroke,fill:"#fff","stroke-width":2,"stroke-linejoin":"round"};
+ const line=(x1,y1,x2,y2)=>svg(v,"line",{x1,y1,x2,y2,stroke,"stroke-width":2});
+ const path=d=>svg(v,"path",{...base,d});
+ const name=c.label.toLowerCase();
+ let type="line";
+ if(name.includes("verdichter")){type="compressor";line(7,32,30,32);line(70,32,93,32);svg(v,"circle",{...base,cx:50,cy:32,r:20});path("M39 19 L62 32 L39 45 Z")}
+ else if(name.includes("sammler")){type="receiver";line(7,32,32,32);line(50,4,50,13);line(50,52,50,61);svg(v,"rect",{...base,x:32,y:12,width:36,height:42,rx:12});line(33,38,67,38)}
+ else if(name.includes("ejektor")){type="ejector";line(4,32,20,32);line(47,4,47,22);line(80,32,96,32);path("M20 17 L50 27 L80 17 L80 47 L50 37 L20 47 Z");path("M20 26 L43 32 L20 38 Z")}
+ else if(/ventil|bypass/.test(name)){type="valve";line(7,32,27,32);line(73,32,93,32);path("M27 18 L50 32 L27 46 Z M73 18 L50 32 L73 46 Z")}
+ else if(/iwt|kühler|kondensator|verdampfer/.test(name)){type="exchanger";line(7,32,28,32);line(72,32,93,32);svg(v,"rect",{...base,x:28,y:12,width:44,height:40,rx:3});path("M34 42 L42 22 L50 42 L58 22 L66 42");if(name.includes("iwt")){line(40,3,40,12);line(60,52,60,62)}}
+ else if(name.includes("mischung")){type="junction";line(8,32,92,32);line(50,8,50,32);svg(v,"circle",{cx:50,cy:32,r:4,fill:stroke})}
+ else{line(8,32,92,32);path("M43 24 L57 32 L43 40")}
+ card.dataset.symbol=type;
+ html(card,"strong",c.label);
+ html(card,"small","Zustände: "+c.ports.map(p=>map.get(p)?.num??"–").join(" · "));
+}
+function curveLabels(plot,background,occupied){
+ if(!background)return;
+ const seen=new Set();
+ const free=(x,y,w,h)=>x>68&&x+w<690&&y-h>40&&y<455&&!occupied.some(o=>x<o.x+o.w+2&&x+w+2>o.x&&y-h<o.y+o.h+2&&y+2>o.y);
+ for(const l of background.lines||[]){
+  if(!["temp","entropy","quality"].includes(l.kind))continue;
+  const key=l.kind+l.label;if(seen.has(key))continue;
+  const caption=l.kind==="entropy"?"s "+l.label:l.kind==="quality"?"x "+l.label:l.label;
+  const w=caption.length*5.5;
+  const points=[...l.points].filter(([h,p])=>Number.isFinite(h)&&Number.isFinite(p)&&p>5&&p<145);
+  const target=l.kind==="temp"?105:l.kind==="entropy"?12:22;
+  points.sort((a,b)=>Math.abs(Math.log(a[1]/target))-Math.abs(Math.log(b[1]/target)));
+  for(const [h,p] of points){const x=X(h)+3,y=Y(p)-3;if(!free(x,y,w,10))continue;
+   svg(plot,"text",{x,y,"font-size":10,fill:l.kind==="temp"?"#866444":l.kind==="entropy"?"#55788b":"#64748b",stroke:"#fff","stroke-width":2,"paint-order":"stroke",class:"concept-curve-label","data-kind":l.kind},caption);
+   occupied.push({x,y:y-10,w,h:10});seen.add(key);break;
+  }
+ }
+}
+
 export function makeConceptUI(getInput){
  let worker=null,seq=0,previous=null,previousSnapshot=null,data=null,background=null,lastInput=null,preview=null;
  const mode=$("concept-mode"),fixed=$("concept-fixed");
@@ -20,7 +79,7 @@ export function makeConceptUI(getInput){
  function clear(){
   seq++;if(worker)worker.terminate();worker=null;data=null;preview=null;lastInput=null;$("concept-print").replaceChildren();$("concept-report").disabled=true;$("concept-economics-result").replaceChildren();
   $("concept-status").dataset.phase="pending";$("concept-status").textContent="Konzeptsuche läuft – keine aktuellen Endergebnisse.";
-  for(const id of ["concept-summary","concept-technical","concept-comparison","concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();
+  for(const id of ["concept-summary","concept-technical","concept-comparison","concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();
  }
  function run(input,baseline=null){
   const energy=input.mode==="energy";
@@ -35,7 +94,7 @@ export function makeConceptUI(getInput){
    if(seq!==ticket||worker!==w||d.id!==ticket)return;
    if(d.progress){renderProgress(d.progress);return}
    w.terminate();worker=null;preview=null;
-   if(d.error){$("concept-summary").replaceChildren();for(const id of ["concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();$("concept-status").textContent=d.error;return}
+   if(d.error){$("concept-summary").replaceChildren();for(const id of ["concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();$("concept-status").textContent=d.error;return}
    data=d.result;render();
   };
   w.onerror=()=>{if(seq!==ticket||worker!==w)return;clear();$("concept-status").textContent="Konzeptmodul konnte nicht berechnet werden."};
@@ -64,11 +123,13 @@ export function makeConceptUI(getInput){
  function draw(r){
   const plot=$("concept-plot"),scheme=$("concept-schematic"),stateBox=$("concept-state"),componentBox=$("concept-components");
   plot.replaceChildren();scheme.replaceChildren();stateBox.replaceChildren();componentBox.replaceChildren();
+  drawEnergy($("concept-energy-flow"),r,lastInput);
+  const symbols=$("concept-symbols");symbols.replaceChildren();
   svg(plot,"rect",{x:0,y:0,width:720,height:510,fill:"#fff"});
   for(let h=0;h<=800;h+=100){svg(plot,"line",{x1:X(h),x2:X(h),y1:40,y2:455,stroke:"#e3e9eb"});svg(plot,"text",{x:X(h),y:475,"text-anchor":"middle","font-size":12},h)}
   for(const p of [5,10,20,30,40,60,80,100,120,140]){svg(plot,"line",{x1:65,x2:690,y1:Y(p),y2:Y(p),stroke:"#e3e9eb"});svg(plot,"text",{x:55,y:Y(p)+4,"text-anchor":"end","font-size":12},p)}
   svg(plot,"text",{x:380,y:500,"text-anchor":"middle","font-size":13},"Enthalpie h [kJ/kg]");svg(plot,"text",{x:12,y:250,transform:"rotate(-90 12 250)","text-anchor":"middle","font-size":13},"Druck [bar(a)]");
-  if(background)for(const l of background.lines||[]){if(!l.points?.length)continue;svg(plot,"polyline",{points:l.points.map(([h,p])=>X(h)+","+Y(p)).join(" "),stroke:l.kind==="sat"?"#718590":"#d6dfe2","stroke-width":l.kind==="sat"?1.8:.6,fill:"none"})}
+  if(background)for(const l of background.lines||[]){if(!l.points?.length)continue;svg(plot,"polyline",{points:l.points.map(([h,p])=>X(h)+","+Y(p)).join(" "),stroke:l.kind==="sat"?"#718590":l.kind==="temp"?"#e1cdb9":l.kind==="entropy"?"#c8dbe3":"#d6dfe2","stroke-width":l.kind==="sat"?1.8:.75,fill:"none"})}
   const map=new Map(r.nodes.map((s,i)=>[s.id,{...s,num:i+1}]));
   for(const e of r.edges){const a=map.get(e.from),b=map.get(e.to);if(!a||!b)continue;
    const x1=X(a.h/1000),y1=Y(a.p/1e5),x2=X(b.h/1000),y2=Y(b.p/1e5);
@@ -77,7 +138,28 @@ export function makeConceptUI(getInput){
   }
   const show=s=>{stateBox.replaceChildren();html(stateBox,"h3",s.num+" · "+s.label);table(stateBox,["T °C","p bar(a)","h kJ/kg","s kJ/(kg·K)","ρ kg/m³","Dampfgehalt","Massenstrom kg/h","Zustand"],[[fmt(s.t-273.15),fmt(s.p/1e5),fmt(s.h/1000),fmt(s.s/1000,3),fmt(s.rho),s.q===null?"–":fmt(s.q*100)+" %",r.mass===null?"–":fmt(r.mass*s.m*3600),s.phase]])};
   // Multiple states can coincide physically. The state table below lists every ID.
-  for(const s of map.values()){const c=svg(plot,"circle",{cx:X(s.h/1000),cy:Y(s.p/1e5),r:4.5,fill:"#153745",stroke:"#fff",tabindex:0,role:"button","aria-label":s.num+" "+s.label});svg(c,"title",{},s.num+" "+s.label);c.addEventListener("click",()=>show(s));c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")show(s)});svg(plot,"text",{x:X(s.h/1000)+7,y:Y(s.p/1e5)-6,"font-size":10,fill:"#153745"},s.num)}
+  const occupied=[];
+  for(const s of map.values())occupied.push({x:X(s.h/1000)-6,y:Y(s.p/1e5)-6,w:12,h:12});
+  for(const s of map.values()){
+   const cx=X(s.h/1000),cy=Y(s.p/1e5);
+   const c=svg(plot,"circle",{cx,cy,r:4.5,fill:"#153745",stroke:"#fff",tabindex:0,role:"button","aria-label":s.num+" "+s.label});svg(c,"title",{},s.num+" "+s.label);c.addEventListener("click",()=>show(s));c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show(s)}});
+   const w=String(s.num).length*7+6;
+   let pos;
+   outer:for(const radius of [12,24,36,48,60,72,84,96,108])for(const angle of [-Math.PI/4,-3*Math.PI/4,Math.PI/4,3*Math.PI/4,0,Math.PI,-Math.PI/2,Math.PI/2]){
+    const x=cx+Math.cos(angle)*radius-w/2,y=cy+Math.sin(angle)*radius-7;
+    if(x<68||x+w>690||y<40||y+14>455||occupied.some(o=>x<o.x+o.w+2&&x+w+2>o.x&&y<o.y+o.h+2&&y+16>o.y))continue;
+    pos={x,y,w,h:14};break outer;
+   }
+   if(!pos)continue;
+   occupied.push(pos);
+   svg(plot,"line",{x1:cx,y1:cy,x2:pos.x+w/2,y2:pos.y+7,stroke:"#8295a0","stroke-width":.8,"pointer-events":"none"});
+   const group=svg(plot,"g",{class:"concept-point-label",cursor:"pointer"});
+   svg(group,"rect",{x:pos.x,y:pos.y,width:w,height:14,rx:3,fill:"#fff",stroke:"#8295a0","stroke-width":.6});
+   svg(group,"text",{x:pos.x+w/2,y:pos.y+10.5,"font-size":10,fill:"#153745","text-anchor":"middle"},s.num);
+   group.addEventListener("click",()=>show(s));
+  }
+  curveLabels(plot,background,occupied);
+  for(const c of r.components)componentSymbol(symbols,c,map);
   const groups=new Map();for(const s of map.values()){const key=Math.round(s.p);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s)}
   const levels=[...groups.entries()].sort((a,b)=>b[0]-a[0]),positions=new Map();
   svg(scheme,"rect",{x:0,y:0,width:900,height:340,fill:"#fff"});
@@ -120,14 +202,14 @@ export function makeConceptUI(getInput){
    ["Pinch Verdampfer / Gaskühler / IWT",fmt(x.pinchEvap)+" / "+fmt(x.pinchHigh)+" / "+fmt(x.pinchInternal)+" K"],
    ["Gas-Ejektor Modell",x.enableEjector?"Aktiv · "+fmt(x.etaEjector*100,0)+" % Arbeitsrückgewinnung":"Aus"],["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],["Hilfsenergie",fmt(x.aux)+" kW"],["Saugleitung / Druckleitung / zusätzlicher IWT-Verlust",fmt(x.suctionDrop,2)+" / "+fmt(x.dischargeDrop,2)+" / "+fmt(x.iwtSuctionDrop,2)+" bar"]
   ]);
-  for(const id of ["concept-summary","concept-plot","concept-technical","concept-schematic","concept-components","concept-comparison","concept-economics-result"]){const clone=$(id).cloneNode(true);clone.removeAttribute("id");report.append(clone);}
+  for(const id of ["concept-summary","concept-plot","concept-energy-flow","concept-technical","concept-symbols","concept-schematic","concept-components","concept-comparison","concept-economics-result"]){const clone=$(id).cloneNode(true);clone.removeAttribute("id");report.append(clone);}
   html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Äquivalente Leitungsdruckverluste als Modellannahmen; keine bestätigten Wärmeübertrager-Druckverlust-, Teillast- oder Komponentenkennfelder. Verdichter: geometrische Frequenzvorauswahl gemäss AT-744-2, maximal 50 Hz, keine Betriebspunktfreigabe. Ejektor: theoretische Arbeitsrückgewinnung, kein Gerätekennfeld. Zweistufenmodell mit nutzbarer Zwischenkühlung theoretisch. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
   window.print();
  };
  function render(){
   const overview=$("concept-summary"),box=$("concept-technical"),comparison=$("concept-comparison");overview.replaceChildren();box.replaceChildren();comparison.replaceChildren();
   const {selected:r,best,rows}=data;
-  if(!r)for(const id of ["concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();
+  if(!r)for(const id of ["concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();
   $("concept-status").dataset.phase="complete";
   $("concept-status").textContent=r?"Beste gefundene thermodynamische Variante – keine komponentenvalidierte Freigabe.":"Kein konvergierter Betriebspunkt im untersuchten Raster.";
   const objective=getInput().mode==="cold"?"EER":getInput().mode==="energy"?"TER":"Heiz-COP";
