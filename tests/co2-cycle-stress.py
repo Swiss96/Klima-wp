@@ -33,7 +33,8 @@ CASES=[
  ("Unmoeglicher-HD",dict(evapMode="manual",highMode="manual",sourceKnown=False,sinkKnown=False,evap=5,high=6,outlet=30,power=100)),
  ("Unmoegliche-Nutzlast",dict(mode="energy",demandMode="absolute",coldDemand=100,heatDemand=10000,sourceIn=12,sourceOut=7,sinkIn=15,sinkOut=45,power=1)),
  ("Pel-Vorgabe",dict(power=100,powerType="pel",aux=3)),
- ("Ejektor-aus",dict(power=100,enableEjector=False))
+ ("Ejektor-aus",dict(power=100,enableEjector=False)),
+ ("Prozess105-130bar",dict(sourceIn=25,sourceOut=20,sinkIn=20,sinkOut=105,power=100,maxHigh=130))
 ]
 BASE=dict(suctionDrop=.2,dischargeDrop=.5,iwtSuctionDrop=.1,maxMid=80,pinchInternal=3,etaEjector=.21)
 def close(a,b,atol=1e-5,rtol=1e-7):
@@ -141,6 +142,7 @@ with sync_playwright() as p:
             a=page.evaluate("x=>window.auditRun(x)",x)
             r=a["result"]
             rows=[v for v in r["rows"] if v["status"]=="thermodynamic-screened"]
+            item["selected"]=({k:r["selected"].get(k) for k in ["id","score","te","high","mid","discharge","pTotal","parameters"]} if r["selected"] else None)
             item.update(tested=a["tested"],coarse_valid=a["valid"],concepts=[{"id":v["id"],"score":v["score"],"attempts":v.get("attempts")} for v in rows],attempts=sum(v.get("attempts",0) for v in r["rows"]),improvements=a["better"],search_errors=a["errors"])
             for row in rows:
                 item["issues"] += [row["id"]+": "+s for s in check_row(row,x)]

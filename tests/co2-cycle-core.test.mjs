@@ -141,3 +141,8 @@ test("extra hardware is selected only when its model advantage exceeds switching
  assert.equal(selectConcept([a,{...b,score:NaN}]).best.id,"simple");
 });
 
+
+import {evaporationGrid} from "../public/co2-cycle-concepts.mjs";
+test("automatic evaporation grid spans full model domain and preserves manual input",()=>{
+ const t=evaporationGrid(17);assert.equal(t[0],17);assert.equal(t.at(-1),-40);assert.ok(t.includes(1));assert.ok(t.includes(-11));assert.ok(t.every((v,i)=>i===0||t[i-1]-v<=4));assert.deepEqual(evaporationGrid(17,-3.25),[-3.25]);assert.deepEqual(evaporationGrid(-41),[]);assert.deepEqual(evaporationGrid(40).slice(0,1),[30]);
+});

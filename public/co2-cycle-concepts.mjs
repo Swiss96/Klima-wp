@@ -21,6 +21,15 @@ export const unavailable=Object.freeze([
 ]);
 const finite=Number.isFinite;
 const positive=v=>finite(v)&&v>0;
+// Full model domain, sampled at <=4 K intervals; not a continuous global proof.
+export function evaporationGrid(maximum,manual=null){
+ if(manual!==null)return finite(manual)&&manual>=-40&&manual<=30?[manual]:[];
+ if(!finite(maximum)||maximum< -40)return [];
+ const top=Math.min(30,maximum),values=[top];
+ for(let t=top-4;t> -40;t-=4)values.push(t);
+ if(top> -40)values.push(-40);
+ return values;
+}
 const mix=(a,b,ma,mb)=>(a*ma+b*mb)/(ma+mb);
 export function receiverSplit({hgc,hL,hV,h1,hP,hE,alpha,suction}){
  // Receiver, two internal heat duties and low-pressure mixing solved simultaneously.
@@ -376,8 +385,8 @@ export function createConceptEngine(model){
   if(!chosenSpecs.length)throw Error("Kein unterstütztes festes Konzept gewählt.");
   // Separate searches per topology, no thresholds decide which is preferred.
   const maxTe=a.evapMode==="manual"?a.evap:Math.min(30,a.sourceOut-a.pinchEvap);
-  const evaps=a.evapMode==="manual"?[a.evap]:[maxTe,maxTe-4,maxTe-8,maxTe-12,baseline?.te].filter(v=>finite(v)&&v>=-40);
-  const highs=a.highMode==="manual"?[a.high]:[...Array.from({length:Math.max(0,Math.floor((a.maxHigh-50)/10)+1)},(_,i)=>50+i*10),a.maxHigh,73.75,74,baseline?.p/B].filter(v=>finite(v)&&v<=a.maxHigh);
+  const evaps=a.evapMode==="manual"?evaporationGrid(maxTe,a.evap):[...evaporationGrid(maxTe),baseline?.te].filter(v=>finite(v)&&v>=-40&&v<=maxTe);
+  const highs=a.highMode==="manual"?[a.high]:[...Array.from({length:Math.max(0,Math.floor((a.maxHigh-50)/10)+1)},(_,i)=>50+i*10),42,46,a.maxHigh,a.maxHigh-a.dischargeDrop,73.75,74,baseline?.p/B].filter(v=>finite(v)&&v>0&&v<=a.maxHigh);
   const outlets=ctx.sink?[a.sinkIn+a.pinchHigh,a.sinkIn+a.pinchHigh+4,a.sinkIn+a.pinchHigh+10,baseline?.states[2].t-K].filter(finite):[a.outlet];
   function progress(){
    if(typeof onProgress!=="function"||mode!=="auto")return;
@@ -397,8 +406,9 @@ export function createConceptEngine(model){
    for(const te of new Set(evaps))for(const high of new Set(highs)){
     let pl;try{pl=cp("P","T",te+K,"Q",1)/B}catch{continue}
     if(!spec.staged&&(!spec.ejector||spec.parallel)&&!canCompress(withIwt(a,spec.suction),pl*B,high*B))continue;
+    // Prune only pressure-infeasible candidates, including both stages of serial compression.
     const top=Math.min(a.maxMid,73.7,high-1),mids=spec.ejector==="low-lift"?[1,2,3,4,6,8].map(d=>pl+d).filter(p=>p<top):spec.ejector?[2,4,6,10,15].map(d=>pl+d).filter(p=>p<top):spec.staged?[.15,.25,.35,.45,.55,.65,.75,.85].map(f=>pl+(top-pl)*f):spec.receiver?[.25,.5,.75].map(f=>pl+(top-pl)*f):[0];
-    for(const mid of mids)for(const outlet of new Set(spec.staged&&ctx.sink?[...outlets,a.sinkIn+a.pinchHigh+15,a.sinkIn+a.pinchHigh+25]:outlets))for(const alpha of spec.ejector?(spec.parallel?[.5,1]:[1]):spec.parallel?[.5,1]:[0])for(const evapSH of spec.ejector?(spec.parallel?[a.superheat]:[0,a.superheat/2,a.superheat]):spec.suction?[0,a.superheat/2]:[0])for(const order of spec.parallel&&spec.suction?["flash-first","suction-first"]:["flash-first"])at({te,high,mid,outlet,alpha,evapSH,order},8);
+    for(const mid of mids.filter(m=>!spec.staged||(canCompress(a,pl*B,m*B)&&canCompress(a,m*B,high*B))))for(const outlet of new Set(spec.staged&&ctx.sink?[...outlets,a.sinkIn+a.pinchHigh+15,a.sinkIn+a.pinchHigh+25]:outlets))for(const alpha of spec.ejector?(spec.parallel?[.5,1]:[1]):spec.parallel?[.5,1]:[0])for(const evapSH of spec.ejector?(spec.parallel?[a.superheat]:[0,a.superheat/2,a.superheat]):spec.suction?[0,a.superheat/2]:[0])for(const order of spec.parallel&&spec.suction?["flash-first","suction-first"]:["flash-first"])at({te,high,mid,outlet,alpha,evapSH,order},8);
    }
    for(const r of best.slice(0,4)){
     const v=r.parameters;
