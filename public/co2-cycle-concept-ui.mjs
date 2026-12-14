@@ -79,7 +79,7 @@ export function makeConceptUI(getInput){
  for(const spec of concepts){const o=html(fixed,"option",spec.name);o.value=spec.id}
 
  const limitFields=[
-  ["concept-max-mid","Mitteldruck-Obergrenze",1,80,80,"bar(a)"],
+  ["concept-max-mid","Maximaler Mitteldruck",1,80,80,"bar(a)"],
   ["concept-pinch","Minimaler IWT-Pinch",.5,15,3,"K"],
   ["concept-ejector-eta","Ejektor-Arbeitsrückgewinnung",1,40,21,"%"],
   ["concept-suction-drop","Saugleitungs-Druckverlust",0,5,.2,"bar"],
@@ -286,12 +286,13 @@ export function makeConceptUI(getInput){
    previous=r.id;previousSnapshot={id:r.id};
    if(r.ejector){
     const e=r.ejector;
-    html(box,"p","Theoretischer Ejektor-Betriebspunkt. Keine bestätigte Baugrösse, Kennfeldfreigabe oder Teillastregelung. Konventionellen Rückfallbetrieb separat auslegen.");
+    html(box,"p","Der Ejektor wird mit einer angenommenen Arbeitsrückgewinnung berechnet. Der errechnete Vorteil ist theoretisch.");
     table(box,["Druckanhebung","Entrainment Ratio","Treibanteil","Ansauganteil Verdampfer","Treibmassenstrom","Ansaugmassenstrom"],[[fmt(e.liftBar)+" bar",fmt(e.entrainment,3),fmt(e.beta*100,1)+" %",fmt(e.suctionFraction*100,1)+" %",e.motiveMass===null?"–":fmt(e.motiveMass)+" kg/h",e.suctionMass===null?"–":fmt(e.suctionMass)+" kg/h"]]);
     if(data.fallback)html(box,"p","Beste gefundene Variante ohne Ejektor: "+data.fallback.name+" · "+objective+" "+fmt(data.fallback.score)+". Modellvorteil "+fmt((r.score/data.fallback.score-1)*100)+" %.");
     html(box,"p","Arbeitsrückgewinnung: "+fmt(e.etaRecovery*100,0)+" % Modellannahme, kein pauschaler Effizienzbonus. Flashgasanteil bezogen auf den Sammlereintritt inklusive rezirkuliertem Ansaugstrom.");
    }
    if(r.pressureLosses)html(box,"p","Modell-Druckverluste je Verdichter: Saug "+fmt(r.pressureLosses.suction,2)+" bar, Druck "+fmt(r.pressureLosses.discharge,2)+" bar, zusätzlich IWT saugseitig "+fmt(r.pressureLosses.iwtSuction,2)+" bar. Keine hydraulische Dimensionierung.");
+   metrics(box,[["Kleinster Temperaturabstand Verdampfer",r.low?.min==null?"Nicht prüfbar":fmt(r.low.min)+" K"],["Kleinster Temperaturabstand Gaskühler",r.highProfile?.min==null?"Nicht prüfbar":fmt(r.highProfile.min)+" K"]]);
    if(r.intercooling)table(box,["Zwischenkühlung","Wasseraustritt Zwischenkühler","Min. Pinch"],[[r.mass===null?fmt(r.intercooling.specific/1000)+" kJ/kg":fmt(r.intercooling.kw)+" kW",fmt(r.intercooling.sinkBetween)+" °C",fmt(r.intercooling.pinch)+" K"]]);
    if(r.exchangers.length)table(box,["IWT","Wärmeleistung","Min. Pinch"],r.exchangers.map(e=>[e.id==="flash"?"Flashgas-IWT":"Sauggas-IWT",r.mass===null?fmt(e.duty/1000)+" kJ/kg":fmt(e.duty*r.mass/1000)+" kW",fmt(e.profile.min)+" K"]));
    table(box,["Verdichterstufe","Saug-/Druckstutzen bar(a)","Massenstrom kg/h","Heissgas °C"],r.stages.map(s=>[s.name,fmt(s.pIn/1e5)+" / "+fmt(s.pOut/1e5),fmt(s.mass),fmt(s.discharge)]));

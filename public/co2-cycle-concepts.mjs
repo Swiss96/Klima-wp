@@ -168,7 +168,7 @@ export function createConceptEngine(model){
   const midProfile=external(pm,hM,a.out,{t:u=>sink.t(f*u)},"high",n,x.pinchHigh,keep);if(!midProfile)return null;
   const highProfile=external(ph,h3,b.out,{t:u=>sink.t(f+(1-f)*u)},"high",n,x.pinchHigh,keep);if(!highProfile)return null;
   const row={id:spec.id,name:spec.name,parameters:{...v},te,high,mid,alpha:0,flash:0,q0Specific:q0,qcSpecific:qc,wSpecific:w,...scaled,
-   discharge:Math.max(temp(a.ph,a.out),temp(b.ph,b.out))-K,status:"thermodynamic-screened",validation:"Theoretisches Zweistufenmodell, keine Herstellerfreigabe",externalProfilesChecked:!!source,low,highProfile,midProfile,
+   discharge:Math.max(temp(a.ph,a.out),temp(b.ph,b.out))-K,status:"thermodynamic-screened",validation:"Theoretische zweistufige Verdichtung",externalProfilesChecked:!!source,low,highProfile,midProfile,
    intercooling:{specific:qInter,kw:scaled.mass===null?null:qInter*scaled.mass/1000,sinkBetween:sink.t(f)-K,pinch:midProfile.min}};
   if(!keep)return row;
   const nodes=[state("low-in","ND-Verdichter Eintritt",pl,h1,1),state("low-out","ND-Verdichter Austritt",pm,a.out,1),state("mid-in","HD-Verdichter Eintritt nach Zwischenkühler",pm,hM,1),state("high-out","HD-Verdichter Austritt",ph,b.out,1),state("gc-out","Gaskühler Austritt",ph,h3,1),state("evap-in","Verdampfer Eintritt",pl,h3,1)];
@@ -204,7 +204,7 @@ export function createConceptEngine(model){
   const highProfile=external(ph,hgc,h2,sink,"high",n,x.pinchHigh,keep);if(!highProfile)return null;
   const iwt=internal(ph,motiveH,hgc,pm,hV,hP,n,x.pinchInternal,keep);if(!iwt)return null;
   const row={id:spec.id,name:spec.name,parameters:{...v},te,high,mid,alpha:V,flash:loop.flash,q0Specific:q0,qcSpecific:qc,wSpecific:w,...scaled,
-   discharge:Math.max(temp(midComp.ph,midComp.out),main>EPS?temp(mainComp.ph,mainComp.out):-Infinity)-K,status:"thermodynamic-screened",validation:"Theoretischer Gas-Ejektor, keine Baugrössen-/Kennfeldfreigabe",externalProfilesChecked:!!source&&!!sink,low,highProfile,
+   discharge:Math.max(temp(midComp.ph,midComp.out),main>EPS?temp(mainComp.ph,mainComp.out):-Infinity)-K,status:"thermodynamic-screened",validation:"Theoretischer Gas-Ejektor",externalProfilesChecked:!!source&&!!sink,low,highProfile,
    ejector:{...e,etaRecovery:eta,beta,suctionFraction:R/L,motiveMass:scaled.mass===null?null:beta*scaled.mass*3600,suctionMass:scaled.mass===null?null:R*scaled.mass*3600,receiverVapour:V,receiverLiquid:L,conventionalFallback:"Hochdruckventil und Flashgas-Bypass separat auslegen"}};
   if(!keep)return row;
   const nodes=[],edges=[],components=[];
@@ -432,7 +432,7 @@ export function createConceptEngine(model){
    });
    return {id,name,etaIs,etaMotor,etaVol,results};
   });
-  return {best,selected,fallback,sensitivity,efficiencies:{etaIs:a.etaIs,etaMotor:a.etaMotor,etaVol:a.etaVol},rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Ejektor-Gerätekennfelder und reale Rückfallregelung","Hersteller-Leistungskennfelder","Frequenzabhängige Motor-, Temperatur- und Teillastkennfelder","Bauteil-Druckverlustkennfelder und Druckfreigaben","Validierung mehrstufiger Verdichtung"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
+  return {best,selected,fallback,sensitivity,efficiencies:{etaIs:a.etaIs,etaMotor:a.etaMotor,etaVol:a.etaVol},rows:[...valid,...rows.filter(r=>r.status!=="thermodynamic-screened"),...unavailable],globalProof:false,componentValidated:false,switchTolerance:.002,mode,missing:["Experimentelle Validierung der Anlagenleistung","Nachweis des globalen Optimums"],basis:dual?"fixed-useful-demands":a.powerType,absolute:dual||a.power>0,demandMode:dual?"absolute":"fractions"};
  }
  return {evaluate,optimize};
 }
