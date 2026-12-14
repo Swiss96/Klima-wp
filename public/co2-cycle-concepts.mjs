@@ -414,6 +414,47 @@ export function createConceptEngine(model){
     try{const f=evaluate(ctx,spec,r.parameters,128,true);if(f&&(!final||f.score>final.score))final=f}catch{}
     if(final&&used.size>=4)break;
    }
+   // Multi-scale local pattern search around an already fully verified point.
+   // Include coupled moves: a change to one pressure alone can violate pinch
+   // or a receiver balance, although a joint change improves the cycle.
+   // Each accepted incumbent must pass the original adaptive verification.
+   if(final){
+    const active=["te","high","mid","outlet","alpha","evapSH"].filter(k=>
+      k==="te"?a.evapMode!=="manual":k==="high"?a.highMode!=="manual":
+      k==="mid"?!!(spec.receiver||spec.staged):k==="outlet"?!!ctx.sink:
+      k==="alpha"?!!spec.parallel:!!(spec.suction||spec.ejector==="low-lift"));
+    const step={te:2,high:4,mid:3,outlet:2,alpha:.2,evapSH:2};
+    const bound=(k,v)=>k==="te"?Math.max(-40,Math.min(maxTe,v)):
+      k==="high"?Math.min(a.maxHigh,v):k==="mid"?Math.min(a.maxMid,73.7,v):
+      k==="outlet"?Math.max(a.sinkIn+a.pinchHigh,v):
+      k==="alpha"?Math.max(.001,Math.min(1,v)):
+      k==="evapSH"?Math.max(0,Math.min(spec.ejector?a.superheat:a.superheat-.001,v)):v;
+    const localSeen=new Set();
+    for(const scale of [1,.5,.25,.125]){
+     for(let pass=0;pass<3;pass++){
+      const v=final.parameters,proposals=[];
+      const propose=moves=>{
+       const w={...v};
+       for(const [k,sign] of moves)w[k]=bound(k,w[k]+sign*step[k]*scale);
+       const key=JSON.stringify(w);
+       if(key===JSON.stringify(v)||localSeen.has(key))return;
+       localSeen.add(key);tried++;
+       try{const c=evaluate(ctx,spec,w,16,false);if(c&&c.score>final.score+1e-9)proposals.push(c)}catch{}
+      };
+      for(const k of active)for(const sign of [-1,1])propose([[k,sign]]);
+      for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++)
+       for(const si of [-1,1])for(const sj of [-1,1])propose([[active[i],si],[active[j],sj]]);
+      proposals.sort((u,v)=>v.score-u.score);
+      let improved=false;
+      for(const c of proposals.slice(0,6)){
+       try{const verified=evaluate(ctx,spec,c.parameters,128,true);
+        if(verified&&verified.score>final.score+1e-9){final=verified;improved=true}
+       }catch{}
+      }
+      if(!improved)break;
+     }
+    }
+   }
    rows.push(final?{...final,attempts:tried}:{id:spec.id,name:spec.name,status:"not-found",reason:"Kein konvergierter Betriebspunkt im untersuchten Raster.",attempts:tried});
    progress();
   }
