@@ -38,6 +38,11 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cycle-http.log 2>&1 &
           python tests/co2-cycle-reference.py
           python tests/co2-cycle-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kwp-report-preview
+          path: report-preview/
   webkit:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

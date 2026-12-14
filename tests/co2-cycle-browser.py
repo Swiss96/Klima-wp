@@ -69,11 +69,27 @@ with sync_playwright() as p:
     assert "kJ/kg" in page.locator("#concept-state").inner_text()
     page.locator("#concept-economics summary").click()
     assert "CHF" in page.locator("#concept-economics-result").inner_text()
+    page.locator("#project-name").fill("Hotel Test · Referenzprojekt")
+    page.locator("#project-ref").fill("KWP-TEST-001")
+    page.locator("#project-location").fill("Chur")
+    page.locator("#project-client").fill("Planungsbüro Test")
+    page.locator("#project-notes").fill("Wärmebereitstellung für Brauchwarmwasser")
+    assert page.locator("#concept-report").is_enabled()
     page.evaluate("window.print=()=>{window.__printed=true}")
     page.locator("#concept-report").click()
-    assert page.evaluate("window.__printed===true")
+    page.wait_for_function("window.__printed===true")
     assert "R744 Konzeptbericht" in page.locator("#concept-print").text_content()
-    assert "Keine verbindliche" in page.locator("#concept-print").text_content()
+    assert "keine verbindliche" in page.locator("#concept-print").text_content()
+    assert "KWP-TEST-001" in page.locator("#concept-print").text_content()
+    assert "Hotel Test · Referenzprojekt" in page.locator("#concept-print").text_content()
+    assert "Planungsbüro Test" in page.locator("#concept-print").text_content()
+    assert page.locator("#concept-print img").evaluate("(e)=>e.complete && e.naturalWidth>0")
+    assert "BITZER" not in page.locator("#concept-print").text_content()
+    if engine=="chromium":
+        from pathlib import Path
+        Path("report-preview").mkdir(exist_ok=True)
+        page.pdf(path="report-preview/kwp-project-example.pdf",print_background=True,prefer_css_page_size=True)
+        assert Path("report-preview/kwp-project-example.pdf").stat().st_size>10000
     # No document-wide horizontal scroll; tables scroll inside their wrappers.
     widths=page.evaluate("({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth})")
     assert widths["content"]<=widths["viewport"]+2,widths

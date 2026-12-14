@@ -246,24 +246,58 @@ export function makeConceptUI(getInput){
   html(target,"p","Konstanter berechneter Betriebspunkt × äquivalente Betriebsstunden. Keine JAZ, keine Teillast, keine Tarife mit Leistungspreis. Amortisation ohne Zins, Wartung und Restwert.");
  }
  for(const id of ["concept-hours","concept-tariff","concept-investment","concept-economic-reference"])$(id).addEventListener("change",renderEconomics);
- $("concept-report").onclick=()=>{
+ $("concept-report").onclick=async()=>{
   if(!data?.selected||!lastInput)return;
-  const report=$("concept-print");
+  const report=$("concept-print"),r=data.selected,x=lastInput;
   report.replaceChildren();
-  html(report,"h1","KLIMA-WP · R744 Konzeptbericht");
-  html(report,"p","Thermodynamische Vorprüfung · "+new Date().toLocaleString("de-CH")+" · Keine verbindliche Anlagen- oder Sicherheitsauslegung.");
-  const x=lastInput;
-  table(report,["Eingabe","Wert"],[
-   ["Betriebsart",x.mode==="heat"?"Wärmepumpe":x.mode==="cold"?"Kälteanlage":"Energiezentrale"],
-   ["Quelle",x.sourceKnown?fmt(x.sourceIn)+" → "+fmt(x.sourceOut)+" °C ("+x.sourceFluid+")":"Unbekannt"],["Senke",x.sinkKnown?fmt(x.sinkIn)+" → "+fmt(x.sinkOut)+" °C ("+x.sinkFluid+")":"Unbekannt"],
-   ["Verdampfung / Hochdruck",x.evapMode+" / "+x.highMode],["Leistungsvorgabe",data.basis==="fixed-useful-demands"?"Nutzkälte "+fmt(x.coldDemand)+" kW / Nutzwärme "+fmt(x.heatDemand)+" kW":x.powerType+" "+fmt(x.power)+" kW"],
+  const field=id=>$(id).value.trim();
+  const project=field("project-name")||"CO₂-Kreisprozess",ref=field("project-ref");
+  const generated=new Date().toLocaleDateString("de-CH"),modeLabel=x.mode==="heat"?"Wärmepumpe":x.mode==="cold"?"Kälteanlage":"Energiezentrale",objective=x.mode==="heat"?"Heiz-COP":x.mode==="cold"?"EER":"TER";
+  const header=html(report,"header");header.className="kwp-report-header";
+  const logo=html(header,"img");logo.src="/assets/klima-wp-logo-header.png";logo.alt="KLIMA-WP";logo.width=936;logo.height=153;
+  const meta=html(header,"div");html(meta,"strong","TECHNISCHE VORPLANUNG");html(meta,"small","R744 · "+generated);
+  const content=html(report,"div");content.className="kwp-report-body";
+  const kicker=html(content,"p","CO₂ · KREISPROZESS-SIMULATION");kicker.className="kwp-report-kicker";
+  html(content,"h1","R744 Konzeptbericht");
+  const name=html(content,"h2",project);name.className="kwp-report-project";
+  const fields=[["Referenz",ref],["Standort",field("project-location")],["Auftraggeber / Planer",field("project-client")],["Betriebsart",modeLabel]].filter(([,v])=>v);
+  metrics(content,fields);
+  if(field("project-notes")){const notes=html(content,"p",field("project-notes"));notes.className="kwp-report-notes"}
+  const hero=html(content,"section");hero.className="kwp-report-result";
+  html(hero,"p","AUSGEWÄHLTES ANLAGENKONZEPT").className="kwp-report-kicker";
+  html(hero,"h2",r.name);
+  metrics(hero,[[objective,fmt(r.score)],["Heizleistung Qc",r.qc===null?"–":fmt(r.qc)+" kW"],["Kälteleistung Q₀",r.q0===null?"–":fmt(r.q0)+" kW"],["Elektrische Leistung",r.pTotal===null?"–":fmt(r.pTotal)+" kW"],["Hochdruck",fmt(r.high)+" bar(a)"],["Verdampfung",fmt(r.te)+" °C"]]);
+  function section(title){const s=html(content,"section");s.className="kwp-report-section";html(s,"h2",title);return s}
+  function cloneInto(parent,id){const clone=$(id).cloneNode(true);clone.removeAttribute("id");parent.append(clone);return clone}
+  const inputs=section("01  Betriebsbedingungen");
+  table(inputs,["Parameter","Vorgabe"],[
+   ["Wärmequelle",x.sourceKnown?fmt(x.sourceIn)+" → "+fmt(x.sourceOut)+" °C · "+x.sourceFluid:"Nicht vorgegeben"],
+   ["Wärmesenke",x.sinkKnown?fmt(x.sinkIn)+" → "+fmt(x.sinkOut)+" °C · "+x.sinkFluid:"Nicht vorgegeben"],
+   ["Verdampfung / Hochdruck", (x.evapMode==="manual"?fmt(x.evap)+" °C":"Automatisch")+" / "+(x.highMode==="manual"?fmt(x.high)+" bar(a)":"Automatisch")],
+   ["Leistungsvorgabe",data.basis==="fixed-useful-demands"?"Nutzkälte "+fmt(x.coldDemand)+" kW / Nutzwärme "+fmt(x.heatDemand)+" kW":x.power>0?({qc:"Qc",q0:"Q₀",pel:"Pel"}[x.powerType]||x.powerType)+" "+fmt(x.power)+" kW":"Keine absolute Leistung"],
    ["Wirkungsgrade isentrop / Motor",fmt(x.etaIs*100,0)+" / "+fmt(x.etaMotor*100,0)+" %"],
-   ["Pinch Verdampfer / Gaskühler / IWT",fmt(x.pinchEvap)+" / "+fmt(x.pinchHigh)+" / "+fmt(x.pinchInternal)+" K"],
-   ["Gas-Ejektor Modell",x.enableEjector?"Aktiv · "+fmt(x.etaEjector*100,0)+" % Arbeitsrückgewinnung":"Aus"],["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],["Hilfsenergie",fmt(x.aux)+" kW"],["Saugleitung / Druckleitung / zusätzlicher IWT-Verlust",fmt(x.suctionDrop,2)+" / "+fmt(x.dischargeDrop,2)+" / "+fmt(x.iwtSuctionDrop,2)+" bar"]
+   ["Sauggasüberhitzung",fmt(x.superheat)+" K"],
+   ["Minimaler Temperaturabstand Verdampfer / Gaskühler / IWT",fmt(x.pinchEvap)+" / "+fmt(x.pinchHigh)+" / "+fmt(x.pinchInternal)+" K"],
+   ["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],
+   ["Maximale Heissgastemperatur / Druckverhältnis",fmt(x.maxDischarge)+" °C / "+fmt(x.maxRatio)],
+   ["Hilfsenergie",fmt(x.aux)+" kW"],
+   ["Druckverluste Saug / Druck / zusätzlicher IWT",fmt(x.suctionDrop,2)+" / "+fmt(x.dischargeDrop,2)+" / "+fmt(x.iwtSuctionDrop,2)+" bar"],
+   ["Ejektor",x.enableEjector?"Mitverglichen · "+fmt(x.etaEjector*100,0)+" % angenommene Arbeitsrückgewinnung":"Nicht mitverglichen"]
   ]);
-  for(const id of ["concept-summary","concept-plot","concept-energy-flow","concept-technical","concept-symbols","concept-schematic","concept-components","concept-comparison","concept-economics-result"]){const clone=$(id).cloneNode(true);clone.removeAttribute("id");report.append(clone);}
-  html(report,"p","Stoffdaten: CoolProp HEOS R744. Theoretische Kreisprozessberechnung mit frei vorgegebenen Wirkungsgraden und Druckverlusten. Keine verbindliche Anlagen- oder Sicherheitsauslegung.");
-  window.print();
+  const chart=section("02  Kreisprozess und Energiefluss");chart.classList.add("kwp-report-new-page");
+  cloneInto(chart,"concept-plot");html(chart,"p","log(p)-h · R744 · Isothermen, Isentropen und Dampfgehaltslinien").className="kwp-report-caption";
+  const energy=html(chart,"div");energy.className="kwp-report-energy";cloneInto(energy,"concept-energy-flow");
+  const tech=section("03  Technische Ergebnisse");cloneInto(tech,"concept-technical");
+  const scheme=section("04  Anlagenkonzept und Zustandspunkte");scheme.classList.add("kwp-report-new-page");cloneInto(scheme,"concept-symbols");cloneInto(scheme,"concept-schematic");html(scheme,"p","Vereinfachtes Funktionsschema · keine ausführungsreife R&I-Zeichnung.").className="kwp-report-caption";cloneInto(scheme,"concept-components");
+  const compare=section("05  Variantenvergleich");compare.classList.add("kwp-report-new-page");
+  table(compare,["Anlagenkonzept",objective,"Pel kW","HD bar(a)"],data.rows.map(q=>[q.name,fmt(q.score),fmt(q.pTotal),fmt(q.high)]));
+  html(compare,"p","Nur thermodynamisch zulässige gefundene Varianten erhalten einen Effizienzwert. Kein globaler Optimalitätsnachweis.");
+  const economy=section("06  Wirtschaftlichkeit");cloneInto(economy,"concept-economics-result");
+  const note=html(content,"aside");note.className="kwp-report-note";html(note,"strong","Berechnungsgrundlage");html(note,"p","Theoretische Betriebspunktberechnung auf Basis von CoolProp HEOS R744, vorgegebenen Wirkungsgraden und angenommenen Druckverlusten. Die Ergebnisse ersetzen keine verbindliche Anlagen- oder Sicherheitsauslegung.");
+  const footer=html(content,"footer");footer.className="kwp-report-footer";html(footer,"strong","KLIMA-WP");html(footer,"span","klima-wp.ch · CO₂-Systeme");
+  const oldTitle=document.title;document.title="KLIMA-WP · "+(ref?ref+" · ":"")+project+" · R744";
+  try{if(logo.decode)await logo.decode()}catch{}
+  try{window.print()}finally{document.title=oldTitle}
  };
  function render(){
   const overview=$("concept-summary"),box=$("concept-technical"),comparison=$("concept-comparison");overview.replaceChildren();box.replaceChildren();comparison.replaceChildren();
