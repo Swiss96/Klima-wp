@@ -21,16 +21,18 @@ for(const [k,c] of Object.entries(cfg)){
 }
 presetSelect.addEventListener("change",()=>{
  const option=presetSelect.selectedOptions[0];if(!option?.dataset.temperatures)return;
- const mode=option.dataset.mode,[sourceIn,sourceOut,sinkIn,sinkOut]=option.dataset.temperatures.split(",").map(Number);
- input={...input,mode,sourceIn,sourceOut,sinkIn,sinkOut,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,spread:3,sourceFluid:sourceOut<0?"MEG":"Water",sinkFluid:"Water",powerType:mode==="cold"?"q0":"qc"};
+ const mode=option.dataset.presetMode,[sourceIn,sourceOut,sinkIn,sinkOut]=option.dataset.temperatures.split(",").map(Number);
+ input={...defaults,mode,sourceIn,sourceOut,sinkIn,sinkOut,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,spread:3,sourceFluid:sourceOut<0?"MEG":"Water",sinkFluid:"Water",powerType:mode==="cold"?"q0":"qc",power:100};
  $("concept-mode").value="auto";$("concept-fixed-label").hidden=true;
  $("concept-demand-mode").value="fractions";
+ for(const [id,value] of Object.entries({"concept-max-mid":80,"concept-pinch":3,"concept-ejector-eta":21,"concept-suction-drop":.2,"concept-discharge-drop":.5,"concept-iwt-drop":.1,"concept-cold-demand":100,"concept-heat-demand":100}))$(id).value=value;
+ $("concept-ejector-enabled").checked=true;
  refresh();schedule();
 });
 function clearPreset(){presetSelect.value=""}
 for(const k of ["evapMode","highMode","sourceFluid","sinkFluid","powerType"]){$(k).onchange=e=>{clearPreset();input[k]=e.target.value;if(input.evapMode==="auto")input.sourceKnown=true;if(input.highMode==="auto")input.sinkKnown=true;refresh();schedule()}}
 for(const k of ["sourceKnown","sinkKnown"]){$(k).onchange=e=>{clearPreset();input[k]=e.target.checked;refresh();schedule()}}
-document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{clearPreset();input.mode=b.dataset.mode;input.powerType=input.mode==="cold"?"q0":"qc";refresh();schedule()});
+document.querySelectorAll("button[data-mode]").forEach(b=>b.onclick=()=>{clearPreset();input.mode=b.dataset.mode;input.powerType=input.mode==="cold"?"q0":"qc";refresh();schedule()});
 function refresh(){
  $("r-superheat").disabled=$("n-superheat").disabled=true;
  for(const [k,c] of Object.entries(cfg)){if(!$("r-"+k))continue;const v=input[k]*(c[5]||1);$("r-"+k).value=v;$("n-"+k).value=+v.toFixed(4)}
@@ -43,7 +45,7 @@ function refresh(){
  $("field-heatUse").hidden=$("field-coldUse").hidden=input.mode!=="energy";
  $("source-controls-spread").textContent="Spreizung: "+f(input.sourceIn-input.sourceOut)+" K";$("sink-controls-spread").textContent="Spreizung: "+f(input.sinkOut-input.sinkIn)+" K";
  $("source-title").textContent=input.mode==="heat"?"Wärmequelle":"Kaltwasser / Sole";$("sink-title").textContent=input.mode==="cold"?"Rückkühlwasser":"Heizwasser / Warmwasser";
- document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===input.mode)));
+ document.querySelectorAll("button[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===input.mode)));
 }
 const worker=new Worker("/co2-cycle-worker.mjs",{type:"module"});
 worker.onmessage=({data})=>{if(data.diagram)conceptUI.setBackground(data.diagram)};

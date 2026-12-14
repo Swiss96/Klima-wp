@@ -16,7 +16,8 @@ with sync_playwright() as p:
     page.wait_for_selector("#n-power")
     # Native select options are present and each example updates the visible controls.
     assert page.locator("#cycle-preset option").count()==11
-    expected=[("heat",10,5,10,65),("heat",15,10,15,90),("heat",25,20,20,105),("heat",10,5,30,35),("heat",10,5,45,65),("cold",12,7,25,35),("cold",-5,-10,25,35),("energy",12,7,10,65),("energy",20,15,20,90),("heat",30,25,10,80)]
+    expected=[("heat",10,5,10,65),("heat",15,10,15,90),("heat",20,15,20,90),("heat",10,5,30,35),("heat",10,5,45,65),("cold",12,7,25,35),("cold",-5,-10,25,35),("energy",12,7,10,65),("energy",20,15,20,90),("heat",30,25,10,80)]
+    page.evaluate("""() => {const e=document.getElementById("concept-max-mid");e.value="1";e.dispatchEvent(new Event("change"));const p=document.getElementById("n-maxHigh");p.value="40";p.dispatchEvent(new Event("change"))}""")
     for i,(mode,si,so,hi,ho) in enumerate(expected):
         page.locator("#cycle-preset").select_option(str(i))
         assert page.locator("#cycle-preset").input_value()==str(i)
@@ -24,6 +25,9 @@ with sync_playwright() as p:
         for key,value in [("sourceIn",si),("sourceOut",so),("sinkIn",hi),("sinkOut",ho)]:
             assert float(page.locator("#n-"+key).input_value())==value
         assert page.locator("#sourceFluid").input_value()==("MEG" if so<0 else "Water")
+        assert page.locator("#concept-max-mid").input_value()=="80"
+        assert float(page.locator("#n-maxHigh").input_value())==120
+        assert float(page.locator("#n-power").input_value())==100
     page.locator("#cycle-preset").select_option("0")
     page.locator("#n-sinkOut").fill("70")
     page.locator("#n-sinkOut").press("Tab")

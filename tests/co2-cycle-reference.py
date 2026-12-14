@@ -263,4 +263,25 @@ with sync_playwright() as p:
         u,v=[nodes[line[k]] for k in ["from","to"]]
         assert u["p"]>v["p"] and math.isclose(u["h"],v["h"],abs_tol=.001) and v["s"]>=u["s"]-1e-5
     assert c["pressureLosses"]["suction"]==.2
+    # Actual public template temperatures and standard settings, not just UI selection.
+    # Reuse the production optimiser; fail if even one example has no verified point.
+    templates=page.evaluate("""async () => {
+      const {createModel,defaults}=await import('/co2-cycle-engine.mjs');
+      const {createConceptEngine}=await import('/co2-cycle-concepts.mjs');
+      const {default:load}=await import('/vendor/coolprop-8.1.0/coolprop.js');
+      const engine=createConceptEngine(createModel(await load()));
+      return [...document.querySelectorAll('#cycle-preset option[data-preset-mode]')].map(o=>{
+        const [sourceIn,sourceOut,sinkIn,sinkOut]=o.dataset.temperatures.split(',').map(Number),mode=o.dataset.presetMode;
+        const x={...defaults,mode,sourceIn,sourceOut,sinkIn,sinkOut,sourceFluid:sourceOut<0?'MEG':'Water',sinkFluid:'Water',powerType:mode==='cold'?'q0':'qc',power:100,maxMid:80,pinchInternal:3,etaEjector:.21,suctionDrop:.2,dischargeDrop:.5,iwtSuctionDrop:.1,enableEjector:true,demandMode:'fractions'};
+        const r=engine.optimize(x);
+        return {name:o.textContent,best:r.selected?{score:r.selected.score,id:r.selected.id,discharge:r.selected.discharge,high:r.selected.high,low:r.selected.low?.min,pinch:r.selected.highProfile?.min}:null};
+      });
+    }""")
+    assert len(templates)==10
+    for item in templates:
+        print("Public preset",item,flush=True)
+        r=item["best"]
+        assert r and r["score"]>0 and r["high"]<=120 and r["discharge"]<=140,item
+        assert r["low"] is not None and r["low"]>=3-1e-5,item
+        assert r["pinch"] is not None and r["pinch"]>=3-1e-5,item
     browser.close()
