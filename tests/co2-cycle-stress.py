@@ -28,7 +28,7 @@ CASES=[
  ("90C-Ruecklauf",dict(sourceIn=15,sourceOut=10,sinkIn=90,sinkOut=100,power=100)),
  ("Festlast",dict(mode="energy",demandMode="absolute",coldDemand=100,heatDemand=60,sourceIn=12,sourceOut=7,sinkIn=15,sinkOut=45,power=1,aux=2)),
  ("Konservativ",dict(etaIs=.65,etaMotor=.92,etaVol=.70,power=100,aux=5)),
- ("Gu enstig",dict(etaIs=.85,etaMotor=.96,etaVol=.85,power=100,aux=0)),
+ ("Guenstig",dict(etaIs=.85,etaMotor=.96,etaVol=.85,power=100,aux=0)),
  ("Ohne-kW",dict(power=0)),
  ("Unmoeglicher-HD",dict(evapMode="manual",highMode="manual",sourceKnown=False,sinkKnown=False,evap=5,high=6,outlet=30,power=100)),
  ("Unmoegliche-Nutzlast",dict(mode="energy",demandMode="absolute",coldDemand=100,heatDemand=10000,sourceIn=12,sourceOut=7,sinkIn=15,sinkOut=45,power=1)),
@@ -113,15 +113,15 @@ with sync_playwright() as p:
        // Deterministic multidimensional perturbations, including coupled directions
        // absent from the production coordinate-only refinement. Full pinch check
        // for every improvement candidate; never promote a coarse score.
+       let seed=0x7442026;const d=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return 2*seed/4294967296-1};
        for(const r of result.rows.filter(r=>r.status==='thermodynamic-screened')){
         const spec=concepts.find(s=>s.id===r.id),v=r.parameters;
         let best=r.score;
         for(let i=0;i<48;i++){
-         const d=(k)=>((i*(2*k+1)+k*13)%7-3)/3;
-         const w={...v,te:v.te+(x.evapMode==='manual'?0:2*d(1)),high:v.high+(x.highMode==='manual'?0:5*d(2)),
-           mid:spec.receiver||spec.staged?v.mid+3*d(3):0,outlet:v.outlet+(ctx.sink?2*d(4):0),
-           alpha:spec.parallel||spec.ejector?Math.max(0,Math.min(1,v.alpha+.2*d(5))):v.alpha,
-           evapSH:Math.max(0,Math.min(ctx.x.superheat,v.evapSH+2*d(6)))};
+         const w={...v,te:v.te+(x.evapMode==='manual'?0:2*d()),high:v.high+(x.highMode==='manual'?0:5*d()),
+           mid:spec.receiver||spec.staged?v.mid+3*d():0,outlet:v.outlet+(ctx.sink?2*d():0),
+           alpha:spec.parallel||spec.ejector?Math.max(0,Math.min(1,v.alpha+.2*d())):v.alpha,
+           evapSH:Math.max(0,Math.min(ctx.x.superheat,v.evapSH+2*d()))};
          if(!spec.suction&&spec.ejector!=='low-lift')w.evapSH=v.evapSH;
          tested++;
          let c;try{c=e.evaluate(ctx,spec,w,8,false)}catch{continue}
