@@ -130,7 +130,7 @@ export function makeConceptUI(getInput){
   if(mode.value==="fixed")entries.push({id:"concept-mode",message:"Automatische Anlagenkonzept-Suche statt eines festen Konzepts versuchen."});
   if(lastInput?.sinkKnown)entries.push({id:"n-sinkOut",message:"Wasseraustrittstemperatur prüfen; eine tiefere Temperatur kann die Wärmeabgabe erleichtern."});
   if(lastInput?.sourceKnown)entries.push({id:"n-sourceOut",message:"Quellenaustrittstemperatur prüfen; eine höhere Temperatur kann die Verdampfung erleichtern."});
-  entries.push({id:"bitzerProfile",message:"Verdichterprofil prüfen. Einsatzgrenzen nicht ohne Herstellerfreigabe erhöhen."});
+  entries.push({id:"n-maxHigh",message:"Eingestellte Hochdruck-Obergrenze prüfen. Rechengrenzen sind keine Sicherheitsfreigabe."});
   guide("Kein zulässiger Punkt im Suchraster. Mögliche nächste Schritte – keine eindeutige Fehlerursache ermittelt.",entries);
  }
 
@@ -257,12 +257,12 @@ export function makeConceptUI(getInput){
    ["Betriebsart",x.mode==="heat"?"Wärmepumpe":x.mode==="cold"?"Kälteanlage":"Energiezentrale"],
    ["Quelle",x.sourceKnown?fmt(x.sourceIn)+" → "+fmt(x.sourceOut)+" °C ("+x.sourceFluid+")":"Unbekannt"],["Senke",x.sinkKnown?fmt(x.sinkIn)+" → "+fmt(x.sinkOut)+" °C ("+x.sinkFluid+")":"Unbekannt"],
    ["Verdampfung / Hochdruck",x.evapMode+" / "+x.highMode],["Leistungsvorgabe",data.basis==="fixed-useful-demands"?"Nutzkälte "+fmt(x.coldDemand)+" kW / Nutzwärme "+fmt(x.heatDemand)+" kW":x.powerType+" "+fmt(x.power)+" kW"],
-   ["Wirkungsgrade isentrop / Motor / volumetrisch",fmt(x.etaIs*100,0)+" / "+fmt(x.etaMotor*100,0)+" / "+fmt(x.etaVol*100,0)+" %"],
+   ["Wirkungsgrade isentrop / Motor",fmt(x.etaIs*100,0)+" / "+fmt(x.etaMotor*100,0)+" %"],
    ["Pinch Verdampfer / Gaskühler / IWT",fmt(x.pinchEvap)+" / "+fmt(x.pinchHigh)+" / "+fmt(x.pinchInternal)+" K"],
    ["Gas-Ejektor Modell",x.enableEjector?"Aktiv · "+fmt(x.etaEjector*100,0)+" % Arbeitsrückgewinnung":"Aus"],["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],["Hilfsenergie",fmt(x.aux)+" kW"],["Saugleitung / Druckleitung / zusätzlicher IWT-Verlust",fmt(x.suctionDrop,2)+" / "+fmt(x.dischargeDrop,2)+" / "+fmt(x.iwtSuctionDrop,2)+" bar"]
   ]);
   for(const id of ["concept-summary","concept-plot","concept-energy-flow","concept-technical","concept-symbols","concept-schematic","concept-components","concept-comparison","concept-economics-result"]){const clone=$(id).cloneNode(true);clone.removeAttribute("id");report.append(clone);}
-  html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Äquivalente Leitungsdruckverluste als Modellannahmen; keine bestätigten Wärmeübertrager-Druckverlust-, Teillast- oder Komponentenkennfelder. Verdichter: geometrische Frequenzvorauswahl gemäss AT-744-2, maximal 50 Hz, keine Betriebspunktfreigabe. Ejektor: theoretische Arbeitsrückgewinnung, kein Gerätekennfeld. Zweistufenmodell mit nutzbarer Zwischenkühlung theoretisch. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
+  html(report,"p","Stoffdaten: CoolProp HEOS R744. Theoretische Kreisprozessberechnung mit frei vorgegebenen Wirkungsgraden und Druckverlusten. Keine verbindliche Anlagen- oder Sicherheitsauslegung.");
   window.print();
  };
  function render(){
@@ -270,13 +270,13 @@ export function makeConceptUI(getInput){
   const {selected:r,best,rows}=data;
   if(!r)for(const id of ["concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();
   $("concept-status").dataset.phase="complete";
-  $("concept-status").textContent=r?"Beste gefundene thermodynamische Variante – keine komponentenvalidierte Freigabe.":"Kein konvergierter Betriebspunkt im untersuchten Raster.";
+  $("concept-status").textContent=r?"Bestes gefundenes Anlagenkonzept – theoretische Berechnung.":"Kein konvergierter Betriebspunkt im untersuchten Raster.";
   if(!r)noPoint();
   const objective=getInput().mode==="cold"?"EER":getInput().mode==="energy"?"TER":"Heiz-COP";
   if(r){
    html(overview,"h3",r.name+" · "+objective+" "+fmt(r.score));
    metrics(overview,[[objective,fmt(r.score)],["Pel gesamt",fmt(r.pTotal)+" kW"],["Qc Wärme",fmt(r.qc)+" kW"],["Q₀ Kälte",fmt(r.q0)+" kW"],["Hochdruck",fmt(r.high)+" bar(a)"],["Verdampfung",fmt(r.te)+" °C"]]);
-   if(r.ejector)html(overview,"p","Theoretisches Ejektor-Modell, keine Herstellerfreigabe."+ (data.fallback?" Beste Variante ohne Ejektor: "+data.fallback.name+" · "+objective+" "+fmt(data.fallback.score)+".":""));
+   if(r.ejector)html(overview,"p","Theoretisch berechneter Ejektor."+ (data.fallback?" Beste Variante ohne Ejektor: "+data.fallback.name+" · "+objective+" "+fmt(data.fallback.score)+".":""));
    table(box,["Hochdruck","Mitteldruck","Verdampfung","Flashgas","Heissgas","Pel gesamt"],[[fmt(r.high)+" bar(a)",r.mid===null?"–":fmt(r.mid)+" bar(a)",fmt(r.te)+" °C",fmt(r.flash*100,1)+" %",fmt(r.discharge,1)+" °C",r.pTotal===null?"–":fmt(r.pTotal)+" kW"]]);
    table(box,["Qc","Q₀","Rückkühlung","Gesamtmassenstrom","Flashgasmassenstrom","Parallelanteil am Flashgas"],[[fmt(r.qc)+" kW",fmt(r.q0)+" kW",fmt(r.rejectedHeat)+" kW",r.mass===null?"–":fmt(r.mass*3600)+" kg/h",r.mass===null?"–":fmt(r.mass*(r.ejector?.receiverVapour??r.flash)*3600)+" kg/h",r.ejector?"–":fmt(r.alpha*100,1)+" %"]]);
    if(r.demandMode==="absolute"){table(box,["Nutzwärme","Nutzkälte","Nutzwärme-COP","Nutzkälte-EER"],[[fmt(r.usefulHeat)+" kW",fmt(r.usefulCold)+" kW",fmt(r.usefulHeatCOP),fmt(r.usefulColdEER)]]);html(box,"p","Feste Nutzlasten; Rückkühlung ohne separates Temperaturprofil noch nicht verifiziert.");}
@@ -294,12 +294,11 @@ export function makeConceptUI(getInput){
    if(r.pressureLosses)html(box,"p","Modell-Druckverluste je Verdichter: Saug "+fmt(r.pressureLosses.suction,2)+" bar, Druck "+fmt(r.pressureLosses.discharge,2)+" bar, zusätzlich IWT saugseitig "+fmt(r.pressureLosses.iwtSuction,2)+" bar. Keine hydraulische Dimensionierung.");
    if(r.intercooling)table(box,["Zwischenkühlung","Wasseraustritt Zwischenkühler","Min. Pinch"],[[r.mass===null?fmt(r.intercooling.specific/1000)+" kJ/kg":fmt(r.intercooling.kw)+" kW",fmt(r.intercooling.sinkBetween)+" °C",fmt(r.intercooling.pinch)+" K"]]);
    if(r.exchangers.length)table(box,["IWT","Wärmeleistung","Min. Pinch"],r.exchangers.map(e=>[e.id==="flash"?"Flashgas-IWT":"Sauggas-IWT",r.mass===null?fmt(e.duty/1000)+" kJ/kg":fmt(e.duty*r.mass/1000)+" kW",fmt(e.profile.min)+" K"]));
-   table(box,["Verdichterstufe","Saug-/Druckstutzen bar(a)","Massenstrom kg/h","Hubvolumen m³/h","Theoretische Vorauswahl","Alternativen"],r.stages.map(s=>[s.name,fmt(s.pIn/1e5)+" / "+fmt(s.pOut/1e5),fmt(s.mass),fmt(s.required),s.frequencyOptions?.length?s.frequencyOptions[0].count+" × "+s.frequencyOptions[0].model+" · "+fmt(s.frequencyOptions[0].frequency,1)+" Hz":"Leistung eingeben",s.frequencyOptions?.slice(1,4).map(o=>o.count+" × "+o.model+" · "+fmt(o.frequency,1)+" Hz").join(" / ")||"–"]));
-   html(box,"p","Modell-Hubvolumen exakt auf den berechneten Massenstrom abgestimmt: gleiche Verdichter je Stufe, alle aktiv, Drehzahl proportional zum Fördervolumen. Vorauswahl bis 50 Hz. Mechanische Mindestfrequenz nach BITZER AT-744-2. Keine bestätigte Motorstrom-, Temperatur- oder Teillastfreigabe; keine frequenzabhängige Effizienzannahme.");
+   table(box,["Verdichterstufe","Saug-/Druckstutzen bar(a)","Massenstrom kg/h","Heissgas °C"],r.stages.map(s=>[s.name,fmt(s.pIn/1e5)+" / "+fmt(s.pOut/1e5),fmt(s.mass),fmt(s.discharge)]));
    draw(r);
   }
-  table(comparison,["Anlagenkonzept",objective,"Pel gesamt kW","HD bar(a)","MD bar(a)","Flashgas %","Heissgas °C","Abweichung zum Besten","Komponenten","Verdichterstufen","Validierungsstatus"],rows.map(q=>[q.name,fmt(q.score),fmt(q.pTotal),fmt(q.high),fmt(q.mid),Number.isFinite(q.flash)?fmt(q.flash*100,1):"–",fmt(q.discharge,1),best&&Number.isFinite(q.score)?fmt(100*(1-q.score/best.score))+" %":"–",q.components?.length??"–",q.stages?.length??"–",q.status==="thermodynamic-screened"?(q.ejector?"Theoretisches Ejektormodell; Kennfeld fehlt":"Thermodynamisch geprüft, Herstellerdaten fehlen"):q.reason]));
-  html(comparison,"p","Nur berechnete Varianten werden energetisch sortiert. Fehlende Kennfelder erhalten keine geschätzte Effizienz. Kein globaler Optimalitätsnachweis.");
+  table(comparison,["Anlagenkonzept",objective,"Pel gesamt kW","HD bar(a)","MD bar(a)","Flashgas %","Heissgas °C","Abweichung zum Besten","Komponenten","Verdichterstufen","Validierungsstatus"],rows.map(q=>[q.name,fmt(q.score),fmt(q.pTotal),fmt(q.high),fmt(q.mid),Number.isFinite(q.flash)?fmt(q.flash*100,1):"–",fmt(q.discharge,1),best&&Number.isFinite(q.score)?fmt(100*(1-q.score/best.score))+" %":"–",q.components?.length??"–",q.stages?.length??"–",q.status==="thermodynamic-screened"?(q.ejector?"Theoretisches Ejektormodell":"Thermodynamisch geprüft"):q.reason]));
+  html(comparison,"p","Nur berechnete Varianten werden energetisch sortiert. Kein globaler Optimalitätsnachweis.");
   const select=$("concept-economic-reference"),oldReference=select.value;select.replaceChildren();
   for(const q of rows.filter(q=>Number.isFinite(q.score))){const o=html(select,"option",q.name);o.value=q.id}
   if([...select.options].some(o=>o.value===oldReference))select.value=oldReference;else if([...select.options].some(o=>o.value==="direct"))select.value="direct";
@@ -307,10 +306,10 @@ export function makeConceptUI(getInput){
   if(data.sensitivity?.length){
    const eff=data.efficiencies;
    html(comparison,"h3","Sensitivität der Modellwirkungsgrade");
-   html(comparison,"p","Aktuelles Modell: ηis "+fmt(eff.etaIs*100,0)+" %, ηMotor "+fmt(eff.etaMotor*100,0)+" %, ηvol "+fmt(eff.etaVol*100,0)+" %.");
+   html(comparison,"p","Aktuelles Modell: ηis "+fmt(eff.etaIs*100,0)+" %, ηMotor "+fmt(eff.etaMotor*100,0)+" %.");
    table(comparison,["Konzept","Aktuelles "+objective,...data.sensitivity.map(s=>s.name+" "+objective)],rows.filter(q=>Number.isFinite(q.score)).map(q=>[q.name,fmt(q.score),...data.sensitivity.map(s=>{const p=s.results.find(v=>v.id===q.id);return Number.isFinite(p?.score)?fmt(p.score):"Punkt nicht zulässig"})]));
-   for(const s of data.sensitivity)html(comparison,"p",s.name+": ηis "+fmt(s.etaIs*100,0)+" %, ηMotor "+fmt(s.etaMotor*100,0)+" %, ηvol "+fmt(s.etaVol*100,0)+" %.");
-   html(comparison,"p","Szenarien bei den unveränderten, zuvor optimierten Drücken und IWT-Einstellungen. Verdichtertemperaturen, Energiebilanz und Pinch werden neu gerechnet. Keine erneute Optimierung und kein statistischer Vertrauensbereich; keine Hersteller-Leistungsgarantie.");
+   for(const s of data.sensitivity)html(comparison,"p",s.name+": ηis "+fmt(s.etaIs*100,0)+" %, ηMotor "+fmt(s.etaMotor*100,0)+" %.");
+   html(comparison,"p","Szenarien bei den unveränderten, zuvor optimierten Drücken und IWT-Einstellungen. Verdichtertemperaturen, Energiebilanz und Pinch werden neu gerechnet. Keine erneute Optimierung und kein statistischer Vertrauensbereich; keine garantierte Anlagenleistung.");
   }
  }
  return {start,invalidate,setBackground};

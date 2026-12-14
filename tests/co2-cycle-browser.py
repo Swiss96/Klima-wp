@@ -60,18 +60,8 @@ with sync_playwright() as p:
     assert abs(flow["q0"]+flow["pel"]-flow["qc"]-flow["loss"])<1e-5,flow
     assert flow["loss"]>=5,flow
     assert page.locator("#concept-plot").evaluate("(e)=>!!(e.compareDocumentPosition(document.getElementById('concept-technical')) & Node.DOCUMENT_POSITION_FOLLOWING)")
-    # The reference energy diagram must include auxiliary electricity on the
-    # input side and account for it as a non-useful output, not create energy.
-    assert page.locator("#cycle-energy text").count()==0
-    page.locator("#direct-reference > summary").click()
-    page.wait_for_function("document.getElementById('cycle-energy').textContent.includes('P gesamt')",timeout=180000)
-    labels=page.locator("#cycle-energy text").all_text_contents()
-    def kw(prefix):
-        label=next(s for s in labels if s.startswith(prefix+" "))
-        return float(label[len(prefix):].strip().split()[0].replace("’","").replace(",","." ))
-    assert abs(kw("Q₀")+kw("P gesamt")-kw("Qc")-kw("Verluste"))<=0.3,labels
-    assert kw("Verluste")>=5,labels
-    assert "Freigabe" in page.locator("#concept-status").inner_text()
+    assert "theoretische Berechnung" in page.locator("#concept-status").inner_text()
+    assert page.locator("#direct-reference, #bitzerProfile, #map-file").count()==0
     assert page.locator("#concept-plot circle[role=button]").count()>=4
     assert page.locator("#concept-graphs").evaluate("(e)=>e.open")
     page.locator("#concept-plot circle[role=button]").first.focus()
@@ -121,10 +111,9 @@ with sync_playwright() as p:
     page.wait_for_function("document.getElementById('concept-report').disabled===false",timeout=180000)
     assert page.locator("#concept-summary h3").count()>0
     assert page.locator("#concept-comparison tbody tr").count()>=9
-    assert page.locator("#concept-status").inner_text().startswith("Beste gefundene")
+    assert page.locator("#concept-status").inner_text().startswith("Bestes gefundene")
     assert page.locator("#concept-plot circle[role=button]").count()>=4
     assert page.locator("#concept-plot").is_visible()
-    assert page.locator("#cycle-energy text").count()==0
     progress=page.evaluate("window.__conceptProgress")
     assert progress, "No concept progress events reached the UI"
     assert [p["completed"] for p in progress]==list(range(1,progress[-1]["total"]+1)),progress

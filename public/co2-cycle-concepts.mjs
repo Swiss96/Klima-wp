@@ -1,8 +1,6 @@
 // Modular concept prototype. Mass basis: 1 kg at the gas cooler/condenser.
 // All enthalpies in J/kg, pressures in Pa. Gas ejector concepts are explicitly theoretical, not component-validated.
-import {checkBitzer,pressureMatches} from "./co2-cycle-bitzer.mjs";
 import {adaptivePinch,PINCH_TOLERANCE_K} from "./co2-cycle-pinch.mjs";
-import {sizeByDisplacement,sizeByFrequency} from "./co2-cycle-compressors.mjs";
 import {ejectorPoint,closeEjectorLoop} from "./co2-cycle-ejector.mjs";
 const K=273.15,B=1e5,PC=7377300,EPS=1e-8;
 const specs=[
@@ -102,7 +100,7 @@ export function createConceptEngine(model){
  const inletPressure=(x,p)=>p-(x.suctionDrop??0)*B;
  const outletPressure=(x,p)=>p+(x.dischargeDrop??0)*B;
  const withIwt=(x,active)=>active?{...x,suctionDrop:(x.suctionDrop??0)+(x.iwtSuctionDrop??0)}:x;
- const canCompress=(x,pl,ph)=>pressureMatches(x.bitzerProfile,inletPressure(x,pl)/B,outletPressure(x,ph)/B).length>0;
+ const canCompress=(x,pl,ph)=>{const a=inletPressure(x,pl),b=outletPressure(x,ph);return a>0&&a<PC&&b>a&&b<=x.maxHigh*B+1&&b/a<=x.maxRatio};
  function suctionH(x,p){
   const ps=inletPressure(x,p);
   if(!(ps>0&&ps<PC))throw Error("Saugdruck ausserhalb Stoffdatenbereich.");
@@ -115,12 +113,11 @@ export function createConceptEngine(model){
   const ts=cp("T","P",pl,"Q",1),t=temp(pl,h);
   if(Math.abs(t-ts-x.superheat)>.002||h<=sat(pl,1))return null;
   const s=cp("S","P",pl,"H",h),hs=cp("H","P",ph,"S",s),out=h+(hs-h)/x.etaIs;
-  const screen=checkBitzer({selection:x.bitzerProfile,lowBar:pl/B,highBar:ph/B,superheat:x.superheat,discharge:temp(ph,out)-K,condensing:ph<PC?cp("T","P",ph,"Q",0)-K:null,maxDischarge:x.maxDischarge});
-  if(!screen.ok||!(out>h))return null;
+  if(!(out>h)||temp(ph,out)-K>x.maxDischarge)return null;
   // Isenthalpic line losses must not decrease entropy or condense the suction gas.
   if(pl<circuitLow&&s+1e-5<cp("S","P",circuitLow,"H",h))return null;
   if(ph>circuitHigh&&cp("S","P",circuitHigh,"H",out)+1e-5<cp("S","P",ph,"H",out))return null;
-  return {h,out,screen,pl,ph,circuitLow,circuitHigh};
+  return {h,out,pl,ph,circuitLow,circuitHigh};
  }
  function anchors(p,a,b){return p<PC?[sat(p,0),sat(p,1)].map(h=>(h-a)/(b-a)).filter(u=>u>0&&u<1):[]}
  function pinch(sample,breakpoints,n,required,keep){
@@ -145,9 +142,8 @@ export function createConceptEngine(model){
  }
  function bank(c,flow,scaled,x,name){
   const rho=cp("D","P",c.pl,"H",c.h),mass=scaled.mass===null?null:scaled.mass*flow*3600,suction=mass===null?null:mass/rho,required=suction===null?null:suction/x.etaVol;
-  return {name,flow,mass,suction,required,pIn:c.pl,pOut:c.ph,circuitLow:c.circuitLow,circuitHigh:c.circuitHigh,discharge:temp(c.ph,c.out)-K,models:c.screen.models,options:sizeByDisplacement({models:c.screen.models,required,suction,etaVol:x.etaVol}),frequencyOptions:sizeByFrequency({models:c.screen.models,required})};
+  return {name,flow,mass,suction,required,pIn:c.pl,pOut:c.ph,circuitLow:c.circuitLow,circuitHigh:c.circuitHigh,discharge:temp(c.ph,c.out)-K};
  }
- function bankFeasible(stages,scaled){return scaled.mass===null||stages.every(s=>s.frequencyOptions.length>0)}
  function evaluateStaged(ctx,spec,v,n,keep){
   // Two serial compressors, equal refrigerant mass through both stages.
   // Heat sink fluid traverses intercooler then gas cooler in series.
@@ -165,7 +161,7 @@ export function createConceptEngine(model){
   if(h3>=sat(pl,1)||h3>=h1||b.out<=h3)return null;
   const qInter=a.out-hM,qGas=b.out-h3,q0=h1-h3,qc=qInter+qGas,w=a.out-h1+b.out-hM;
   const scaled=scaleConcept(x,q0,qc,w);if(!scaled)return null;
-  const stages=[bank(a,1,scaled,x,"ND-Verdichter"),bank(b,1,scaled,x,"HD-Verdichter")];if(!bankFeasible(stages,scaled))return null;
+  const stages=[bank(a,1,scaled,x,"ND-Verdichter"),bank(b,1,scaled,x,"HD-Verdichter")];
   const f=qInter/qc;
   // One water mass flow and two segments of its actual enthalpy profile.
   const low=external(pl,h3,h1,source,"low",n,x.pinchEvap,keep);if(!low)return null;
@@ -203,7 +199,7 @@ export function createConceptEngine(model){
   const h2=main>EPS?mix(midComp.out,mainComp.out,V,main):midComp.out;
   const q0=L*(hE-hL),qc=h2-hgc,w=V*(midComp.out-hP)+(main>EPS?main*(mainComp.out-hE):0);
   const scaled=scaleConcept(x,q0,qc,w);if(!scaled||!finite(scaled.score))return null;
-  const stages=[bank(midComp,V,scaled,x,spec.parallel?"Parallelverdichter":"MD-Verdichter"),...(main>EPS?[bank(mainComp,main,scaled,x,"ND-Verdichter")]:[])];if(!bankFeasible(stages,scaled))return null;
+  const stages=[bank(midComp,V,scaled,x,spec.parallel?"Parallelverdichter":"MD-Verdichter"),...(main>EPS?[bank(mainComp,main,scaled,x,"ND-Verdichter")]:[])];
   const low=external(pl,hL,hE,source,"low",n,x.pinchEvap,keep);if(!low)return null;
   const highProfile=external(ph,hgc,h2,sink,"high",n,x.pinchHigh,keep);if(!highProfile)return null;
   const iwt=internal(ph,motiveH,hgc,pm,hV,hP,n,x.pinchInternal,keep);if(!iwt)return null;
@@ -275,7 +271,7 @@ export function createConceptEngine(model){
   const h2=parallel>0?mix(mainComp.out,parComp.out,main,parallel):mainComp.out;
   const q0=liquid*(hE-hL),qc=h2-hgc,w=main*(mainComp.out-h1)+(parallel>0?parallel*(parComp.out-hP):0);
   const scaled=scaleConcept(x,q0,qc,w);if(!scaled||!finite(scaled.score))return null;
-  const stages=[bank(mainComp,main,scaled,x,"Hauptverdichter"),...(parallel>EPS?[bank(parComp,parallel,scaled,x,"Parallelverdichter")]:[])];if(!bankFeasible(stages,scaled))return null;
+  const stages=[bank(mainComp,main,scaled,x,"Hauptverdichter"),...(parallel>EPS?[bank(parComp,parallel,scaled,x,"Parallelverdichter")]:[])];
   const low=external(pl,hL,hE,source,"low",n,x.pinchEvap,keep);if(!low)return null;
   const highProfile=external(ph,hgc,h2,sink,"high",n,x.pinchHigh,keep);if(!highProfile)return null;
   const qOrder=order==="suction-first"?["suction","flash"]:["flash","suction"];
@@ -288,7 +284,7 @@ export function createConceptEngine(model){
   }
   if(Math.abs(hot-hReceiver)>.02)return null;
   const row={id:spec.id,name:spec.name,parameters:{...v},te,high,mid:spec.receiver?mid:null,alpha:spec.parallel?alpha:0,flash:split.z,q0Specific:q0,qcSpecific:qc,wSpecific:w,...scaled,
-   discharge:Math.max(temp(mainComp.ph,mainComp.out),parallel?temp(parComp.ph,parComp.out):-Infinity)-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",externalProfilesChecked:!!source&&!!sink,low,highProfile};
+   discharge:Math.max(temp(mainComp.ph,mainComp.out),parallel?temp(parComp.ph,parComp.out):-Infinity)-K,status:"thermodynamic-screened",validation:"Theoretische Kreisprozessberechnung",externalProfilesChecked:!!source&&!!sink,low,highProfile};
   if(!keep)return row;
   const nodes=[],edges=[],components=[];
   const add=(id,label,p,h,m)=>{nodes.push(state(id,label,p,h,m));return id};
@@ -357,12 +353,11 @@ export function createConceptEngine(model){
   if(!r)return null;
   const sc=scaleConcept(x,r.q0,r.qc,r.w);
   if(!sc)return null;
-  const frequencyOptions=sizeByFrequency({models:r.bitzer.models,required:r.flows.displacement});if(sc.mass!==null&&!frequencyOptions.length)return null;
   const labels=["Verdichter Eintritt","Verdichter Austritt","Gaskühler Austritt","Verdampfer Eintritt"];
   const nodes=r.states.map((s,i)=>({...s,id:"d"+i,label:labels[i],m:1,phase:s.q===null?"einphasig":s.q===0?"gesättigte Flüssigkeit":s.q===1?"gesättigter Dampf":"zweiphasig"}));
   const edges=["compression","rejection","expansion","evaporation"].map((kind,i)=>({from:"d"+i,to:"d"+((i+1)%4),kind}));
   const components=["Hauptverdichter","Gaskühler / Kondensator","Expansionsventil","Verdampfer"].map((label,i)=>({id:"c"+i,label,ports:[edges[i].from,edges[i].to]}));
-  return {id:"direct",name:"Direktexpansion",parameters:{te:r.te,high:r.p/B,mid:0,outlet:r.states[2].t-K,alpha:0,evapSH:0,order:"flash-first"},te:r.te,high:r.p/B,mid:null,alpha:0,flash:0,q0Specific:r.q0,qcSpecific:r.qc,wSpecific:r.w,...sc,discharge:r.states[1].t-K,status:"thermodynamic-screened",validation:"Keine Hersteller-Leistungsfreigabe",externalProfilesChecked:r.low.min!==null&&r.high.min!==null,nodes,edges,components,exchangers:[],low:r.low,highProfile:r.high,stages:[{name:"Hauptverdichter",flow:1,mass:r.flows.mass,suction:r.flows.suction,required:r.flows.displacement,pIn:r.states[0].p,pOut:r.states[1].p,discharge:r.states[1].t-K,models:r.bitzer.models,options:r.compressors,frequencyOptions}],balances:{mass:0,receiver:0,energy:r.qc-r.q0-r.w,internal:0}};
+  return {id:"direct",name:"Direktexpansion",parameters:{te:r.te,high:r.p/B,mid:0,outlet:r.states[2].t-K,alpha:0,evapSH:0,order:"flash-first"},te:r.te,high:r.p/B,mid:null,alpha:0,flash:0,q0Specific:r.q0,qcSpecific:r.qc,wSpecific:r.w,...sc,discharge:r.states[1].t-K,status:"thermodynamic-screened",validation:"Theoretische Kreisprozessberechnung",externalProfilesChecked:r.low.min!==null&&r.high.min!==null,nodes,edges,components,exchangers:[],low:r.low,highProfile:r.high,stages:[{name:"Hauptverdichter",flow:1,mass:r.flows.mass,suction:r.flows.suction,required:r.flows.displacement,pIn:r.states[0].p,pOut:r.states[1].p,discharge:r.states[1].t-K}],balances:{mass:0,receiver:0,energy:r.qc-r.q0-r.w,internal:0}};
  }
  function optimize(input,{mode="auto",fixedId=null,previousId=null,baseline=null,onProgress=null}={}){
   const x={...input,maxMid:input.maxMid??80,pinchInternal:input.pinchInternal??3,etaEjector:input.etaEjector??.21,suctionDrop:input.suctionDrop??0,dischargeDrop:input.dischargeDrop??0,iwtSuctionDrop:input.iwtSuctionDrop??0};
@@ -402,7 +397,7 @@ export function createConceptEngine(model){
     let pl;try{pl=cp("P","T",te+K,"Q",1)/B}catch{continue}
     if(!spec.staged&&(!spec.ejector||spec.parallel)&&!canCompress(withIwt(a,spec.suction),pl*B,high*B))continue;
     const top=Math.min(a.maxMid,73.7,high-1),mids=spec.ejector==="low-lift"?[1,2,3,4,6,8].map(d=>pl+d).filter(p=>p<top):spec.ejector?[2,4,6,10,15].map(d=>pl+d).filter(p=>p<top):spec.staged?[.15,.25,.35,.45,.55,.65,.75,.85].map(f=>pl+(top-pl)*f):spec.receiver?[.25,.5,.75].map(f=>pl+(top-pl)*f):[0];
-    for(const mid of mids)for(const outlet of new Set(spec.staged&&ctx.sink?[...outlets,a.sinkIn+a.pinchHigh+15,a.sinkIn+a.pinchHigh+25]:outlets))for(const alpha of spec.ejector?(spec.parallel?[.5,1]:[1]):spec.parallel?[.5,1]:[0])for(const evapSH of spec.ejector?(spec.parallel?[10]:[0,5,10]):spec.suction?[0,5]:[0])for(const order of spec.parallel&&spec.suction?["flash-first","suction-first"]:["flash-first"])at({te,high,mid,outlet,alpha,evapSH,order},8);
+    for(const mid of mids)for(const outlet of new Set(spec.staged&&ctx.sink?[...outlets,a.sinkIn+a.pinchHigh+15,a.sinkIn+a.pinchHigh+25]:outlets))for(const alpha of spec.ejector?(spec.parallel?[.5,1]:[1]):spec.parallel?[.5,1]:[0])for(const evapSH of spec.ejector?(spec.parallel?[a.superheat]:[0,a.superheat/2,a.superheat]):spec.suction?[0,a.superheat/2]:[0])for(const order of spec.parallel&&spec.suction?["flash-first","suction-first"]:["flash-first"])at({te,high,mid,outlet,alpha,evapSH,order},8);
    }
    for(const r of best.slice(0,4)){
     const v=r.parameters;
@@ -418,7 +413,7 @@ export function createConceptEngine(model){
     try{const f=evaluate(ctx,spec,r.parameters,128,true);if(f&&(!final||f.score>final.score))final=f}catch{}
     if(final&&used.size>=4)break;
    }
-   rows.push(final?{...final,attempts:tried}:{id:spec.id,name:spec.name,status:"not-found",reason:"Kein konvergierter Betriebspunkt mit kontinuierlich passendem Modell-Hubvolumen im untersuchten Raster.",attempts:tried});
+   rows.push(final?{...final,attempts:tried}:{id:spec.id,name:spec.name,status:"not-found",reason:"Kein konvergierter Betriebspunkt im untersuchten Raster.",attempts:tried});
    progress();
   }
   const valid=rows.filter(r=>r.status==="thermodynamic-screened").sort((a,b)=>b.score-a.score);

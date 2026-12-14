@@ -26,10 +26,10 @@ test("conditional grey zone omitted; model selection and oil note",()=>{
  assert.ok(checkBitzer({...nominal,lowBar:45,highBar:125}).oilRecommendation);
  assert.ok(!checkBitzer({...nominal,maxDischarge:250,discharge:145}).ok);
 });
-test("manual and automatic calculations share non-bypassable 10 K requirement",()=>{
- const m=createModel({PropsSI:()=>{throw Error("must not be reached")}});
- assert.throws(()=>m.solve({...defaults,superheat:5}),/10 K/);
- assert.throws(()=>m.solve({...defaults,bitzerProfile:"none"}),/BITZER/);
+test("theoretical superheat is configurable without a manufacturer profile",()=>{
+ const m=createModel({PropsSI:()=>{throw Error("no fluid properties") }});
+ assert.equal(m.prepare({...defaults,sourceKnown:false,sinkKnown:false,evapMode:"manual",highMode:"manual",superheat:5}).x.superheat,5);
+ assert.throws(()=>m.prepare({...defaults,superheat:-1}),/ungültig/);
 });
 
 import {catalogue, catalogueConditions, sizeByDisplacement, exactCataloguePoint} from "../public/co2-cycle-compressors.mjs";
