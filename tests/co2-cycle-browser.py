@@ -14,6 +14,22 @@ with sync_playwright() as p:
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(URL,wait_until="domcontentloaded")
     page.wait_for_selector("#n-power")
+    # Native select options are present and each example updates the visible controls.
+    assert page.locator("#cycle-preset option").count()==11
+    expected=[("heat",10,5,10,65),("heat",15,10,15,90),("heat",25,20,20,105),("heat",10,5,30,35),("heat",10,5,45,65),("cold",12,7,25,35),("cold",-5,-10,25,35),("energy",12,7,10,65),("energy",20,15,20,90),("heat",30,25,10,80)]
+    for i,(mode,si,so,hi,ho) in enumerate(expected):
+        page.locator("#cycle-preset").select_option(str(i))
+        assert page.locator("#cycle-preset").input_value()==str(i)
+        assert page.locator(f"[data-mode='{mode}'][aria-pressed=true]").count()==1
+        for key,value in [("sourceIn",si),("sourceOut",so),("sinkIn",hi),("sinkOut",ho)]:
+            assert float(page.locator("#n-"+key).input_value())==value
+        assert page.locator("#sourceFluid").input_value()==("MEG" if so<0 else "Water")
+    page.locator("#cycle-preset").select_option("0")
+    page.locator("#n-sinkOut").fill("70")
+    page.locator("#n-sinkOut").press("Tab")
+    assert page.locator("#cycle-preset").input_value()==""
+    assert "Die Berechnung bleibt lokal." not in page.locator(".concept-project").inner_text()
+    assert "Kopie des Berichts" in page.locator(".cycle-report-consent").inner_text()
     # Check linked temperature controls, including hard limits, via both UI input paths.
     page.evaluate("""() => {
       const change=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change'))};

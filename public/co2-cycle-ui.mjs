@@ -3,7 +3,7 @@ import {makeConceptUI} from "./co2-cycle-concept-ui.mjs";
 const $=id=>document.getElementById(id), f=(n,d=1)=>Number.isFinite(n)?n.toLocaleString("de-CH",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
 let input={...defaults},timer;
 const conceptUI=makeConceptUI(()=>({...input}));
-const presets=[["Brauchwarmwasser","heat",10,5,10,65],["Hochtemperatur-WP","heat",15,10,15,90],["Prozesswärme","heat",25,20,20,105],["Fussbodenheizung","heat",10,5,30,35],["Radiatorenheizung","heat",10,5,45,65],["Kaltwassersatz","cold",12,7,25,35],["Tiefkälte / Sole","cold",-5,-10,25,35],["Hotel-Energiezentrale","energy",12,7,10,65],["Industrielle Energiezentrale","energy",20,15,20,90],["Abwärmenutzung","heat",30,25,10,80]];
+const presetSelect=$("cycle-preset");
 const cfg={
  sourceIn:["Eintritt","°C",-15,35,.5],sourceOut:["Austritt","°C",-18,32,.5],sinkIn:["Eintritt","°C",5,90,.5],sinkOut:["Austritt","°C",8,110,.5],
  evap:["Verdampfung","°C",-40,30,.5],high:["Hochdruck","bar(a)",6,130,.5],outlet:["CO₂-Austritt","°C",-30,100,.5],
@@ -16,14 +16,21 @@ for(const [id,keys] of Object.entries(groups)){
 for(const [k,c] of Object.entries(cfg)){
  if(!$("r-"+k))continue;
  const scale=c[5]||1;
- const set=v=>{v=Number(v)/scale;if(!Number.isFinite(v))return;v=Math.max(c[2],k==="power"?v:Math.min(c[3],v));if(k in temperatureBounds)input=couple(input,k,v);else{input[k]=v;if(k==="spread"){input=couple(input,"sourceIn",input.sourceIn);input=couple(input,"sinkOut",input.sinkOut);}if(k==="maxHigh")input.high=Math.min(input.high,input.maxHigh);if(k==="high")input.high=Math.min(input.high,input.maxHigh)}refresh();schedule()};
+ const set=v=>{v=Number(v)/scale;if(!Number.isFinite(v))return;clearPreset();v=Math.max(c[2],k==="power"?v:Math.min(c[3],v));if(k in temperatureBounds)input=couple(input,k,v);else{input[k]=v;if(k==="spread"){input=couple(input,"sourceIn",input.sourceIn);input=couple(input,"sinkOut",input.sinkOut);}if(k==="maxHigh")input.high=Math.min(input.high,input.maxHigh);if(k==="high")input.high=Math.min(input.high,input.maxHigh)}refresh();schedule()};
  $("r-"+k).addEventListener("input",e=>set(e.target.value));$("n-"+k).addEventListener("change",e=>{if(e.target.value!=="")set(e.target.value);else refresh()});
 }
-$("cycle-preset").innerHTML='<option value="">Individuelle Bedingungen</option>'+presets.map((p,i)=>'<option value="'+i+'">'+p[0]+'</option>').join("");
-$("cycle-preset").onchange=e=>{if(e.target.value==="")return;const [,mode,sourceIn,sourceOut,sinkIn,sinkOut]=presets[+e.target.value];input={...input,mode,sourceIn,sourceOut,sinkIn,sinkOut,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,spread:3,sourceFluid:sourceOut<0?"MEG":"Water",powerType:mode==="cold"?"q0":"qc"};refresh();schedule()};
-for(const k of ["evapMode","highMode","sourceFluid","sinkFluid","powerType"]){$(k).onchange=e=>{input[k]=e.target.value;if(input.evapMode==="auto")input.sourceKnown=true;if(input.highMode==="auto")input.sinkKnown=true;refresh();schedule()}}
-for(const k of ["sourceKnown","sinkKnown"]){$(k).onchange=e=>{input[k]=e.target.checked;refresh();schedule()}}
-document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{input.mode=b.dataset.mode;input.powerType=input.mode==="cold"?"q0":"qc";refresh();schedule()});
+presetSelect.addEventListener("change",()=>{
+ const option=presetSelect.selectedOptions[0];if(!option?.dataset.temperatures)return;
+ const mode=option.dataset.mode,[sourceIn,sourceOut,sinkIn,sinkOut]=option.dataset.temperatures.split(",").map(Number);
+ input={...input,mode,sourceIn,sourceOut,sinkIn,sinkOut,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,spread:3,sourceFluid:sourceOut<0?"MEG":"Water",sinkFluid:"Water",powerType:mode==="cold"?"q0":"qc"};
+ $("concept-mode").value="auto";$("concept-fixed-label").hidden=true;
+ $("concept-demand-mode").value="fractions";
+ refresh();schedule();
+});
+function clearPreset(){presetSelect.value=""}
+for(const k of ["evapMode","highMode","sourceFluid","sinkFluid","powerType"]){$(k).onchange=e=>{clearPreset();input[k]=e.target.value;if(input.evapMode==="auto")input.sourceKnown=true;if(input.highMode==="auto")input.sinkKnown=true;refresh();schedule()}}
+for(const k of ["sourceKnown","sinkKnown"]){$(k).onchange=e=>{clearPreset();input[k]=e.target.checked;refresh();schedule()}}
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{clearPreset();input.mode=b.dataset.mode;input.powerType=input.mode==="cold"?"q0":"qc";refresh();schedule()});
 function refresh(){
  $("r-superheat").disabled=$("n-superheat").disabled=true;
  for(const [k,c] of Object.entries(cfg)){if(!$("r-"+k))continue;const v=input[k]*(c[5]||1);$("r-"+k).value=v;$("n-"+k).value=+v.toFixed(4)}
