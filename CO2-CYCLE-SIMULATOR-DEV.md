@@ -84,3 +84,6 @@ The 25-case audit found improvements above the 0.5% acceptance target, including
 
 ## 2026-12-14: full evaporation search domain
 Automatic concept search now samples the complete model evaporation domain from the source-dependent maximum to -40 C, at no more than 4 K spacing, before the existing local refinement. Manual evaporation remains exact. Added lower high-side grid seeds and the discharge-loss-adjusted maximum pressure seed, without changing the envelope or defaults. The existing 105 C process-water case at 120 bar remains in the stress audit; an additional 130 bar scenario tests the permitted simulation ceiling separately and records selected evaporation, high pressure, discharge and score. Feasibility is not assumed; the 130 bar case does not constitute component approval. Runtime and results require CI confirmation.
+
+## High-temperature default pressure ceiling
+At known useful heat outlet temperatures of at least 80 C, the UI defaults to 130 bar(a), for heat and energy modes; otherwise 120 bar(a). The optimizer chooses the actual pressure. Explicit project-specific manual pressure limits are respected until a preset is selected. Presets and manual temperature changes use the same policy. The nominal equipment-envelope screening remains unchanged, and the ceiling is not a safety approval. Separate 120/130 bar audit cases remain intentional.

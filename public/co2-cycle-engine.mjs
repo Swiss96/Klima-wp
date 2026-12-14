@@ -1,6 +1,8 @@
 import {NOMINAL_SUPERHEAT,withinPressureEnvelope,withinOperatingEnvelope} from "./co2-cycle-operating-envelope.mjs";
 // First-stage model: SI internally, R744 HEOS (Span–Wagner), four states.
 import {adaptivePinch,PINCH_TOLERANCE_K} from "./co2-cycle-pinch.mjs";
+// Simulation defaults only; not an equipment pressure rating.
+export const highPressureDefault=(mode,sinkOut,sinkKnown=true)=>mode!=="cold"&&sinkKnown&&Number.isFinite(sinkOut)&&sinkOut>=80?130:120;
 export const defaults=Object.freeze({mode:"heat",sourceIn:10,sourceOut:5,sinkIn:15,sinkOut:65,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,evap:-2,high:95,outlet:20,superheat:10,etaIs:.75,etaMotor:.95,etaVol:.8,pinchEvap:3,pinchHigh:3,spread:3,maxHigh:120,maxDischarge:140,maxRatio:12,sourceFluid:"Water",sinkFluid:"Water",sourceGlycol:.3,sinkGlycol:.3,heatUse:1,coldUse:1,powerType:"qc",power:0,aux:0});
 const K=273.15,BAR=1e5,PC=7377300,TC=304.1282;
 export const temperatureBounds={sourceIn:[-15,35],sourceOut:[-18,32],sinkIn:[5,90],sinkOut:[8,110]};

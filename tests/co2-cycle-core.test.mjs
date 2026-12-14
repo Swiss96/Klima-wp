@@ -146,3 +146,8 @@ import {evaporationGrid} from "../public/co2-cycle-concepts.mjs";
 test("automatic evaporation grid spans full model domain and preserves manual input",()=>{
  const t=evaporationGrid(17);assert.equal(t[0],17);assert.equal(t.at(-1),-40);assert.ok(t.includes(1));assert.ok(t.includes(-11));assert.ok(t.every((v,i)=>i===0||t[i-1]-v<=4));assert.deepEqual(evaporationGrid(17,-3.25),[-3.25]);assert.deepEqual(evaporationGrid(-41),[]);assert.deepEqual(evaporationGrid(40).slice(0,1),[30]);
 });
+
+import {highPressureDefault} from "../public/co2-cycle-engine.mjs";
+test("high-temperature heat and energy applications default to 130 bar, not forced operating pressure",()=>{
+ assert.equal(highPressureDefault("heat",79.5),120);assert.equal(highPressureDefault("heat",80),130);assert.equal(highPressureDefault("heat",105),130);assert.equal(highPressureDefault("energy",90),130);assert.equal(highPressureDefault("cold",90),120);assert.equal(highPressureDefault("heat",105,false),120);
+});

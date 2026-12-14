@@ -26,12 +26,17 @@ with sync_playwright() as p:
             assert float(page.locator("#n-"+key).input_value())==value
         assert page.locator("#sourceFluid").input_value()==("MEG" if so<0 else "Water")
         assert page.locator("#concept-max-mid").input_value()=="80"
-        assert float(page.locator("#n-maxHigh").input_value())==120
+        assert float(page.locator("#n-maxHigh").input_value())==(130 if mode!="cold" and ho>=80 else 120)
         assert float(page.locator("#n-power").input_value())==100
     page.locator("#cycle-preset").select_option("0")
     page.locator("#n-sinkOut").fill("70")
     page.locator("#n-sinkOut").press("Tab")
     assert page.locator("#cycle-preset").input_value()==""
+    page.evaluate("""() => {const e=document.getElementById("n-sinkOut");e.value="105";e.dispatchEvent(new Event("change"))}""")
+    assert float(page.locator("#n-maxHigh").input_value())==130
+    page.evaluate("""() => {const e=document.getElementById("n-maxHigh");e.value="115";e.dispatchEvent(new Event("change"))}""")
+    assert float(page.locator("#n-maxHigh").input_value())==115
+    page.locator("#cycle-preset").select_option("0")
     assert "Die Berechnung bleibt lokal." not in page.locator(".concept-project").inner_text()
     assert "Kopie des Berichts" in page.locator(".cycle-report-consent").inner_text()
     # Check linked temperature controls, including hard limits, via both UI input paths.

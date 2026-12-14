@@ -1,7 +1,7 @@
-import {defaults,couple,temperatureBounds} from "./co2-cycle-engine.mjs";
+import {defaults,couple,temperatureBounds,highPressureDefault} from "./co2-cycle-engine.mjs";
 import {makeConceptUI} from "./co2-cycle-concept-ui.mjs";
 const $=id=>document.getElementById(id), f=(n,d=1)=>Number.isFinite(n)?n.toLocaleString("de-CH",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
-let input={...defaults},timer;
+let input={...defaults},timer,pressureOverride=false;
 const conceptUI=makeConceptUI(()=>({...input}));
 const presetSelect=$("cycle-preset");
 const cfg={
@@ -16,11 +16,12 @@ for(const [id,keys] of Object.entries(groups)){
 for(const [k,c] of Object.entries(cfg)){
  if(!$("r-"+k))continue;
  const scale=c[5]||1;
- const set=v=>{v=Number(v)/scale;if(!Number.isFinite(v))return;clearPreset();v=Math.max(c[2],k==="power"?v:Math.min(c[3],v));if(k in temperatureBounds)input=couple(input,k,v);else{input[k]=v;if(k==="spread"){input=couple(input,"sourceIn",input.sourceIn);input=couple(input,"sinkOut",input.sinkOut);}if(k==="maxHigh")input.high=Math.min(input.high,input.maxHigh);if(k==="high")input.high=Math.min(input.high,input.maxHigh)}refresh();schedule()};
+ const set=v=>{v=Number(v)/scale;if(!Number.isFinite(v))return;clearPreset();v=Math.max(c[2],k==="power"?v:Math.min(c[3],v));if(k in temperatureBounds)input=couple(input,k,v);else{input[k]=v;if(k==="spread"){input=couple(input,"sourceIn",input.sourceIn);input=couple(input,"sinkOut",input.sinkOut);}if(k==="maxHigh"){pressureOverride=true;input.high=Math.min(input.high,input.maxHigh)}if(k==="high")input.high=Math.min(input.high,input.maxHigh)}refresh();schedule()};
  $("r-"+k).addEventListener("input",e=>set(e.target.value));$("n-"+k).addEventListener("change",e=>{if(e.target.value!=="")set(e.target.value);else refresh()});
 }
 presetSelect.addEventListener("change",()=>{
  const option=presetSelect.selectedOptions[0];if(!option?.dataset.temperatures)return;
+ pressureOverride=false;
  const mode=option.dataset.presetMode,[sourceIn,sourceOut,sinkIn,sinkOut]=option.dataset.temperatures.split(",").map(Number);
  input={...defaults,mode,sourceIn,sourceOut,sinkIn,sinkOut,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,spread:3,sourceFluid:sourceOut<0?"MEG":"Water",sinkFluid:"Water",powerType:mode==="cold"?"q0":"qc",power:100};
  $("concept-mode").value="auto";$("concept-fixed-label").hidden=true;
@@ -34,6 +35,7 @@ for(const k of ["evapMode","highMode","sourceFluid","sinkFluid","powerType"]){$(
 for(const k of ["sourceKnown","sinkKnown"]){$(k).onchange=e=>{clearPreset();input[k]=e.target.checked;refresh();schedule()}}
 document.querySelectorAll("button[data-mode]").forEach(b=>b.onclick=()=>{clearPreset();input.mode=b.dataset.mode;input.powerType=input.mode==="cold"?"q0":"qc";refresh();schedule()});
 function refresh(){
+ if(!pressureOverride){input.maxHigh=highPressureDefault(input.mode,input.sinkOut,input.sinkKnown);input.high=Math.min(input.high,input.maxHigh)}
  $("r-superheat").disabled=$("n-superheat").disabled=true;
  for(const [k,c] of Object.entries(cfg)){if(!$("r-"+k))continue;const v=input[k]*(c[5]||1);$("r-"+k).value=v;$("n-"+k).value=+v.toFixed(4)}
  for(const k of ["evapMode","highMode","sourceFluid","sinkFluid","powerType"])$(k).value=input[k];
