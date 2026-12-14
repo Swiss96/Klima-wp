@@ -78,7 +78,7 @@ with sync_playwright() as p:
     calls=[]
     def report_route(route):
         calls.append(route.request.post_data_json)
-        route.fulfill(status=200,content_type="application/json",body=\'{"success":true}\')
+        route.fulfill(status=200,content_type="application/json",body='{"success":true}')
     page.route("**/api/cycle/report",report_route)
     page.locator("#cycle-report-email").fill("test@example.org")
     page.locator("#cycle-report-consent").check()

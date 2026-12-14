@@ -26,17 +26,17 @@ export function mountCycleReport({buildReport,isCurrent}){
  const form=$("cycle-report-form"),status=$("cycle-report-status"),download=$("cycle-report-download");
  let busy=false,ready=false,url=null,lastAction=null;
  function setReady(value){ready=value;for(const id of ["concept-report","concept-inquiry"])$(id).disabled=busy||!ready}
- function invalidate(){setReady(false);lastAction=null;if(url){URL.revokeObjectURL(url);url=null}download.hidden=true}
+ function invalidate(){setReady(false);lastAction=null;status.textContent="";if(url){URL.revokeObjectURL(url);url=null}download.hidden=true}
  form.addEventListener("submit",async e=>{
   e.preventDefault();if(busy||!ready||!form.reportValidity())return;
   const action=e.submitter?.value;if(!["inquiry","export"].includes(action))return;
-  const email=$("cycle-report-email").value.trim(),key=action+"|"+email+"|"+["project-name","project-ref","project-location","project-client","project-notes"].map(id=>$(id).value).join("|");
+  const email=$("cycle-report-email").value.trim(),consent=$("cycle-report-consent").checked,key=action+"|"+email+"|"+["project-name","project-ref","project-location","project-client","project-notes"].map(id=>$(id).value).join("|");
   if(key===lastAction){status.textContent="Diese Aktion wurde bereits ausgeführt. Für einen neuen Bericht ändern Sie die Projektdaten oder Betriebsbedingungen.";return}
   busy=true;setReady(ready);status.textContent="Bericht wird erstellt und übermittelt …";
   try{
    const snap=buildReport();if(!snap)throw Error("Keine aktuelle Berechnung.");
    const blocks=await blocksFrom(snap.report);if(!isCurrent(snap.revision))throw Error("Berechnung geändert. Bitte erneut ausführen.");
-   const res=await fetch("/api/cycle/report",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action,email,privacyAcknowledged:$("cycle-report-consent").checked,website:$("cycle-report-trap").value,project:snap.project,reference:snap.ref,concept:snap.concept,mode:snap.mode,objective:snap.objective,score:snap.score,blocks})});
+   const res=await fetch("/api/cycle/report",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action,email,privacyAcknowledged:consent,website:$("cycle-report-trap").value,project:snap.project,reference:snap.ref,concept:snap.concept,mode:snap.mode,objective:snap.objective,score:snap.score,blocks})});
    if(!res.ok){let msg="Versand nicht bestätigt. Bitte keine unmittelbare Mehrfachanfrage auslösen.";try{msg=(await res.json()).error||msg}catch{}throw Error(msg)}
    lastAction=key;
    if(action==="export"){

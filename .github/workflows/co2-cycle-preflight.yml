@@ -79,6 +79,23 @@ jobs:
           node-version: '24'
       - run: npm install --ignore-scripts --no-package-lock
       - run: node tests/co2-cycle-report.integration.mjs
+      - run: python -m pip install pypdf
+      - name: Verify PDF permission flags and readable content
+        run: |
+          python - <<'PY'
+          from pypdf import PdfReader
+          from pypdf.constants import UserAccessPermissions
+          r=PdfReader("report-preview/kwp-protected-report.pdf")
+          assert r.is_encrypted
+          assert r.decrypt("")
+          p=r.user_access_permissions
+          assert p & UserAccessPermissions.PRINT
+          assert not p & UserAccessPermissions.MODIFY
+          assert not p & UserAccessPermissions.EXTRACT
+          assert "Hotel Test" in "".join(page.extract_text() for page in r.pages)
+          print("PDF opens without a password; print allowed, modify and copy disallowed.")
+          PY
+      - run: npx wrangler deploy --dry-run --outdir /tmp/kwp-dry-run
       - uses: actions/upload-artifact@v4
         if: always()
         with:

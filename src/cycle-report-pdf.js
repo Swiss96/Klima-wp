@@ -14,7 +14,7 @@ export async function buildCyclePdf(p,reference,env){
  }
  function footer(){doc.setDrawColor(line);doc.line(14,282,196,282);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(muted);doc.text("klima-wp.ch | Theoretische Kreisprozessberechnung",14,287);doc.text(String(doc.getNumberOfPages()),196,287,{align:"right"})}
  function space(h){if(y+h>276){footer();doc.addPage();header()}}
- function paragraph(s,size=9,bold=false,color=navy){doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(color);const ls=doc.splitTextToSize(norm(s),W);for(const l of ls){space(size*.42+1);doc.text(l,14,y);y+=size*.42+1}y+=2}
+ function paragraph(s,size=9,bold=false,color=navy){doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(color);const ls=doc.splitTextToSize(norm(s),W);for(const l of ls){space(size*.42+1);doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(color);doc.text(l,14,y);y+=size*.42+1}y+=2}
  function table(rows,metric=false){
   if(!rows.length)return;
   const cols=Math.max(...rows.map(r=>r.length)),cw=W/cols;
@@ -23,7 +23,7 @@ export async function buildCyclePdf(p,reference,env){
    const cells=Array.from({length:cols},(_,j)=>doc.splitTextToSize(norm(row[j]??""),cw-3));
    const h=Math.max(...cells.map(c=>c.length))*3.5+4;
    if(h>220){paragraph(row.join(" | "),8);continue}
-   space(h);if((!metric&&i===0)||i%2===0){doc.setFillColor(surface);doc.rect(14,y-3,W,h,"F")}
+   space(h);doc.setFont("helvetica",!metric&&i===0?"bold":"normal");doc.setFontSize(cols>6?6.7:8);if((!metric&&i===0)||i%2===0){doc.setFillColor(surface);doc.rect(14,y-3,W,h,"F")}
    doc.setTextColor(navy);for(let j=0;j<cols;j++)doc.text(cells[j],15+j*cw,y+1,{lineHeightFactor:1.2});
    doc.setDrawColor(line);doc.line(14,y+h-3,196,y+h-3);y+=h;
   }y+=3;
