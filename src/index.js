@@ -1,5 +1,6 @@
 import { plannerBridge } from "./planner-bridge.js";
 import { seoRoute } from "./seo-routes.js";
+import { handleCycleReport } from "./cycle-report.js";
 const RECIPIENT = "info@klima-wp.ch";
 const SENDER = "auftraege@klima-wp.ch";
 
@@ -2876,6 +2877,7 @@ export default {
       new URL(request.url);
 
 
+    if(url.pathname==="/api/cycle/report") return handleCycleReport(request,env);
     const plannerResponse = await plannerBridge(request, env);
     if (plannerResponse) return plannerResponse;
 

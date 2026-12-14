@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import {mkdir,writeFile} from "node:fs/promises";
+import {handleCycleReport} from "../src/cycle-report.js";
+import {buildCyclePdf} from "../src/cycle-report-pdf.js";
+const origin="https://klima-wp.ch";
+const fixture={action:"export",email:"test@example.org",privacyAcknowledged:true,website:"",project:"Hotel Test",reference:"2026-001",concept:"Direktexpansion",mode:"Wärmepumpe",objective:"Heiz-COP",score:4,blocks:[{kind:"heading",text:"Projektbericht"},{kind:"metrics",rows:[["COP","4.00"],["Heizleistung","220 kW"]]},{kind:"text",text:"Theoretische Berechnung"},{kind:"image",jpeg:"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAwAGADASIAAhEBAxEB/8QAGgABAAMBAQEAAAAAAAAAAAAAAAQFBgMBB//EAC0QAAEEAgEEAQEHBQAAAAAAAAEAAgMEBREhBhIxQVGBIiNhcaHR8DJSscHh/8QAFwEBAQEBAAAAAAAAAAAAAAAAAAECA//EAB8RAAIBBAMBAQAAAAAAAAAAAAABAhEhMUEDEhMisf/aAAwDAQACEQMRAD8A+nIiIAiIgCLKZXqCfISvxfTjHyznYfO0gANHntO/p3HX4b2CpkVDqStDCY8vXsPaAHRTw6b4/vH2jz+W/fwt9KK7OXqm7KpfoqI5DqGq2QWMPDa7ORJWn7QRrwGnbifP7L09UUopA29WvUQ4EtdYgIDta4Gtn2p0ei+kd2LxFArZrF2wwwX65Mh01peGuJ3rXaef0U9RprJtNPAREUKERcbdutSgM9uZkUY9uOtnW9D5PHgIG6HV72RsdJI5rWNBLnOOgAPZKx9nKXup7kuMxP3NDgTWCDst539D6Hk650N65Nff6wvuDXS1sREdOAOu/wAHR9F3g/Df866jRq4+uK9OFsUYJOhs7J9knkrrRQzk4VfLi0f0j4XEVsPTEEA7nu5klI5ef9D4H/SrBEXNtt1Z2SSVEERFCkCzhcXbDxPQrkyHbnBga4ne99w5/VQh0vSikLqNm9RDgA5tecgO1vk72favEWlKS2YfHF6KIY/qGq2M18xDa7ODHZg7QRryXDbifH7qyxrsgYZBlGV2ytfppg32uboc88+dj6KWiOVQoJYZAy+XqYiuJrbnfaOmMYNud86H4fz0s3Wxt/qe+zI5djoceB3Qwh39TfgexvWy7gnjXGta23UrXYhFbhZMwODw142Njx/PzC7KqXVWyZlxub+sHjGMjY2ONrWsaAGtaNAAegF6iLB1CIiAIiIAiIgCIiA//9k=",ratio:.5}]};
+const calls=[];
+const env={CYCLE_REPORT_LIMIT:{limit:async()=>({success:true})},EMAIL:{send:async v=>{calls.push(v)}},ASSETS:{fetch:async()=>new Response(await (await import("node:fs/promises")).readFile("public/assets/klima-wp-logo-header.png"))}};
+const req=(body,orig=origin)=>new Request(origin+"/api/cycle/report",{method:"POST",headers:{Origin:orig,"Content-Type":"application/json"},body:JSON.stringify(body)});
+const fake=new Uint8Array(200);const buildPdf=async()=>fake;
+assert.equal((await handleCycleReport(req({...fixture,privacyAcknowledged:false}),env,{buildPdf})).status,400);
+assert.equal((await handleCycleReport(req(fixture,"https://example.com"),env,{buildPdf})).status,403);
+assert.equal(calls.length,0);
+const result=await handleCycleReport(req(fixture),env,{buildPdf});assert.equal(result.status,200);assert.equal(calls.length,1);assert.deepEqual(new Uint8Array(await result.arrayBuffer()),calls[0].attachments[0].content);
+assert.equal((await handleCycleReport(req({...fixture,action:"inquiry"}),env,{buildPdf})).status,200);assert.equal(calls.length,2);
+assert.equal((await handleCycleReport(req(fixture),{...env,CYCLE_REPORT_LIMIT:{limit:async()=>({success:false})}},{buildPdf})).status,429);
+assert.equal((await handleCycleReport(req(fixture),{...env,EMAIL:{send:async()=>{throw Error("mail")}}},{buildPdf})).status,502);
+// Actual protected PDF, with valid JPEG from a tiny generated fixture stored as base64 below.
+const real=await handleCycleReport(req(fixture),env,{buildPdf:buildCyclePdf});assert.equal(real.status,200,real.status===200?"":await real.clone().text());const bytes=new Uint8Array(await real.arrayBuffer());assert.deepEqual(bytes,calls.at(-1).attachments[0].content);
+assert.ok(bytes.length>1000);assert.ok(new TextDecoder("latin1").decode(bytes).includes("/Encrypt"));
+await mkdir("report-preview",{recursive:true});await writeFile("report-preview/kwp-protected-report.pdf",bytes);
+console.log("Mail routing, permission dictionary and fail-closed export tested; no real emails sent.");

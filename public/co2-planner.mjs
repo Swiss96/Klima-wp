@@ -72,7 +72,7 @@ function start(root){
   put(q("cp-component"),line("Vorläufige Kategorie",c.category==="SEP"?"Art. 4 Abs. 3":c.category??"Offen"),line("PS × V oder DN",c.product??"Offen"),el("p",c.reason),line("PC × V",fmt(d.product,"bar·l")),el("p",d.status==="THRESHOLD_EXCEEDED"?"Meldeschwelle überschritten – Meldung vor Inbetriebnahme prüfen":d.status==="THRESHOLD_NOT_EXCEEDED"?"Schwelle dieser Behältergruppe nicht überschritten; keine Befreiung":"DGVV-Anwendbarkeit offen"),el("p","Keine bestätigte Baugruppenkategorie. PC nicht automatisch aus PS ableiten.","cp-note"));
   const end=panel(r.eligibility.allowed?"Vorplanung möglich – PDF verfügbar":"PDF-Bericht noch gesperrt",el("p",r.eligibility.message),notes([...r.issues,...r.missing,...r.open.map(a=>"Einplanen: "+a.label),"Normen, Herstellerdaten und Schutzkonzept fachlich bestätigen."]));end.classList.add(r.eligibility.allowed?"cp-planned":r.eligibility.status==="REVIEW"?"cp-warn":"cp-danger");put(q("cp-end"),end);
   q("cp-report").hidden=step!==3||!r.eligibility.allowed;
-  const info=root.querySelector("[data-panel='3'] .cp-panel:last-child");
+  const info=root.querySelector("[data-panel='3'] > .cp-panel");
   if(info)info.hidden=!r.eligibility.allowed;
 
  }
