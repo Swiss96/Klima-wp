@@ -11,6 +11,7 @@ function table(parent,heads,rows){
  const head=html(html(t,"thead"),"tr");for(const h of heads)html(head,"th",h);
  const body=html(t,"tbody");for(const row of rows){const tr=html(body,"tr");for(const v of row)html(tr,"td",String(v??"–"))}
 }
+function metrics(parent,entries){const grid=html(parent,"dl");grid.className="concept-key-metrics";for(const [key,value] of entries){const cell=html(grid,"div");html(cell,"dt",key);html(cell,"dd",value)}}
 const X=h=>65+(h+50)/850*625,Y=p=>455-Math.log(p/5)/Math.log(145/5)*415;
 export function makeConceptUI(getInput){
  let worker=null,seq=0,previous=null,previousSnapshot=null,data=null,background=null,lastInput=null,preview=null;
@@ -19,7 +20,7 @@ export function makeConceptUI(getInput){
  function clear(){
   seq++;if(worker)worker.terminate();worker=null;data=null;preview=null;lastInput=null;$("concept-print").replaceChildren();$("concept-report").disabled=true;$("concept-economics-result").replaceChildren();
   $("concept-status").dataset.phase="pending";$("concept-status").textContent="Konzeptsuche läuft – keine aktuellen Endergebnisse.";
-  for(const id of ["concept-summary","concept-comparison","concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();
+  for(const id of ["concept-summary","concept-technical","concept-comparison","concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();
  }
  function run(input,baseline=null){
   const energy=input.mode==="energy";
@@ -55,7 +56,7 @@ export function makeConceptUI(getInput){
   if(!preview){document.dispatchEvent(new CustomEvent("co2-concept-progress",{detail:{completed:p.completed,total:p.total,hasPreview:false}}));return}
   const objective=lastInput.mode==="cold"?"EER":lastInput.mode==="energy"?"TER":"Heiz-COP";
   html(box,"h3","Vorläufig: "+preview.name+" · "+objective+" "+fmt(preview.score));
-  table(box,["Hochdruck","Verdampfung","Qc","Q₀","Pel gesamt"],[[fmt(preview.high)+" bar(a)",fmt(preview.te)+" °C",fmt(preview.qc)+" kW",fmt(preview.q0)+" kW",fmt(preview.pTotal)+" kW"]]);
+  metrics(box,[["Hochdruck",fmt(preview.high)+" bar(a)"],["Verdampfung",fmt(preview.te)+" °C"],["Qc",fmt(preview.qc)+" kW"],["Q₀",fmt(preview.q0)+" kW"],["Pel gesamt",fmt(preview.pTotal)+" kW"]]);
   html(box,"p","Nur die bisher untersuchten Konzepte sind berücksichtigt. Bericht und Wirtschaftlichkeitsvergleich bleiben bis zum Abschluss gesperrt.");
   draw(preview);
   document.dispatchEvent(new CustomEvent("co2-concept-progress",{detail:{completed:p.completed,total:p.total,hasPreview:true}}));
@@ -119,19 +120,21 @@ export function makeConceptUI(getInput){
    ["Pinch Verdampfer / Gaskühler / IWT",fmt(x.pinchEvap)+" / "+fmt(x.pinchHigh)+" / "+fmt(x.pinchInternal)+" K"],
    ["Gas-Ejektor Modell",x.enableEjector?"Aktiv · "+fmt(x.etaEjector*100,0)+" % Arbeitsrückgewinnung":"Aus"],["Druckobergrenzen HD / MD",fmt(x.maxHigh)+" / "+fmt(x.maxMid)+" bar(a)"],["Hilfsenergie",fmt(x.aux)+" kW"],["Saugleitung / Druckleitung / zusätzlicher IWT-Verlust",fmt(x.suctionDrop,2)+" / "+fmt(x.dischargeDrop,2)+" / "+fmt(x.iwtSuctionDrop,2)+" bar"]
   ]);
-  for(const id of ["concept-summary","concept-plot","concept-schematic","concept-components","concept-comparison","concept-economics-result"]){const clone=$(id).cloneNode(true);clone.removeAttribute("id");report.append(clone);}
+  for(const id of ["concept-summary","concept-plot","concept-technical","concept-schematic","concept-components","concept-comparison","concept-economics-result"]){const clone=$(id).cloneNode(true);clone.removeAttribute("id");report.append(clone);}
   html(report,"p","Stoffdaten: CoolProp HEOS R744, v8.1.0. BITZER KP-130-11 DE: approximierte Vorprüfungsgrenzen und Katalog-Fördervolumen. Keine Hersteller-Leistungsfreigabe. Äquivalente Leitungsdruckverluste als Modellannahmen; keine bestätigten Wärmeübertrager-Druckverlust-, Teillast- oder Komponentenkennfelder. Verdichter: geometrische Frequenzvorauswahl gemäss AT-744-2, maximal 50 Hz, keine Betriebspunktfreigabe. Ejektor: theoretische Arbeitsrückgewinnung, kein Gerätekennfeld. Zweistufenmodell mit nutzbarer Zwischenkühlung theoretisch. Separater Rückkühler nicht ausgelegt. Alle Ergebnisse numerische Modellwerte.");
   window.print();
  };
  function render(){
-  const box=$("concept-summary"),comparison=$("concept-comparison");box.replaceChildren();comparison.replaceChildren();
+  const overview=$("concept-summary"),box=$("concept-technical"),comparison=$("concept-comparison");overview.replaceChildren();box.replaceChildren();comparison.replaceChildren();
   const {selected:r,best,rows}=data;
   if(!r)for(const id of ["concept-state","concept-plot","concept-schematic","concept-components"])$(id).replaceChildren();
   $("concept-status").dataset.phase="complete";
   $("concept-status").textContent=r?"Beste gefundene thermodynamische Variante – keine komponentenvalidierte Freigabe.":"Kein konvergierter Betriebspunkt im untersuchten Raster.";
   const objective=getInput().mode==="cold"?"EER":getInput().mode==="energy"?"TER":"Heiz-COP";
   if(r){
-   html(box,"h3",r.name+" · "+objective+" "+fmt(r.score));
+   html(overview,"h3",r.name+" · "+objective+" "+fmt(r.score));
+   metrics(overview,[[objective,fmt(r.score)],["Pel gesamt",fmt(r.pTotal)+" kW"],["Qc Wärme",fmt(r.qc)+" kW"],["Q₀ Kälte",fmt(r.q0)+" kW"],["Hochdruck",fmt(r.high)+" bar(a)"],["Verdampfung",fmt(r.te)+" °C"]]);
+   if(r.ejector)html(overview,"p","Theoretisches Ejektor-Modell, keine Herstellerfreigabe."+ (data.fallback?" Beste Variante ohne Ejektor: "+data.fallback.name+" · "+objective+" "+fmt(data.fallback.score)+".":""));
    table(box,["Hochdruck","Mitteldruck","Verdampfung","Flashgas","Heissgas","Pel gesamt"],[[fmt(r.high)+" bar(a)",r.mid===null?"–":fmt(r.mid)+" bar(a)",fmt(r.te)+" °C",fmt(r.flash*100,1)+" %",fmt(r.discharge,1)+" °C",r.pTotal===null?"–":fmt(r.pTotal)+" kW"]]);
    table(box,["Qc","Q₀","Rückkühlung","Gesamtmassenstrom","Flashgasmassenstrom","Parallelanteil am Flashgas"],[[fmt(r.qc)+" kW",fmt(r.q0)+" kW",fmt(r.rejectedHeat)+" kW",r.mass===null?"–":fmt(r.mass*3600)+" kg/h",r.mass===null?"–":fmt(r.mass*(r.ejector?.receiverVapour??r.flash)*3600)+" kg/h",r.ejector?"–":fmt(r.alpha*100,1)+" %"]]);
    if(r.demandMode==="absolute"){table(box,["Nutzwärme","Nutzkälte","Nutzwärme-COP","Nutzkälte-EER"],[[fmt(r.usefulHeat)+" kW",fmt(r.usefulCold)+" kW",fmt(r.usefulHeatCOP),fmt(r.usefulColdEER)]]);html(box,"p","Feste Nutzlasten; Rückkühlung ohne separates Temperaturprofil noch nicht verifiziert.");}

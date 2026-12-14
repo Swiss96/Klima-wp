@@ -48,6 +48,10 @@ with sync_playwright() as p:
     }""")
     page.wait_for_function("document.getElementById('concept-report').disabled===false && document.getElementById('concept-summary').innerText.includes('Direktexpansion')",timeout=180000)
     assert "100" in page.locator("#concept-summary").inner_text()
+    assert page.locator("#concept-summary .concept-key-metrics > div").count()==6
+    assert page.locator("#concept-technical-details").evaluate("(e)=>!e.open")
+    assert page.locator("#concept-plot").is_visible()
+    assert page.locator("#concept-plot").evaluate("(e)=>!!(e.compareDocumentPosition(document.getElementById('concept-technical')) & Node.DOCUMENT_POSITION_FOLLOWING)")
     # The reference energy diagram must include auxiliary electricity on the
     # input side and account for it as a non-useful output, not create energy.
     assert page.locator("#cycle-energy text").count()==0
