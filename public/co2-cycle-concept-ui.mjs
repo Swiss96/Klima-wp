@@ -304,13 +304,13 @@ export function makeConceptUI(getInput){
   const {selected:r,best,rows}=data;
   if(!r)for(const id of ["concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();
   $("concept-status").dataset.phase="complete";
-  $("concept-status").textContent=r?"Bestes gefundenes Anlagenkonzept – theoretische Berechnung.":"Kein konvergierter Betriebspunkt im untersuchten Raster.";
+  $("concept-status").textContent=r?"Bestes gefundenes Anlagenkonzept":"Kein konvergierter Betriebspunkt im untersuchten Raster.";
   if(!r)noPoint();
   const objective=getInput().mode==="cold"?"EER":getInput().mode==="energy"?"TER":"Heiz-COP";
   if(r){
    html(overview,"h3",r.name+" · "+objective+" "+fmt(r.score));
    metrics(overview,[[objective,fmt(r.score)],["Pel gesamt",fmt(r.pTotal)+" kW"],["Qc Wärme",fmt(r.qc)+" kW"],["Q₀ Kälte",fmt(r.q0)+" kW"],["Hochdruck",fmt(r.high)+" bar(a)"],["Verdampfung",fmt(r.te)+" °C"]]);
-   if(r.ejector)html(overview,"p","Theoretisch berechneter Ejektor."+ (data.fallback?" Beste Variante ohne Ejektor: "+data.fallback.name+" · "+objective+" "+fmt(data.fallback.score)+".":""));
+   if(r.ejector)html(overview,"p","Ejektormodell."+ (data.fallback?" Beste Variante ohne Ejektor: "+data.fallback.name+" · "+objective+" "+fmt(data.fallback.score)+".":""));
    table(box,["Hochdruck","Mitteldruck","Verdampfung","Flashgas","Heissgas","Pel gesamt"],[[fmt(r.high)+" bar(a)",r.mid===null?"–":fmt(r.mid)+" bar(a)",fmt(r.te)+" °C",fmt(r.flash*100,1)+" %",fmt(r.discharge,1)+" °C",r.pTotal===null?"–":fmt(r.pTotal)+" kW"]]);
    table(box,["Qc","Q₀","Rückkühlung","Gesamtmassenstrom","Flashgasmassenstrom","Parallelanteil am Flashgas"],[[fmt(r.qc)+" kW",fmt(r.q0)+" kW",fmt(r.rejectedHeat)+" kW",r.mass===null?"–":fmt(r.mass*3600)+" kg/h",r.mass===null?"–":fmt(r.mass*(r.ejector?.receiverVapour??r.flash)*3600)+" kg/h",r.ejector?"–":fmt(r.alpha*100,1)+" %"]]);
    if(r.demandMode==="absolute"){table(box,["Nutzwärme","Nutzkälte","Nutzwärme-COP","Nutzkälte-EER"],[[fmt(r.usefulHeat)+" kW",fmt(r.usefulCold)+" kW",fmt(r.usefulHeatCOP),fmt(r.usefulColdEER)]]);html(box,"p","Feste Nutzlasten; Rückkühlung ohne separates Temperaturprofil noch nicht verifiziert.");}
@@ -320,7 +320,7 @@ export function makeConceptUI(getInput){
    previous=r.id;previousSnapshot={id:r.id};
    if(r.ejector){
     const e=r.ejector;
-    html(box,"p","Der Ejektor wird mit einer angenommenen Arbeitsrückgewinnung berechnet. Der errechnete Vorteil ist theoretisch.");
+    html(box,"p","Ejektorberechnung mit angenommener Arbeitsrückgewinnung.");
     table(box,["Druckanhebung","Entrainment Ratio","Treibanteil","Ansauganteil Verdampfer","Treibmassenstrom","Ansaugmassenstrom"],[[fmt(e.liftBar)+" bar",fmt(e.entrainment,3),fmt(e.beta*100,1)+" %",fmt(e.suctionFraction*100,1)+" %",e.motiveMass===null?"–":fmt(e.motiveMass)+" kg/h",e.suctionMass===null?"–":fmt(e.suctionMass)+" kg/h"]]);
     if(data.fallback)html(box,"p","Beste gefundene Variante ohne Ejektor: "+data.fallback.name+" · "+objective+" "+fmt(data.fallback.score)+". Modellvorteil "+fmt((r.score/data.fallback.score-1)*100)+" %.");
     html(box,"p","Arbeitsrückgewinnung: "+fmt(e.etaRecovery*100,0)+" % Modellannahme, kein pauschaler Effizienzbonus. Flashgasanteil bezogen auf den Sammlereintritt inklusive rezirkuliertem Ansaugstrom.");

@@ -85,7 +85,9 @@ with sync_playwright() as p:
     assert abs(flow["q0"]+flow["pel"]-flow["qc"]-flow["loss"])<1e-5,flow
     assert flow["loss"]>=5,flow
     assert page.locator("#concept-plot").evaluate("(e)=>!!(e.compareDocumentPosition(document.getElementById('concept-technical')) & Node.DOCUMENT_POSITION_FOLLOWING)")
-    assert "theoretische Berechnung" in page.locator("#concept-status").inner_text()
+    assert "Bestes gefundenes Anlagenkonzept" in page.locator("#concept-status").inner_text()
+    assert "Testversion" not in page.locator("main").inner_text()
+    assert page.locator("meta[name=robots]").get_attribute("content").startswith("index,follow")
     assert page.locator("#direct-reference, #bitzerProfile, #map-file").count()==0
     assert page.locator("#concept-plot circle[role=button]").count()>=4
     assert page.locator("#concept-graphs").evaluate("(e)=>e.open")
