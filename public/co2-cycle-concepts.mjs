@@ -1,3 +1,4 @@
+import {withinPressureEnvelope,withinOperatingEnvelope} from "./co2-cycle-operating-envelope.mjs";
 // Modular concept prototype. Mass basis: 1 kg at the gas cooler/condenser.
 // All enthalpies in J/kg, pressures in Pa. Gas ejector concepts are explicitly theoretical, not component-validated.
 import {adaptivePinch,PINCH_TOLERANCE_K} from "./co2-cycle-pinch.mjs";
@@ -100,7 +101,7 @@ export function createConceptEngine(model){
  const inletPressure=(x,p)=>p-(x.suctionDrop??0)*B;
  const outletPressure=(x,p)=>p+(x.dischargeDrop??0)*B;
  const withIwt=(x,active)=>active?{...x,suctionDrop:(x.suctionDrop??0)+(x.iwtSuctionDrop??0)}:x;
- const canCompress=(x,pl,ph)=>{const a=inletPressure(x,pl),b=outletPressure(x,ph);return a>0&&a<PC&&b>a&&b<=x.maxHigh*B+1&&b/a<=x.maxRatio};
+ const canCompress=(x,pl,ph)=>{const a=inletPressure(x,pl),b=outletPressure(x,ph);return a>0&&a<PC&&b>a&&b<=x.maxHigh*B+1&&b/a<=x.maxRatio&&withinPressureEnvelope(a/B,b/B)};
  function suctionH(x,p){
   const ps=inletPressure(x,p);
   if(!(ps>0&&ps<PC))throw Error("Saugdruck ausserhalb Stoffdatenbereich.");
@@ -113,7 +114,7 @@ export function createConceptEngine(model){
   const ts=cp("T","P",pl,"Q",1),t=temp(pl,h);
   if(Math.abs(t-ts-x.superheat)>.002||h<=sat(pl,1))return null;
   const s=cp("S","P",pl,"H",h),hs=cp("H","P",ph,"S",s),out=h+(hs-h)/x.etaIs;
-  if(!(out>h)||temp(ph,out)-K>x.maxDischarge)return null;
+  if(!(out>h)||!withinOperatingEnvelope({low:pl/B,high:ph/B,superheat:x.superheat,discharge:temp(ph,out)-K,condensing:ph<PC?cp("T","P",ph,"Q",0)-K:null,maxDischarge:x.maxDischarge}))return null;
   // Isenthalpic line losses must not decrease entropy or condense the suction gas.
   if(pl<circuitLow&&s+1e-5<cp("S","P",circuitLow,"H",h))return null;
   if(ph>circuitHigh&&cp("S","P",circuitHigh,"H",out)+1e-5<cp("S","P",ph,"H",out))return null;

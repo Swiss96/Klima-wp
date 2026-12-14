@@ -1,3 +1,4 @@
+import {NOMINAL_SUPERHEAT,withinPressureEnvelope,withinOperatingEnvelope} from "./co2-cycle-operating-envelope.mjs";
 // First-stage model: SI internally, R744 HEOS (Span–Wagner), four states.
 import {adaptivePinch,PINCH_TOLERANCE_K} from "./co2-cycle-pinch.mjs";
 export const defaults=Object.freeze({mode:"heat",sourceIn:10,sourceOut:5,sinkIn:15,sinkOut:65,evapMode:"auto",highMode:"auto",sourceKnown:true,sinkKnown:true,evap:-2,high:95,outlet:20,superheat:10,etaIs:.75,etaMotor:.95,etaVol:.8,pinchEvap:3,pinchHigh:3,spread:3,maxHigh:120,maxDischarge:140,maxRatio:12,sourceFluid:"Water",sinkFluid:"Water",sourceGlycol:.3,sinkGlycol:.3,heatUse:1,coldUse:1,powerType:"qc",power:0,aux:0});
@@ -46,6 +47,7 @@ export function createModel(CP){
       if(!Number.isFinite(x[key]))throw Error("Ungültige Eingabe: "+key);
     }
     if(!(x.etaIs>0&&x.etaIs<=1&&x.etaMotor>0&&x.etaMotor<=1&&x.etaVol>0&&x.etaVol<=1&&x.maxHigh>0&&x.maxHigh<=130&&x.superheat>=0&&x.pinchHigh>0&&x.pinchEvap>0&&x.spread>0&&x.power>=0&&x.aux>=0&&x.heatUse>=0&&x.heatUse<=1&&x.coldUse>=0&&x.coldUse<=1))throw Error("Modellgrenzen oder Wirkungsgrade ungültig.");
+    if(x.superheat!==NOMINAL_SUPERHEAT)throw Error("Die hinterlegte Betriebsbereichsprüfung benötigt 10 K Sauggasüberhitzung.");
     if(x.evapMode==="auto")x.sourceKnown=true;
     if(x.highMode==="auto"&&!options.keepOutlet)x.sinkKnown=true;
     if(x.sourceKnown&&x.sourceIn-x.sourceOut<x.spread-1e-9||x.sinkKnown&&x.sinkOut-x.sinkIn<x.spread-1e-9)throw Error("Minimale Fluidspreizung unterschritten.");
@@ -108,10 +110,12 @@ export function createModel(CP){
   function candidate(ctx,su,p,n,keep=false){
     const {x,sink,source}=ctx;
     if(!su||p<=su.p*1.001||p>x.maxHigh*BAR+1||p/su.p>x.maxRatio||Math.abs(p-PC)<20)return null;
+    if(!withinPressureEnvelope(su.p/BAR,p/BAR))return null;
     const h2s=props("H","P",p,"S",su.s),h2=su.h+(h2s-su.h)/x.etaIs;
     const t2=props("T","P",p,"H",h2);
     if(t2-K>x.maxDischarge||h2<=su.h||sink&&t2<x.sinkOut+K+x.pinchHigh)return null;
     const sub=p<PC;
+    if(!withinOperatingEnvelope({low:su.p/BAR,high:p/BAR,superheat:x.superheat,discharge:t2-K,condensing:sub?props("T","P",p,"Q",0)-K:null,maxDischarge:x.maxDischarge}))return null;
     const hl=sub?props("H","P",p,"Q",0):Infinity;
     let h3;
     if(!sink){

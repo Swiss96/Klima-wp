@@ -11,9 +11,21 @@ test("invalid stofdata never become a valid result",()=>{
   assert.throws(()=>model.solve(defaults));
 });
 
-test("theoretical superheat is configurable without a manufacturer profile",()=>{
+import {withinPressureEnvelope,withinOperatingEnvelope} from "../public/co2-cycle-operating-envelope.mjs";
+test("anonymous operating envelope retains conservative pressure and temperature restrictions",()=>{
+ assert.ok(withinPressureEnvelope(35,95));
+ assert.ok(!withinPressureEnvelope(15,95));
+ assert.ok(!withinPressureEnvelope(50,65));
+ const x={low:35,high:95,superheat:10,discharge:105};
+ assert.ok(withinOperatingEnvelope(x));
+ assert.ok(!withinOperatingEnvelope({...x,superheat:5}));
+ assert.ok(!withinOperatingEnvelope({...x,discharge:141}));
+});
+test("the nominal superheat restriction is enforced for the operating envelope",()=>{
  const m=createModel({PropsSI:()=>{throw Error("no fluid properties") }});
- assert.equal(m.prepare({...defaults,sourceKnown:false,sinkKnown:false,evapMode:"manual",highMode:"manual",superheat:5}).x.superheat,5);
+ const x={...defaults,sourceKnown:false,sinkKnown:false,evapMode:"manual",highMode:"manual"};
+ assert.equal(m.prepare({...x,superheat:10}).x.superheat,10);
+ assert.throws(()=>m.prepare({...x,superheat:5}),/10 K/);
  assert.throws(()=>m.prepare({...defaults,superheat:-1}),/ungültig/);
 });
 
