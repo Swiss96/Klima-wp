@@ -81,3 +81,7 @@
 .concept-symbol-card strong,.concept-symbol-card small{display:block;overflow-wrap:anywhere;font-size:.78rem;line-height:1.35}
 .concept-symbol-card small,#concept-energy-flow>p{font-size:.78rem;color:#42616f;margin:.35rem 0}
 #concept-energy-flow svg{max-width:560px;margin-inline:auto}
+
+#concept-guidance{border:1px solid #bf574b;border-left:4px solid #bf574b;background:#fff7f5;padding:.8rem;border-radius:7px;margin:.7rem 0;color:#692a24}
+.concept-guide-item{margin-top:.55rem}.concept-guide-item p{margin:.25rem 0;font-size:.87rem}.concept-guide-item button{font-size:.8rem;margin:.2rem .3rem .2rem 0;white-space:normal}
+.cycle-page [data-concept-invalid]{border:2px solid #bf574b!important;background:#fff7f5!important}.concept-field-error{color:#a02e25;font-size:.8rem;margin:.3rem 0 .65rem}

@@ -77,7 +77,65 @@ export function makeConceptUI(getInput){
  let worker=null,seq=0,previous=null,previousSnapshot=null,data=null,background=null,lastInput=null,preview=null;
  const mode=$("concept-mode"),fixed=$("concept-fixed");
  for(const spec of concepts){const o=html(fixed,"option",spec.name);o.value=spec.id}
+
+ const limitFields=[
+  ["concept-max-mid","Mitteldruck-Obergrenze",1,80,80,"bar(a)"],
+  ["concept-pinch","Minimaler IWT-Pinch",.5,15,3,"K"],
+  ["concept-ejector-eta","Ejektor-Arbeitsrückgewinnung",1,40,21,"%"],
+  ["concept-suction-drop","Saugleitungs-Druckverlust",0,5,.2,"bar"],
+  ["concept-discharge-drop","Druckleitungs-Druckverlust",0,5,.5,"bar"],
+  ["concept-iwt-drop","Zusätzlicher IWT-Druckverlust",0,5,.1,"bar"]
+ ];
+ const loadFields=[["concept-cold-demand","Nutzkälte",.1,Infinity,100,"kW"],["concept-heat-demand","Nutzwärme",0,Infinity,100,"kW"]];
+ function clearGuidance(){
+  const g=$("concept-guidance");g.hidden=true;g.replaceChildren();
+  document.querySelectorAll("[data-concept-invalid]").forEach(el=>{el.removeAttribute("data-concept-invalid");el.removeAttribute("aria-invalid");el.removeAttribute("aria-describedby")});
+  document.querySelectorAll(".concept-field-error").forEach(el=>el.remove());
+ }
+ function reveal(el){
+  for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;
+ }
+ function guide(title,entries){
+  const g=$("concept-guidance");g.hidden=false;g.replaceChildren();html(g,"strong",title);
+  for(const entry of entries){
+   const {id,message,reset}=entry,el=id?$(id):null;
+   const line=html(g,"div");line.className="concept-guide-item";html(line,"p",message);
+   if(!el)continue;
+   if(reset!==undefined){
+    el.dataset.conceptInvalid="true";el.setAttribute("aria-invalid","true");reveal(el);
+    const hint=html(el.parentElement,"p",message);hint.className="concept-field-error";hint.id=id+"-error";el.setAttribute("aria-describedby",hint.id);
+   }
+   const jump=html(line,"button","Eingabe öffnen");jump.type="button";jump.onclick=()=>{reveal(el);el.scrollIntoView({block:"center",behavior:"smooth"});el.focus({preventScroll:true})};
+   if(reset!==undefined){const fix=html(line,"button","Standardwert "+String(reset).replace(".",",")+" übernehmen");fix.type="button";fix.onclick=()=>{el.value=reset;el.dispatchEvent(new Event("change",{bubbles:true}))}}
+  }
+ }
+ function validate(input,absolute){
+  const issues=[];
+  for(const [id,name,min,max,reset,unit] of [...limitFields,...(absolute?loadFields:[])]){
+   const el=$(id),v=el.valueAsNumber;
+   if(!Number.isFinite(v)||v<min||v>max){
+    const range=Number.isFinite(max)?fmt(min,1)+"–"+fmt(max,1):"mindestens "+fmt(min,1);
+    issues.push({id,reset,message:name+": "+(Number.isFinite(v)?fmt(v,2)+" "+unit:"kein gültiger Zahlenwert")+". Zulässig: "+range+" "+unit+"."});
+   }
+  }
+  if(issues.length){$("concept-status").textContent="Eingabe korrigieren – Berechnung noch nicht gestartet.";guide("Bitte korrigiere die markierten Werte.",issues);return false}
+  if(input.sourceKnown&&input.sourceFluid==="Water"&&input.sourceOut<.01){$("concept-status").textContent="Wärmequelle: Wasser unter dem Gefrierpunkt.";guide("Wärmeträger oder Temperatur ändern.",[{id:"n-sourceOut",message:"Quellenaustritt über den Gefrierpunkt anheben."},{id:"sourceFluid",message:"Oder einen passenden Glykol-Wärmeträger mit geeigneter Konzentration wählen."}]);return false}
+  if(absolute&&(!input.sourceKnown||!input.sinkKnown)){$("concept-status").textContent="Temperaturangaben fehlen für feste Nutzlasten.";guide("Beide Medien-Temperaturpaare werden benötigt.",[...(!input.sourceKnown?[{id:"sourceKnown",message:"Quellentemperaturen aktivieren und eingeben."}]:[]),...(!input.sinkKnown?[{id:"sinkKnown",message:"Senkentemperaturen aktivieren und eingeben."}]:[])]);return false}
+  return true;
+ }
+ function noPoint(){
+  const entries=[];
+  if(lastInput?.highMode==="manual")entries.push({id:"highMode",message:"Hochdruck auf Automatisch stellen oder den manuellen Hochdruck prüfen."});
+  if(lastInput?.evapMode==="manual")entries.push({id:"evapMode",message:"Verdampfung auf Fluidtemperaturen stellen oder die Verdampfungstemperatur prüfen."});
+  if(mode.value==="fixed")entries.push({id:"concept-mode",message:"Automatische Anlagenkonzept-Suche statt eines festen Konzepts versuchen."});
+  if(lastInput?.sinkKnown)entries.push({id:"n-sinkOut",message:"Wasseraustrittstemperatur prüfen; eine tiefere Temperatur kann die Wärmeabgabe erleichtern."});
+  if(lastInput?.sourceKnown)entries.push({id:"n-sourceOut",message:"Quellenaustrittstemperatur prüfen; eine höhere Temperatur kann die Verdampfung erleichtern."});
+  entries.push({id:"bitzerProfile",message:"Verdichterprofil prüfen. Einsatzgrenzen nicht ohne Herstellerfreigabe erhöhen."});
+  guide("Kein zulässiger Punkt im Suchraster. Mögliche nächste Schritte – keine eindeutige Fehlerursache ermittelt.",entries);
+ }
+
  function clear(){
+  clearGuidance();
   seq++;if(worker)worker.terminate();worker=null;data=null;preview=null;lastInput=null;$("concept-print").replaceChildren();$("concept-report").disabled=true;$("concept-economics-result").replaceChildren();
   $("concept-status").dataset.phase="pending";$("concept-status").textContent="Konzeptsuche läuft – keine aktuellen Endergebnisse.";
   for(const id of ["concept-summary","concept-technical","concept-comparison","concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();
@@ -90,12 +148,12 @@ export function makeConceptUI(getInput){
   input={...input,maxMid:Number($("concept-max-mid").value),pinchInternal:Number($("concept-pinch").value),enableEjector:$("concept-ejector-enabled").checked,etaEjector:$("concept-ejector-eta").valueAsNumber/100,suctionDrop:$("concept-suction-drop").valueAsNumber,dischargeDrop:$("concept-discharge-drop").valueAsNumber,iwtSuctionDrop:$("concept-iwt-drop").valueAsNumber,demandMode:absolute?"absolute":"fractions",coldDemand:$("concept-cold-demand").valueAsNumber,heatDemand:$("concept-heat-demand").valueAsNumber};
   for(const o of fixed.options)o.disabled=!input.enableEjector&&concepts.some(c=>c.id===o.value&&c.ejector);
   if(fixed.selectedOptions[0]?.disabled)fixed.value="direct";
-  clear();lastInput=structuredClone(input);const ticket=seq,w=new Worker("/co2-cycle-concept-worker.mjs",{type:"module"});worker=w;
+  clear();lastInput=structuredClone(input);if(!validate(input,absolute))return;const ticket=seq,w=new Worker("/co2-cycle-concept-worker.mjs",{type:"module"});worker=w;
   w.onmessage=({data:d})=>{
    if(seq!==ticket||worker!==w||d.id!==ticket)return;
    if(d.progress){renderProgress(d.progress);return}
    w.terminate();worker=null;preview=null;
-   if(d.error){$("concept-summary").replaceChildren();for(const id of ["concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();$("concept-status").textContent=d.error;return}
+   if(d.error){$("concept-summary").replaceChildren();for(const id of ["concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();$("concept-status").textContent=d.error;guide("Berechnung nicht möglich.",[{message:"Prüfe die Eingaben oder versuche einen anderen Betriebspunkt. Es wurde kein Ergebnis freigegeben."},{id:"concept-mode",message:"Anlagenkonzept überprüfen."}]);return}
    data=d.result;render();
   };
   w.onerror=()=>{if(seq!==ticket||worker!==w)return;clear();$("concept-status").textContent="Konzeptmodul konnte nicht berechnet werden."};
@@ -213,6 +271,7 @@ export function makeConceptUI(getInput){
   if(!r)for(const id of ["concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();
   $("concept-status").dataset.phase="complete";
   $("concept-status").textContent=r?"Beste gefundene thermodynamische Variante – keine komponentenvalidierte Freigabe.":"Kein konvergierter Betriebspunkt im untersuchten Raster.";
+  if(!r)noPoint();
   const objective=getInput().mode==="cold"?"EER":getInput().mode==="energy"?"TER":"Heiz-COP";
   if(r){
    html(overview,"h3",r.name+" · "+objective+" "+fmt(r.score));

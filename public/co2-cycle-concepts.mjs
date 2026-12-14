@@ -366,7 +366,9 @@ export function createConceptEngine(model){
  }
  function optimize(input,{mode="auto",fixedId=null,previousId=null,baseline=null,onProgress=null}={}){
   const x={...input,maxMid:input.maxMid??80,pinchInternal:input.pinchInternal??3,etaEjector:input.etaEjector??.21,suctionDrop:input.suctionDrop??0,dischargeDrop:input.dischargeDrop??0,iwtSuctionDrop:input.iwtSuctionDrop??0};
-  if(!positive(x.maxMid)||x.maxMid>80||!positive(x.pinchInternal)||!positive(x.etaEjector)||x.etaEjector>.4)throw Error("Mitteldruck- oder IWT-Grenze ungültig.");
+  if(!positive(x.maxMid)||x.maxMid>80)throw Error("Mitteldruck-Obergrenze ungültig: grösser als 0 und maximal 80 bar(a).");
+  if(!positive(x.pinchInternal))throw Error("Minimaler IWT-Pinch ungültig: einen positiven Wert in K eingeben.");
+  if(!positive(x.etaEjector)||x.etaEjector>.4)throw Error("Ejektor-Arbeitsrückgewinnung ungültig: grösser als 0 und maximal 40 %.");
   if(![x.suctionDrop,x.dischargeDrop,x.iwtSuctionDrop].every(d=>finite(d)&&d>=0&&d<=5))throw Error("Druckverluste müssen zwischen 0 und 5 bar liegen.");
   const ctx=model.prepare(x);Object.assign(ctx.x,{maxMid:x.maxMid,pinchInternal:x.pinchInternal,suctionDrop:x.suctionDrop,dischargeDrop:x.dischargeDrop,iwtSuctionDrop:x.iwtSuctionDrop});
   const dual=ctx.x.mode==="energy"&&ctx.x.demandMode==="absolute";

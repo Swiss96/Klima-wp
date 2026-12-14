@@ -90,6 +90,17 @@ with sync_playwright() as p:
     page.evaluate("""() => {const e=document.getElementById('n-high');e.value='6';e.dispatchEvent(new Event('change'))}""")
     assert page.locator("#concept-report").is_disabled()
     assert page.locator("#concept-summary").text_content()==""
+    # Invalid and empty concept inputs are identified individually, not silently clamped.
+    page.evaluate("""() => {const e=document.getElementById('concept-max-mid');e.value='81';e.dispatchEvent(new Event('change'))}""")
+    page.wait_for_selector("#concept-max-mid[aria-invalid=true]",timeout=10000,state="visible")
+    assert "80" in page.locator("#concept-guidance").inner_text()
+    assert page.locator("#concept-limits").evaluate("(e)=>e.open")
+    assert page.locator("#concept-report").is_disabled()
+    page.locator("#concept-guidance button").filter(has_text="Standardwert").first.click()
+    assert page.locator("#concept-max-mid").input_value()=="80"
+    page.evaluate("""() => {const e=document.getElementById('concept-pinch');e.value='';e.dispatchEvent(new Event('change'))}""")
+    page.wait_for_selector("#concept-pinch[aria-invalid=true]",timeout=10000,state="visible")
+    assert "IWT-Pinch" in page.locator("#concept-guidance").inner_text()
     assert not errors,errors
     # Actual default automatic concept selection at mobile viewport.
     page.close()
