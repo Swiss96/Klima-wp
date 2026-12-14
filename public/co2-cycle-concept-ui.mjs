@@ -42,7 +42,8 @@ function componentSymbol(parent,c,map){
  const path=d=>svg(v,"path",{...base,d});
  const name=c.label.toLowerCase();
  let type="line";
- if(name.includes("verdichter")){type="compressor";line(7,32,30,32);line(70,32,93,32);svg(v,"circle",{...base,cx:50,cy:32,r:20});path("M39 19 L62 32 L39 45 Z")}
+ if(/^(suction|discharge)-loss-/.test(c.id)){type="line";line(8,32,92,32);path("M43 24 L57 32 L43 40")}
+ else if(name.includes("verdichter")){type="compressor";line(7,32,30,32);line(70,32,93,32);svg(v,"circle",{...base,cx:50,cy:32,r:20});path("M39 19 L62 32 L39 45 Z")}
  else if(name.includes("sammler")){type="receiver";line(7,32,32,32);line(50,4,50,13);line(50,52,50,61);svg(v,"rect",{...base,x:32,y:12,width:36,height:42,rx:12});line(33,38,67,38)}
  else if(name.includes("ejektor")){type="ejector";line(4,32,20,32);line(47,4,47,22);line(80,32,96,32);path("M20 17 L50 27 L80 17 L80 47 L50 37 L20 47 Z");path("M20 26 L43 32 L20 38 Z")}
  else if(/ventil|bypass/.test(name)){type="valve";line(7,32,27,32);line(73,32,93,32);path("M27 18 L50 32 L27 46 Z M73 18 L50 32 L73 46 Z")}
@@ -124,7 +125,7 @@ export function makeConceptUI(getInput){
   const plot=$("concept-plot"),scheme=$("concept-schematic"),stateBox=$("concept-state"),componentBox=$("concept-components");
   plot.replaceChildren();scheme.replaceChildren();stateBox.replaceChildren();componentBox.replaceChildren();
   drawEnergy($("concept-energy-flow"),r,lastInput);
-  const symbols=$("concept-symbols");symbols.replaceChildren();
+  const symbols=$("concept-symbols");symbols.classList.add("concept-symbol-grid");symbols.replaceChildren();
   svg(plot,"rect",{x:0,y:0,width:720,height:510,fill:"#fff"});
   for(let h=0;h<=800;h+=100){svg(plot,"line",{x1:X(h),x2:X(h),y1:40,y2:455,stroke:"#e3e9eb"});svg(plot,"text",{x:X(h),y:475,"text-anchor":"middle","font-size":12},h)}
   for(const p of [5,10,20,30,40,60,80,100,120,140]){svg(plot,"line",{x1:65,x2:690,y1:Y(p),y2:Y(p),stroke:"#e3e9eb"});svg(plot,"text",{x:55,y:Y(p)+4,"text-anchor":"end","font-size":12},p)}
