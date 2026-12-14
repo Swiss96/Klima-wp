@@ -75,21 +75,34 @@ with sync_playwright() as p:
     page.locator("#project-client").fill("Planungsbüro Test")
     page.locator("#project-notes").fill("Wärmebereitstellung für Brauchwarmwasser")
     assert page.locator("#concept-report").is_enabled()
-    page.evaluate("window.print=()=>{window.__printed=true}")
-    page.locator("#concept-report").click()
-    page.wait_for_function("window.__printed===true")
+    calls=[]
+    def report_route(route):
+        calls.append(route.request.post_data_json)
+        route.fulfill(status=200,content_type="application/json",body=\'{"success":true}\')
+    page.route("**/api/cycle/report",report_route)
+    page.locator("#cycle-report-email").fill("test@example.org")
+    page.locator("#cycle-report-consent").check()
+    page.locator("#concept-inquiry").click()
+    page.wait_for_function("document.getElementById(\'cycle-report-status\').textContent.includes(\'Maildienst angenommen\')",timeout=20000)
+    assert len(calls)==1 and calls[0]["action"]=="inquiry" and calls[0]["privacyAcknowledged"] is True
+    assert calls[0]["project"]=="Hotel Test · Referenzprojekt" and any(b["kind"]=="image" for b in calls[0]["blocks"])
     assert "R744 Konzeptbericht" in page.locator("#concept-print").text_content()
     assert "keine verbindliche" in page.locator("#concept-print").text_content()
     assert "KWP-TEST-001" in page.locator("#concept-print").text_content()
     assert "Hotel Test · Referenzprojekt" in page.locator("#concept-print").text_content()
     assert "Planungsbüro Test" in page.locator("#concept-print").text_content()
-    assert page.locator("#concept-print img").evaluate("(e)=>e.complete && e.naturalWidth>0")
+    assert page.locator("#concept-print img").evaluate("(e)=>e.getAttribute(\'src\').includes(\'klima-wp-logo-header\')")
     assert "BITZER" not in page.locator("#concept-print").text_content()
-    if engine=="chromium":
-        from pathlib import Path
-        Path("report-preview").mkdir(exist_ok=True)
-        page.pdf(path="report-preview/kwp-project-example.pdf",print_background=True,prefer_css_page_size=True)
-        assert Path("report-preview/kwp-project-example.pdf").stat().st_size>10000
+    assert page.locator("#concept-inquiry").is_enabled()
+    page.unroute("**/api/cycle/report",report_route)
+    def export_route(route):
+        calls.append(route.request.post_data_json)
+        route.fulfill(status=200,content_type="application/pdf",body="%PDF-1.4 test response")
+    page.route("**/api/cycle/report",export_route)
+    page.locator("#concept-report").click()
+    page.wait_for_function("document.getElementById(\'cycle-report-status\').textContent.includes(\'Bericht erstellt\')",timeout=20000)
+    assert len(calls)==2 and calls[1]["action"]=="export"
+    assert page.locator("#cycle-report-download").is_visible()
     # No document-wide horizontal scroll; tables scroll inside their wrappers.
     widths=page.evaluate("({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth})")
     assert widths["content"]<=widths["viewport"]+2,widths

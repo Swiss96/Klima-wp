@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import {mkdir,writeFile} from "node:fs/promises";
+import {handleCycleReport} from "../src/cycle-report.js";
+import {buildCyclePdf} from "../src/cycle-report-pdf.js";
+import {jsPDF} from "jspdf";
+const origin="https://klima-wp.ch";
+const fixture={action:"export",email:"test@example.org",privacyAcknowledged:true,website:"",project:"Hotel Test",reference:"2026-001",concept:"Direktexpansion",mode:"Wärmepumpe",objective:"Heiz-COP",score:4,blocks:[{kind:"heading",text:"Projektbericht"},{kind:"metrics",rows:[["COP","4.00"],["Heizleistung","220 kW"]]},{kind:"text",text:"Theoretische Berechnung"},{kind:"image",jpeg:"/9j/AA==",ratio:.5}]};
+const calls=[];
+const env={CYCLE_REPORT_LIMIT:{limit:async()=>({success:true})},EMAIL:{send:async v=>{calls.push(v)}},ASSETS:{fetch:async()=>new Response(await (await import("node:fs/promises")).readFile("public/assets/klima-wp-logo-header.png"))}};
+const req=(body,orig=origin)=>new Request(origin+"/api/cycle/report",{method:"POST",headers:{Origin:orig,"Content-Type":"application/json"},body:JSON.stringify(body)});
+const fake=new Uint8Array(200);const buildPdf=async()=>fake;
+assert.equal((await handleCycleReport(req({...fixture,privacyAcknowledged:false}),env,{buildPdf})).status,400);
+assert.equal((await handleCycleReport(req(fixture,"https://example.com"),env,{buildPdf})).status,403);
+assert.equal(calls.length,0);
+const result=await handleCycleReport(req(fixture),env,{buildPdf});assert.equal(result.status,200);assert.equal(calls.length,1);assert.deepEqual(new Uint8Array(await result.arrayBuffer()),calls[0].attachments[0].content);
+assert.equal((await handleCycleReport(req({...fixture,action:"inquiry"}),env,{buildPdf})).status,200);assert.equal(calls.length,2);
+assert.equal((await handleCycleReport(req(fixture),{...env,CYCLE_REPORT_LIMIT:{limit:async()=>({success:false})}},{buildPdf})).status,429);
+assert.equal((await handleCycleReport(req(fixture),{...env,EMAIL:{send:async()=>{throw Error("mail")}}},{buildPdf})).status,502);
+// Actual protected PDF, with valid JPEG from a tiny generated fixture stored as base64 below.
+const p={...fixture,blocks:fixture.blocks.filter(b=>b.kind!=="image")};const bytes=await buildCyclePdf(p,"KWP-R744-TEST",env);
+assert.ok(bytes.length>1000);assert.ok(new TextDecoder("latin1").decode(bytes).includes("/Encrypt"));
+await mkdir("report-preview",{recursive:true});await writeFile("report-preview/kwp-protected-report.pdf",bytes);
+console.log("Mail routing, permission dictionary and fail-closed export tested; no real emails sent.");

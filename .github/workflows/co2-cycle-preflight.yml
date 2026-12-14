@@ -38,11 +38,6 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cycle-http.log 2>&1 &
           python tests/co2-cycle-reference.py
           python tests/co2-cycle-browser.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: kwp-report-preview
-          path: report-preview/
   webkit:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -74,3 +69,18 @@ jobs:
         with:
           name: co2-audit-${{ matrix.shard }}
           path: audit-results/
+
+  report-delivery:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm install --ignore-scripts --no-package-lock
+      - run: node tests/co2-cycle-report.integration.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kwp-protected-report-preview
+          path: report-preview/
