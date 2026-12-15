@@ -53,18 +53,21 @@ export function fromContract(snapshot){
  if(!Array.isArray(snapshot.confirmation.requirementIds)||!Array.isArray(snapshot.confirmation.guaranteeIds)||snapshot.confirmation.requirementIds.length!==snapshot.requirements.length||snapshot.confirmation.guaranteeIds.length!==snapshot.guarantees.length||snapshot.requirements.some(x=>!snapshot.confirmation.requirementIds.includes(x.id))||snapshot.guarantees.some(x=>!snapshot.confirmation.guaranteeIds.includes(x.id)))throw Error("Bestätigte IDs stimmen nicht überein.");
  const r=newReport();r.source="contract";r.contract=copy(snapshot);const p=snapshot.project;r.project={...r.project,name:p.name??"",reference:snapshot.confirmation.reference,location:p.location??"",type:Object.hasOwn(TYPE,p.type)?p.type:"energy",client:p.client??"",planner:p.planner??""};r.options=Object.fromEntries(Object.keys(OPTIONS).map(k=>[k,p.options?.[k]===true]));if(p.circuits?.some(c=>["glycol","brine"].includes(c.medium)))r.options.glycol=true;return r;
 }
-export function resultFor(r,id){return r.results[id]??{status:"open",actual:"",evidence:"",remarks:"",responsible:"",dueDate:"",conditions:"",assessment:""};}
+export function resultFor(r,id){return {status:"open",actual:"",evidence:"",remarks:"",responsible:"",dueDate:"",conditions:"",assessment:"",...(Object.hasOwn(r.results,id)?r.results[id]:{})};}
 export function reportSummary(r){
  const items=[...requirements(r).map(x=>({...x,key:x.id})),...guarantees(r).map(x=>({...x,key:"G-"+x.id,critical:false,guarantee:true}))];
  const issues=[];let passed=0,failed=0,open=0,na=0;
  for(const i of items){const v=resultFor(r,i.key);let valid=true;
  if(v.status==="passed"&&!str(v.evidence)){issues.push(i.key+": Nachweis für Erfüllung fehlt.");valid=false;}
  if(v.status==="na"&&(!str(v.remarks)||i.critical||i.guarantee||i.key.startsWith("VT-"))){issues.push(i.key+": Nichtanwendbarkeit nicht ausreichend begründet oder nicht zulässig.");valid=false;}
- if(i.guarantee&&v.status==="passed"&&(!finite(v.actual)||!str(v.conditions)||!str(v.assessment))){issues.push(i.key+": Messwert, Messbedingungen und fachliche Bewertung fehlen.");valid=false;}
+ if(i.guarantee&&v.status==="passed"&&(!finite(i.target)||!str(i.metric)||!str(i.unit)||!str(i.boundary)||!str(i.method)||!str(i.uncertaintyRule)||!finite(v.actual)||!str(v.conditions)||!str(v.assessment))){issues.push(i.key+": Messwert, Messbedingungen und fachliche Bewertung fehlen.");valid=false;}
  if(["failed","deferred"].includes(v.status)&&(!str(v.remarks)||!str(v.responsible)||!str(v.dueDate))){issues.push(i.key+": Abweichung, Zuständigkeit und Termin ergänzen.");valid=false;}
  if(v.status==="passed"&&valid)passed++;else if(v.status==="na"&&valid)na++;else if(v.status==="failed")failed++;else open++;
  }
- const unresolved=r.defects.filter(d=>d.status!=="closed").length;
+ for(const d of r.defects)if(!str(d.description)||!str(d.responsible)||(d.status==="closed"?!str(d.evidence):!str(d.dueDate)))issues.push(d.id+": Mangel, Zuständigkeit und Termin bzw. Erledigungsnachweis ergänzen.");
+ for(const g of guarantees(r))if(!finite(g.target)||!str(g.pointId)||!str(g.metric)||!str(g.unit)||!str(g.boundary)||!str(g.method)||!str(g.uncertaintyRule))issues.push("G-"+g.id+": Garantiedefinition unvollständig.");
+ for(const c of r.customRequirements)if(!str(c.requirement)||!str(c.criterion))issues.push(c.id+": Prüfanforderung und Nachweis ergänzen.");
+ const unresolved=r.defects.filter(d=>d.status!=="closed"||!str(d.evidence)).length;
  const criticalOpen=items.filter(i=>i.critical&&(resultFor(r,i.key).status!=="passed"||!str(resultFor(r,i.key).evidence))).length;
  const incomplete=items.length-passed-na;
  if(!str(r.project.name)||!str(r.project.asset)||!str(r.project.tester)||!str(r.project.date))issues.push("Projekt, Anlagenkennzeichnung, Prüfverantwortlicher und Datum ergänzen.");
@@ -77,9 +80,9 @@ export function parseReport(raw){
  if(typeof raw!=="string"||raw.length>5_000_000)throw Error("Datei zu gross.");const r=JSON.parse(raw);
  if(!obj(r)||r.kind!=="klima-wp-commissioning"||r.version!==VERSION||!obj(r.project)||!Object.hasOwn(TYPE,r.project.type)||!obj(r.options)||!obj(r.results)||!obj(r.signatures)||!["standalone","contract"].includes(r.source)||!["open","accepted","conditional","rejected"].includes(r.decision))throw Error("Unbekanntes Protokollformat.");
  for(const k of ["customRequirements","guarantees","defects"])if(!Array.isArray(r[k])||r[k].length>1000||r[k].some(v=>!obj(v)||!id(v.id))||new Set(r[k].map(v=>v.id)).size!==r[k].length)throw Error("Ungültige Protokollliste.");
- if(Object.values(r.results).some(v=>!obj(v)||!Object.hasOwn(STATUS,v.status)))throw Error("Ungültige Prüfergebnisse.");
+ if(Object.values(r.results).some(v=>!obj(v)||(v.status!==undefined&&!Object.hasOwn(STATUS,v.status))))throw Error("Ungültige Prüfergebnisse.");
  if(r.source==="contract")fromContract(r.contract);else if(r.contract!==null)throw Error("Unklarer Vertragsbezug.");
- if(r.guarantees.some(g=>!finite(g.target)||!["min","max"].includes(g.direction)||!str(g.metric)||!str(g.unit)||!str(g.boundary)||!str(g.method)||!str(g.uncertaintyRule)))throw Error("Ungültige Garantiewerte.");
+ if(r.guarantees.some(g=>(g.target!==null&&g.target!==undefined&&!finite(g.target))||!["min","max"].includes(g.direction)))throw Error("Ungültige Garantiewerte.");
  return r;
 }
 export const metricLabel=g=>METRIC_LABEL[g.metric]??g.metric;

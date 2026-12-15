@@ -26,3 +26,9 @@ assert w["Leistungsverzeichnis"]["E2"].value is None
 assert w["Leistungsverzeichnis"]["G2"].data_type=="f"
 assert w["Unternehmerantworten"].freeze_panes=="A2"
 print("DOCX and XLSX independently parsed successfully")
+
+for name,title in [("commissioning","Inbetriebnahmecheckliste"),("acceptance","Abnahmeprotokoll")]:
+    report=Document(base/(name+".docx"))
+    assert any(title in p.text for p in report.paragraphs)
+    assert any("IB-01.01" in p.text for p in report.paragraphs)
+    assert any("Manuelle Abnahmeentscheidung" in p.text for p in report.paragraphs)==(name=="acceptance")
