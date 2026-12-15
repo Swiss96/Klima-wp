@@ -21,7 +21,7 @@ export function parseProject(raw){
  for(const k of ["options","interfaceOverrides","gltOverrides"])if(p[k]!=null&&!obj(p[k]))throw Error("Ungültige Projektoptionen.");
  for(const k of ["interfaceOverrides","gltOverrides"])if(Object.values(p[k]??{}).some(v=>!obj(v)))throw Error("Ungültige Schnittstellendaten.");
  const ids=[p.circuits,p.points,p.guarantees];for(const group of ids){const seen=new Set();for(const v of group){if(typeof v.id!=="string"||!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(v.id)||seen.has(v.id)||["__proto__","constructor","prototype"].includes(v.id))throw Error("Ungültige oder doppelte ID.");seen.add(v.id);}}
- return {...newProject(),...p};
+ return {...newProject(),...p,options:p.options??{},interfaceOverrides:p.interfaceOverrides??{},gltOverrides:p.gltOverrides??{}};
 }
-export function removeCircuit(p,id){p.circuits=p.circuits.filter(c=>c.id!==id);for(const b of p.points)b.loads=b.loads.filter(l=>l.circuitId!==id);p.guarantees=p.guarantees.filter(g=>g.circuitId!==id);}
+export function removeCircuit(p,id){p.circuits=p.circuits.filter(c=>c.id!==id);for(const b of p.points)b.loads=b.loads.filter(l=>l.circuitId!==id);p.guarantees=p.guarantees.filter(g=>g.circuitId!==id);const key=encodeURIComponent(id).replace(/\./g,"%2E");delete p.interfaceOverrides?.["IF-H-"+key];for(const prefix of ["T-IN-","T-OUT-","Q-","FLOW-"])delete p.gltOverrides?.[prefix+key];}
 export function removePoint(p,id){p.points=p.points.filter(b=>b.id!==id);p.guarantees=p.guarantees.filter(g=>g.pointId!==id);p.residualRequirements=p.residualRequirements.filter(r=>r.pointId!==id);}

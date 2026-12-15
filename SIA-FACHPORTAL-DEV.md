@@ -13,3 +13,8 @@
 - Schnittstellen und GLT-Datenpunkte sind Vorschläge mit offenen Zuständigkeiten, Adressen, Schreibrechten etc. Nicht automatisch vertraglich vereinbart.
 - Abnahmeentwurf aus explizit bestätigtem Vertragsstand; unveränderter Textsnapshot, keine Aktualisierung durch spätere Bibliotheksänderungen. Kein juristischer Vertragsabschluss durch das Tool.
 - Alle Anforderungen weiterhin Entwurf. Normenregister und Fachprüfung, UI, editierbare Dokumente und öffentlicher Release ausstehend.
+
+## v0.3 – Bedienoberfläche (Entwicklung)
+- Nicht indexierte, nicht öffentlich verlinkte Seite /tender-dev, ausschliesslich im Entwicklungszweig. Sieben Schritte, dynamische Projektfelder, Kreisläufe, Betriebspunkte, Restleistungen, Konzeptvorgaben und Garantien.
+- Live-Prüfhinweise und Anforderungszahl; bearbeitbare Schnittstellen und GLT-Kandidaten mit offener Zuordnung. Vorschau enthält Projektwerte, technische Anforderungen, Prüfnachweise und Tabellen.
+- Projektdatei als JSON lokal importieren/exportieren; Druckdialog für PDF-Entwurf. Keine Analytics, kein Login, keine Serverübertragung aus dem Werkzeug. Kein automatischer Word-/Excel-Export, keine vollständige LV- oder Abnahmeoberfläche. Browser- und Regressionstests eingerichtet; Fach- und Normenprüfung ausstehend.

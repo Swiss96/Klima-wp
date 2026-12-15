@@ -36,7 +36,7 @@ with sync_playwright() as p:
         with page.expect_download() as info: page.locator("#save-project").click()
         downloaded=info.value.path()
         page.locator("#import-project").set_input_files(str(downloaded))
-        page.locator("#td-message").get_by_text("Projektdatei geladen.").wait_for()
+        page.wait_for_function("document.getElementById('td-message').textContent.includes('Projektdatei geladen.')")
         assert not errors,errors
         assert not external,external
         page.close()
