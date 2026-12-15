@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: node --test tests/sia-fachportal.test.mjs tests/fachportal.test.mjs
+      - run: node --test tests/sia-fachportal.test.mjs tests/fachportal.test.mjs tests/tender-core.test.mjs
