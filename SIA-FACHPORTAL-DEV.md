@@ -33,3 +33,6 @@
 ## v0.7 – Musterprojekte und End-to-End-Tests
 - Drei ausdrücklich fiktive Projekte: Hochtemperatur-Wärmepumpe 350 kW / 95 °C, wassergekühlter Kaltwassersatz 300 kW, Energiezentrale 300 kW Wärme und 240 kW Kälte im kombinierten Muster-Nennpunkt. Insgesamt acht rechnerisch geschlossene Betriebspunkte, 16 Garantievorgaben. Keine thermodynamische Auslegung oder Herstellerzusage.
 - Muster in der Oberfläche auswählbar. Regressionstests prüfen Bedingungen, Anforderungs-IDs, Kreislaufzuordnung, Normenregister, Vertragsstand und Word-/Excel-Ausgaben mit unabhängigen Parsern. Garantien im Abnahmeprotokoll zeigen explizit den zugeordneten Kreislauf. Normative Fachfreigabe bleibt offen.
+
+## v0.8 – öffentliche Routen (Release-Kandidat)
+- /co2-ausschreibungsplaner und /co2-inbetriebnahme-abnahme, direkte Einstiege in /fachplanung und SIA 41/53, Canonical und Sitemap. Keine alten dev-Seiten. Veröffentlichung ausschliesslich als fachlich zu prüfende Planungshilfen, keine Normenvalidierung oder Anlagenfreigabe. Produktivstatus erst nach erfolgreich geprüftem Deployment bestätigen.

@@ -7,7 +7,7 @@ with sync_playwright() as p:
         errors=[]; external=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.route("**/*",lambda r:r.continue_() if r.request.url.startswith("http://127.0.0.1:8765/") else (external.append(r.request.url),r.abort()))
-        page.goto("http://127.0.0.1:8765/commissioning-dev.html")
+        page.goto("http://127.0.0.1:8765/co2-inbetriebnahme-abnahme.html")
         page.locator("#cm-title").wait_for()
         page.locator('[data-path="project/name"]').fill("Testprojekt")
         page.locator('[data-path="options/gasDetection"]').check()

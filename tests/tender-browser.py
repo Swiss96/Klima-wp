@@ -7,7 +7,7 @@ with sync_playwright() as p:
         errors=[]; external=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.route("**/*",lambda r:r.continue_() if r.request.url.startswith("http://127.0.0.1:8765/") else (external.append(r.request.url),r.abort()))
-        page.goto("http://127.0.0.1:8765/tender-dev.html")
+        page.goto("http://127.0.0.1:8765/co2-ausschreibungsplaner.html")
         page.locator("#td-step-title").wait_for()
         page.locator("#example").click()
         assert "BEISPIEL" in page.locator('[data-path="name"]').input_value()
@@ -61,7 +61,7 @@ with sync_playwright() as p:
         page.locator("#ct-confirm").check()
         with page.expect_download() as ct: page.locator('[data-action="contract"]').click()
         contract_path=ct.value.path()
-        page.goto("http://127.0.0.1:8765/commissioning-dev.html")
+        page.goto("http://127.0.0.1:8765/co2-inbetriebnahme-abnahme.html")
         page.locator("#cm-title").wait_for()
         page.locator("#cm-contract").set_input_files(str(contract_path))
         page.wait_for_function("document.getElementById('cm-message').textContent.includes('Datei geladen.')")
