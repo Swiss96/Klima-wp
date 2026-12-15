@@ -32,7 +32,15 @@ with sync_playwright() as p:
         assert "300 kW" in page.locator("#td-editor").inner_text()
         assert "ENTWURF" in page.locator("#td-editor").inner_text()
         assert "Anlagenlieferant" in page.locator("#td-editor").inner_text()
-        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),width
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,page.evaluate("Array.from(document.querySelectorAll(\'body *\')).filter(e=>e.getBoundingClientRect().right>innerWidth+2&&!e.closest(\'.td-table-wrap\')).slice(0,20).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])"))
+        for action,ext in (("docx","docx"),("xlsx","xlsx")):
+            with page.expect_download() as office_info: page.locator('[data-action="'+action+'"]').click()
+            office_file=office_info.value.path()
+            assert office_info.value.suggested_filename.endswith("."+ext)
+            from zipfile import ZipFile
+            with ZipFile(office_file) as z:
+                assert z.testzip() is None
+                assert ("word/document.xml" if ext=="docx" else "xl/workbook.xml") in z.namelist()
         with page.expect_download() as info: page.locator("#save-project").click()
         downloaded=info.value.path()
         page.locator("#import-project").set_input_files(str(downloaded))

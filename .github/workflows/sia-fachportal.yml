@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/sia-fachplanerportal]
   pull_request:
-    paths: ['public/fachplanung.html','public/fachportal.css','public/index.html','public/wissen.html','public/tender*','tests/sia-fachportal.test.mjs','tests/tender*.test.mjs','tests/tender-browser.py']
+    paths: ['public/fachplanung.html','public/fachportal.css','public/index.html','public/wissen.html','public/tender*','tests/sia-fachportal.test.mjs','tests/tender*.test.mjs','tests/tender-browser.py','tests/tender-office-fixture.mjs','tests/tender-office-verify.py','.github/workflows/sia-fachportal.yml']
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: node --test tests/sia-fachportal.test.mjs tests/fachportal.test.mjs tests/tender-core.test.mjs tests/tender-complex.test.mjs tests/tender-ui.test.mjs
+      - run: node --test tests/sia-fachportal.test.mjs tests/fachportal.test.mjs tests/tender-core.test.mjs tests/tender-complex.test.mjs tests/tender-ui.test.mjs tests/tender-office.test.mjs
+      - run: node tests/tender-office-fixture.mjs
+      - run: python -m pip install python-docx==1.2.0 openpyxl==3.1.5
+      - run: python tests/tender-office-verify.py
       - run: node --check public/tender-ui.mjs
       - run: python -m pip install playwright==1.56.0 && python -m playwright install --with-deps chromium
       - run: |

@@ -18,3 +18,7 @@
 - Nicht indexierte, nicht öffentlich verlinkte Seite /tender-dev, ausschliesslich im Entwicklungszweig. Sieben Schritte, dynamische Projektfelder, Kreisläufe, Betriebspunkte, Restleistungen, Konzeptvorgaben und Garantien.
 - Live-Prüfhinweise und Anforderungszahl; bearbeitbare Schnittstellen und GLT-Kandidaten mit offener Zuordnung. Vorschau enthält Projektwerte, technische Anforderungen, Prüfnachweise und Tabellen.
 - Projektdatei als JSON lokal importieren/exportieren; Druckdialog für PDF-Entwurf. Keine Analytics, kein Login, keine Serverübertragung aus dem Werkzeug. Kein automatischer Word-/Excel-Export, keine vollständige LV- oder Abnahmeoberfläche. Browser- und Regressionstests eingerichtet; Fach- und Normenprüfung ausstehend.
+
+## v0.4 – Office-Export
+- Lokale echte DOCX- und XLSX-Dateien als OOXML, ohne externe API oder CDN. DOCX mit Deckblatt, TOC-Feld (in Word aktualisieren), Überschriften, technischen IDs, Tabellen und Seitenzahl. Excel mit zwölf Arbeitsblättern, Eingabefeldern für Anbieter und positionsbezogener Preisformel. Keine automatische Mengenannahme, keine ungeklärte Summierung.
+- Dokumente sind weiterhin Entwürfe; Vollständigkeit und Normenprüfung bleiben erforderlich. Offertvergleich und separate Vertrags-/Abnahmeoberfläche folgen. Dateiparser-, ZIP-, Browser- und Datenschutztests ergänzt.
