@@ -15,7 +15,7 @@ assert any("Test & <Projekt> – CO₂" in p.text for p in d.paragraphs)
 assert any(p.style.name=="Heading 2" for p in d.paragraphs)
 assert len(d.tables)>=6
 w=load_workbook(base/"sample.xlsx",data_only=False)
-assert len(w.sheetnames)==12
+assert len(w.sheetnames)==13
 assert w["Projekt"]["B2"].value.startswith("ENTWURF")
 assert w["Projekt"]["B3"].value=="Test & <Projekt> – CO₂"
 assert w["Projekt"]["B12"].data_type=="s"
@@ -32,3 +32,5 @@ for name,title in [("commissioning","Inbetriebnahmecheckliste"),("acceptance","A
     assert any(title in p.text for p in report.paragraphs)
     assert any("IB-01.01" in p.text for p in report.paragraphs)
     assert any("Manuelle Abnahmeentscheidung" in p.text for p in report.paragraphs)==(name=="acceptance")
+
+assert w["Normenregister"]["B2"].value.startswith("SN EN 378")

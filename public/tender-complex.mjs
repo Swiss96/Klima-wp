@@ -1,3 +1,4 @@
+import {normIssues} from "./tender-norms.mjs";
 import {REQUIREMENTS,LIBRARY_VERSION,LIBRARY_STATUS} from "./tender-library.mjs";
 import {flags} from "./tender-engine.mjs";
 export const SCHEMA_VERSION=2;
@@ -99,7 +100,7 @@ export function validateComplex(p){
  if(!items(p.guarantees).length)add("guarantees","Vertragliche Garantiewerte noch festlegen.","warning");
  if(options.redundancy&&(!text(p.failureScenario)||!items(p.residualRequirements).length))add("residualRequirements","Ausfallszenario und geforderte Restleistung je relevantem Betriebspunkt definieren.");
  for(const [i,r] of items(p.residualRequirements).entries())if(!isObject(r)||!pointIds.has(r.pointId)||!positive(r.kw)||!["heat","cold"].includes(r.role)||!text(r.scenario))add("residualRequirements."+i,"Ausfallszenario, Leistung, Nutzungsart und Betriebspunkt prüfen.");
- return issues;
+ return [...issues,...normIssues(p.normRegister)];
 }
 export function compileComplex(p){
  const issues=validateComplex(p);

@@ -25,3 +25,7 @@
 
 ## v0.5 – Inbetriebnahme und Abnahme
 - Eigenständiges Werkzeug mit 32 allgemeinen und bedingten Prüfpositionen, Zusatzprüfungen, Messwerten, Nachweisen, Mängeln und manueller Entscheidung. Optionaler Import eines ausdrücklich bestätigten Vertragsstands mit fixierten Texten und Garantien. Keine automatische Freigabe, keine automatische Angebotsbewertung. Word- und Druckentwürfe, lokale JSON-Datei. Fachliche Freigabe ausstehend.
+
+## v0.6 – Fachliche Vertiefung und Normenregister
+- 147 technische Originalanforderungen; zusätzliche Plausibilisierung von Garantien und Weitergabe sicherheitsrelevanter Vertragspositionen.
+- Normenregister mit öffentlichen Quellen (SVK, SECO, BAG, BAFU, suissetec; Quellen am 15.12.2026 geprüft). Keine automatische Anwendbarkeit oder Normkonformität. Ausgabe, Verantwortlichkeit, Nachweis und Begründung projektspezifisch. Register im Projekt, DOCX und XLSX (13. Blatt). Volltexte und fachliche Validierung ausstehend.
