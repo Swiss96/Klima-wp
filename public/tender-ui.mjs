@@ -1,3 +1,4 @@
+import {EXAMPLES} from "./tender-examples.mjs";
 import {SOURCES,NORM_STATUS} from "./tender-norms.mjs";
 import {makeDocx,makeXlsx} from "./tender-office.mjs";
 import {compileComplex,METRICS,createContractSnapshot} from "./tender-complex.mjs";
@@ -41,7 +42,7 @@ function confirmDiscard(){return !dirty||window.confirm("Nicht gespeicherte Änd
 function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $("save-project").addEventListener("click",()=>{download("klima-wp-ausschreibung.json",JSON.stringify(project,null,2),"application/json");dirty=false;message("Projektdatei zum lokalen Speichern bereitgestellt.");});
 $("import-project").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f||!confirmDiscard())return;try{if(f.size>2_000_000)throw Error("Projektdatei zu gross.");project=parseProject(await f.text());dirty=false;goto(0);message("Projektdatei geladen.");}catch(err){message("Import fehlgeschlagen: "+err.message);}});
-$("example").addEventListener("click",()=>{if(confirmDiscard()){project=exampleProject();dirty=true;goto(0);message("Fiktives Beispielprojekt geladen.");}});
+$("example").addEventListener("click",()=>{if(confirmDiscard()){const type=$("example-type").value;project=Object.hasOwn(EXAMPLES,type)?EXAMPLES[type]():exampleProject();dirty=true;goto(0);message("Fiktives Beispielprojekt geladen. Keine Auslegung oder Herstellerzusage.");}});
 $("new-project").addEventListener("click",()=>{if(confirmDiscard()){project=newProject();dirty=false;goto(0);message("Neues Projekt.");}});
 $("td-prev").addEventListener("click",()=>goto(step-1));$("td-next").addEventListener("click",()=>goto(step+1));$("td-preview").addEventListener("click",()=>goto(6));
 steps.addEventListener("click",e=>{const b=e.target.closest("[data-step]");if(b)goto(Number(b.dataset.step));});

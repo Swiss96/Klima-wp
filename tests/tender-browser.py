@@ -45,6 +45,29 @@ with sync_playwright() as p:
         downloaded=info.value.path()
         page.locator("#import-project").set_input_files(str(downloaded))
         page.wait_for_function("document.getElementById('td-message').textContent.includes('Projektdatei geladen.')")
+        for sample,points in (("heat",2),("cold",2),("energy",4)):
+            page.on("dialog",lambda d:d.accept()) if sample=="heat" else None
+            page.locator("#example-type").select_option(sample)
+            page.locator("#example").click()
+            assert "MUSTER" in page.locator('[data-path="name"]').input_value()
+            page.locator('[data-step="2"]').click()
+            assert page.locator('[data-path^="points."][data-path$=".name"]').count()==points
+            page.locator("#td-preview").click()
+            assert "ENTWURF" in page.locator("#td-editor").inner_text()
+        page.locator("#td-editor details").first.locator("summary").click()
+        page.locator("#ct-ref").fill("MUSTER-V")
+        page.locator("#ct-by").fill("Testperson")
+        page.locator("#ct-date").fill("2026-12-15")
+        page.locator("#ct-confirm").check()
+        with page.expect_download() as ct: page.locator('[data-action="contract"]').click()
+        contract_path=ct.value.path()
+        page.goto("http://127.0.0.1:8765/commissioning-dev.html")
+        page.locator("#cm-title").wait_for()
+        page.locator("#cm-contract").set_input_files(str(contract_path))
+        page.wait_for_function("document.getElementById('cm-message').textContent.includes('Datei geladen.')")
+        assert "MUSTER" in page.locator('[data-path="project/name"]').input_value()
+        page.locator('[data-step="2"]').click()
+        assert page.locator("details.cm-item").count()==7
         assert not errors,errors
         assert not external,external
         page.close()

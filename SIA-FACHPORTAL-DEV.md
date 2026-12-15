@@ -29,3 +29,7 @@
 ## v0.6 – Fachliche Vertiefung und Normenregister
 - 147 technische Originalanforderungen; zusätzliche Plausibilisierung von Garantien und Weitergabe sicherheitsrelevanter Vertragspositionen.
 - Normenregister mit öffentlichen Quellen (SVK, SECO, BAG, BAFU, suissetec; Quellen am 15.12.2026 geprüft). Keine automatische Anwendbarkeit oder Normkonformität. Ausgabe, Verantwortlichkeit, Nachweis und Begründung projektspezifisch. Register im Projekt, DOCX und XLSX (13. Blatt). Volltexte und fachliche Validierung ausstehend.
+
+## v0.7 – Musterprojekte und End-to-End-Tests
+- Drei ausdrücklich fiktive Projekte: Hochtemperatur-Wärmepumpe 350 kW / 95 °C, wassergekühlter Kaltwassersatz 300 kW, Energiezentrale 300 kW Wärme und 240 kW Kälte im kombinierten Muster-Nennpunkt. Insgesamt acht rechnerisch geschlossene Betriebspunkte, 16 Garantievorgaben. Keine thermodynamische Auslegung oder Herstellerzusage.
+- Muster in der Oberfläche auswählbar. Regressionstests prüfen Bedingungen, Anforderungs-IDs, Kreislaufzuordnung, Normenregister, Vertragsstand und Word-/Excel-Ausgaben mit unabhängigen Parsern. Garantien im Abnahmeprotokoll zeigen explizit den zugeordneten Kreislauf. Normative Fachfreigabe bleibt offen.
