@@ -11,6 +11,7 @@ const isObject=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const copy=v=>JSON.parse(JSON.stringify(v));
 const items=v=>Array.isArray(v)?v:[];
 const modes=Object.keys(MODE_ROLES);
+const topologyFeatures=new Set(["receiver","parallel","ejector","iwt","staged","inverter","transcritical"]);
 export const METRICS=Object.freeze({
  heatKw:{unit:"kW",direction:"min"},coldKw:{unit:"kW",direction:"min"},electricKw:{unit:"kW",direction:"max"},
  cop:{unit:"1",direction:"min"},eer:{unit:"1",direction:"min"},ter:{unit:"1",direction:"min"},
@@ -28,6 +29,7 @@ export function validateComplex(p){
  if(options.indoor&&options.outdoor)add("options","Aufstellung widersprüchlich; gemischte Aufstellung getrennt spezifizieren.");
  if(!options.indoor&&!options.outdoor)add("options","Aufstellungsart noch festlegen.","warning");
  const topology=items(p.topology);
+ for(const flag of topologyFeatures)if(options[flag]===true)add("options."+flag,"Bauartvorgaben ausschliesslich unter topology mit expliziter Auswahl definieren.");
  for(const [i,t] of topology.entries()){
   if(!isObject(t)||!["receiver","parallel","ejector","iwt","staged","inverter","transcritical"].includes(t.feature)||!["permitted","required","excluded"].includes(t.policy))add("topology."+i,"Ungültige Konzeptvorgabe.");
   else if(t.policy==="required"&&!text(t.reason))add("topology."+i+".reason","Verbindliche Bauart technisch begründen.");
@@ -85,10 +87,10 @@ export function validateComplex(p){
   if(!isObject(g)){add(f,"Ungültige Garantie.");continue;}
   if(!validId(g.id)||guaranteeIds.has(g.id))add(f+".id","Eindeutige Garantie-ID erforderlich.");else guaranteeIds.add(g.id);
   if(!pointIds.has(g.pointId))add(f+".pointId","Betriebspunkt fehlt.");
-  const metric=METRICS[g.metric];
+  const metric=Object.hasOwn(METRICS,g.metric)?METRICS[g.metric]:null;
   if(!metric||!finite(g.target)||g.target<0||(["cop","eer","ter"].includes(g.metric)&&g.target<=0))add(f+".target","Gültigen Garantiewert angeben.");
   if(!text(g.boundary)||!text(g.method)||!text(g.uncertaintyRule))add(f,"Systemgrenze, Prüfverfahren und Umgang mit Messunsicherheit festlegen.");
-  if(g.circuitId!=null&&(!cmap.has(g.circuitId)||!points.find(b=>b?.id===g.pointId)?.loads?.some(l=>l?.circuitId===g.circuitId)))add(f+".circuitId","Garantie muss zu einem aktiven Kreislauf des Betriebspunkts gehören.");
+  if(g.circuitId!=null&&(!cmap.has(g.circuitId)||!items(points.find(b=>b?.id===g.pointId)?.loads).some(l=>l?.circuitId===g.circuitId)))add(f+".circuitId","Garantie muss zu einem aktiven Kreislauf des Betriebspunkts gehören.");
   if(g.metric==="pressureDropKpa"&&!g.circuitId)add(f+".circuitId","Druckverlust einem Kreislauf zuordnen.");
   const point=points.find(b=>b?.id===g.pointId);if(point&&((["cop","heatKw"].includes(g.metric)&&point.mode==="cold")||(["eer","coldKw"].includes(g.metric)&&point.mode==="heat")||(g.metric==="ter"&&point.mode!=="energy")))add(f+".metric","Kennzahl passt nicht zum Betriebspunkt.");
   const key=[g.pointId,g.metric,g.circuitId??""].join("|");if(guaranteeKeys.has(key))add(f,"Doppelte Garantiedefinition.");guaranteeKeys.add(key);
@@ -103,7 +105,6 @@ export function compileComplex(p){
  if(!isObject(p))return {schemaVersion:SCHEMA_VERSION,libraryVersion:LIBRARY_VERSION,status:LIBRARY_STATUS,issues,requirements:[],guarantees:[]};
  const active=new Set(["all"]);
  if(p.type==="energy")active.add("energy");
- const topologyFeatures=new Set(["receiver","parallel","ejector","iwt","staged","inverter","transcritical"]);
  for(const flag of flags)if(p.options?.[flag]===true&&!topologyFeatures.has(flag))active.add(flag);
  if(items(p.circuits).some(c=>c?.medium==="glycol"||c?.medium==="brine"))active.add("glycol");
  if(items(p.circuits).some(c=>c?.medium==="air"))active.add("airside");
@@ -114,7 +115,7 @@ export function compileComplex(p){
   const policy=policies.get(r.condition)?.policy;
   return {...r,classification:policy==="permitted"?"conditional-on-offered-concept":"required",reason:policies.get(r.condition)?.reason??""};
  }).sort((a,b)=>a.id.localeCompare(b.id,"en"));
- const guarantees=items(p.guarantees).filter(g=>isObject(g)&&METRICS[g.metric]).map(g=>({...g,...METRICS[g.metric]}));
+ const guarantees=items(p.guarantees).filter(g=>isObject(g)&&Object.hasOwn(METRICS,g.metric)).map(g=>({...g,...METRICS[g.metric]}));
  return {schemaVersion:SCHEMA_VERSION,libraryVersion:LIBRARY_VERSION,status:LIBRARY_STATUS,issues,requirements,guarantees,topology:copy(items(p.topology)),project:copy(p)};
 }
 // The acceptance plan is based on the signed/confirmed requirements, never the latest library.
