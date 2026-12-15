@@ -1,0 +1,43 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as p:
+    browser=p.chromium.launch()
+    for width in (390,1440):
+        page=browser.new_page(viewport={"width":width,"height":900},accept_downloads=True)
+        errors=[]; external=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        page.route("**/*",lambda r:r.continue_() if r.request.url.startswith("http://127.0.0.1:8765/") else (external.append(r.request.url),r.abort()))
+        page.goto("http://127.0.0.1:8765/tender-dev.html")
+        page.locator("#td-step-title").wait_for()
+        page.locator("#example").click()
+        assert "BEISPIEL" in page.locator('[data-path="name"]').input_value()
+        page.locator('[data-step="1"]').click()
+        assert page.locator('[data-path^="circuits."][data-path$=".name"]').count()==3
+        page.locator('[data-step="2"]').click()
+        assert page.locator('[data-path$=".kw"]').count()==3
+        page.locator('[data-path="points.0.electricKw"]').fill("10")
+        assert "Geschlossene Energiebilanz nicht erfüllt" in page.locator("#td-issues").text_content()
+        page.locator('[data-path="points.0.electricKw"]').fill("65")
+        assert "Geschlossene Energiebilanz nicht erfüllt" not in page.locator("#td-issues").text_content()
+        page.locator('[data-step="4"]').click()
+        page.locator('[data-action="add-guarantee"]').click()
+        page.locator('[data-path="guarantees.0.target"]').fill("300")
+        page.locator('[data-path="guarantees.0.boundary"]').fill("Nutzwärme")
+        page.locator('[data-path="guarantees.0.method"]').fill("Messplan")
+        page.locator('[data-path="guarantees.0.uncertaintyRule"]').fill("Vereinbarte Regel")
+        page.locator('[data-step="5"]').click()
+        page.locator("#td-editor details").first.locator("summary").click()
+        page.locator('[data-path="interfaceOverrides.IF-01.owner"]').select_option("Anlagenlieferant")
+        page.locator("#td-preview").click()
+        assert "300 kW" in page.locator("#td-editor").inner_text()
+        assert "ENTWURF" in page.locator("#td-editor").inner_text()
+        assert "Anlagenlieferant" in page.locator("#td-editor").inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),width
+        with page.expect_download() as info: page.locator("#save-project").click()
+        downloaded=info.value.path()
+        page.locator("#import-project").set_input_files(str(downloaded))
+        page.locator("#td-message").get_by_text("Projektdatei geladen.").wait_for()
+        assert not errors,errors
+        assert not external,external
+        page.close()
+    browser.close()
