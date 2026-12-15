@@ -21,4 +21,7 @@
 
 ## v0.4 – Office-Export
 - Lokale echte DOCX- und XLSX-Dateien als OOXML, ohne externe API oder CDN. DOCX mit Deckblatt, TOC-Feld (in Word aktualisieren), Überschriften, technischen IDs, Tabellen und Seitenzahl. Excel mit zwölf Arbeitsblättern, Eingabefeldern für Anbieter und positionsbezogener Preisformel. Keine automatische Mengenannahme, keine ungeklärte Summierung.
-- Dokumente sind weiterhin Entwürfe; Vollständigkeit und Normenprüfung bleiben erforderlich. Offertvergleich und separate Vertrags-/Abnahmeoberfläche folgen. Dateiparser-, ZIP-, Browser- und Datenschutztests ergänzt.
+- Dokumente sind weiterhin Entwürfe; Vollständigkeit und Normenprüfung bleiben erforderlich. Automatisierter Offertvergleich entfällt auf Wunsch des Auftraggebers; die Angebotsbewertung bleibt beim Fachplaner. Separate Vertrags-/Abnahmeoberfläche folgt. Dateiparser-, ZIP-, Browser- und Datenschutztests ergänzt.
+
+## v0.5 – Inbetriebnahme und Abnahme
+- Eigenständiges Werkzeug mit 32 allgemeinen und bedingten Prüfpositionen, Zusatzprüfungen, Messwerten, Nachweisen, Mängeln und manueller Entscheidung. Optionaler Import eines ausdrücklich bestätigten Vertragsstands mit fixierten Texten und Garantien. Keine automatische Freigabe, keine automatische Angebotsbewertung. Word- und Druckentwürfe, lokale JSON-Datei. Fachliche Freigabe ausstehend.
