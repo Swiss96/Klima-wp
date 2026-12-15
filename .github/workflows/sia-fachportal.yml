@@ -1,9 +1,9 @@
 name: SIA Fachplanerportal preflight
 on:
   push:
-    branches: [feature/sia-fachplanerportal]
+    branches: [feature/sia-fachplanerportal, feature/website-orientation]
   pull_request:
-    paths: ['public/fachplanung.html','public/fachportal.css','public/index.html','public/wissen.html','public/tender*','public/commissioning*','public/co2-ausschreibungsplaner.html','public/co2-inbetriebnahme-abnahme.html','public/sitemap.xml','tests/sia-fachportal.test.mjs','tests/tender*.test.mjs','tests/commissioning*','tests/tender-browser.py','tests/tender-office-fixture.mjs','tests/tender-office-verify.py','.github/workflows/sia-fachportal.yml']
+    paths: ['public/fachplanung.html','public/fachportal.css','public/foundation.css','public/wissen/**','public/co2-kreisprozess-simulator.html','public/co2-planungsrechner.html','public/planungsrechner.html','public/projektcheckliste.html','public/projektbeispiel.html','public/monitoring-demo.html','public/fachpartner.html','tests/website-orientation*','public/index.html','public/wissen.html','public/tender*','public/commissioning*','public/co2-ausschreibungsplaner.html','public/co2-inbetriebnahme-abnahme.html','public/sitemap.xml','tests/sia-fachportal.test.mjs','tests/tender*.test.mjs','tests/commissioning*','tests/tender-browser.py','tests/tender-office-fixture.mjs','tests/tender-office-verify.py','.github/workflows/sia-fachportal.yml']
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: node --test tests/sia-fachportal.test.mjs tests/fachportal.test.mjs tests/tender-core.test.mjs tests/tender-complex.test.mjs tests/tender-ui.test.mjs tests/tender-office.test.mjs tests/commissioning.test.mjs tests/tender-norms.test.mjs tests/tender-examples.test.mjs
+      - run: node --test tests/sia-fachportal.test.mjs tests/fachportal.test.mjs tests/tender-core.test.mjs tests/tender-complex.test.mjs tests/tender-ui.test.mjs tests/tender-office.test.mjs tests/commissioning.test.mjs tests/tender-norms.test.mjs tests/tender-examples.test.mjs tests/website-orientation.test.mjs tests/planungsrechner.test.mjs tests/co2-planner-public.test.mjs tests/co2-cycle-core.test.mjs
       - run: node tests/tender-office-fixture.mjs
       - run: python -m pip install python-docx==1.2.0 openpyxl==3.1.5
       - run: python tests/tender-office-verify.py
@@ -24,3 +24,9 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/tender-http.log 2>&1 &
           python tests/tender-browser.py
           python tests/commissioning-browser.py
+          python tests/website-orientation-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: website-orientation-screenshots
+          path: test-output/orientation/
