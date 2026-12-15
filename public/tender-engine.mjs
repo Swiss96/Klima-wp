@@ -1,6 +1,6 @@
 import {REQUIREMENTS,LIBRARY_VERSION,LIBRARY_STATUS} from "./tender-library.mjs";
 const modes=["heat","cold","energy"];
-const flags=["wr","oil","redundancy","receiver","glycol","glt","indoor","fat"];
+export const flags=Object.freeze(["wr","oil","redundancy","receiver","glycol","glt","indoor","fat","outdoor","multilevel","rejection","defrost","transcritical","parallel","ejector","iwt","staged","inverter","airside","pumps","remote","gasDetection","ventilation"]);
 const num=v=>typeof v==="number"&&Number.isFinite(v);
 const positive=v=>num(v)&&v>0;
 export function validateProject(p){
