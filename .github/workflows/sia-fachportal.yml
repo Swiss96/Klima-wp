@@ -1,0 +1,17 @@
+name: SIA Fachplanerportal preflight
+on:
+  push:
+    branches: [feature/sia-fachplanerportal]
+  pull_request:
+    paths: ['public/fachplanung.html','public/fachportal.css','public/index.html','public/wissen.html','public/tender*','tests/sia-fachportal.test.mjs','tests/tender*.test.mjs']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --test tests/sia-fachportal.test.mjs tests/fachportal.test.mjs
