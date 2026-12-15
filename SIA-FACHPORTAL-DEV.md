@@ -5,3 +5,11 @@
 - Fachlicher Freigabeprozess: technische Prüfung, projektspezifische Anwendbarkeit, Quellen und Ausgaben der Normen, Prüfverfahren, Toleranzen und verantwortliche Fachstelle festlegen. Keine pauschale Konformitätsbescheinigung.
 - Ausbauschritte: unabhängige Kreisläufe und mehrere Betriebspunkte pro Modus, projektspezifische Garantien und Vergleichssystemgrenzen, komponentenbezogene Textbausteine, MSRL-Datenpunktliste, Schnittstellen- und Leistungspositionen, lokale Projektdatei und editierbare DOCX/XLSX/PDF-Ausgabe. Abnahme aus tatsächlich vertraglich vereinbarten Anforderungen, nicht bloss aus Ausschreibungsentwurf.
 - Keine automatischen Garantiewerte aus Simulationen. Keine NPK-Texte ohne Lizenz. Kein öffentlicher Live-Link bis Freigabe.
+
+## v0.2
+- 104 Originalanforderungen, 20 Kapitel. Technologieoptionen werden als zulässig (bedingt bei Angebot), gefordert (Begründung erforderlich) oder ausgeschlossen modelliert.
+- Projektmodell v2: mehrere Fluidkreisläufe pro Nutzungsart, explizite Eintritts-/Austrittstemperaturen am Maschinenanschluss, flexible Betriebspunkte und optionale geschlossene Energiebilanz mit Verlusten und projektspezifischer Toleranz. Offene Bilanz wird als Warnung gekennzeichnet.
+- Garantiewerte ausschliesslich als Projekteingabe, je Betriebspunkt und ggf. Kreislauf; Systemgrenze, Prüfverfahren und Messunsicherheitsregel erforderlich. Keine aus Simulatorwerten erzeugten Vertragsgarantien.
+- Schnittstellen und GLT-Datenpunkte sind Vorschläge mit offenen Zuständigkeiten, Adressen, Schreibrechten etc. Nicht automatisch vertraglich vereinbart.
+- Abnahmeentwurf aus explizit bestätigtem Vertragsstand; unveränderter Textsnapshot, keine Aktualisierung durch spätere Bibliotheksänderungen. Kein juristischer Vertragsabschluss durch das Tool.
+- Alle Anforderungen weiterhin Entwurf. Normenregister und Fachprüfung, UI, editierbare Dokumente und öffentlicher Release ausstehend.
