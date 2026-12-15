@@ -34,3 +34,20 @@ for name,title in [("commissioning","Inbetriebnahmecheckliste"),("acceptance","A
     assert any("Manuelle Abnahmeentscheidung" in p.text for p in report.paragraphs)==(name=="acceptance")
 
 assert w["Normenregister"]["B2"].value.startswith("SN EN 378")
+
+for name,point_count,load_count,guarantee_count in [("heat",2,4,5),("cold",2,4,4),("energy",4,11,7)]:
+    x=load_workbook(base/(name+".xlsx"),data_only=False)
+    assert x["Betriebspunkte"].max_row==point_count+1
+    assert x["Kreislasten"].max_row==load_count+1
+    assert x["Garantien"].max_row==guarantee_count+1
+    ids=[r[0] for r in x["Unternehmerantworten"].iter_rows(min_row=2,values_only=True)]
+    assert len(ids)==len(set(ids))
+    d=Document(base/(name+".docx"))
+    headings=[p.text for p in d.paragraphs if p.style.name=="Heading 3"]
+    assert all(any(h.startswith(i+" ·") for h in headings) for i in ids)
+    for suffix in ["-check","-accept"]:
+        report=Document(base/(name+suffix+".docx"))
+        assert any("ENTWURF" in p.text for p in report.paragraphs)
+        assert any("G01 · BP01" in p.text for p in report.paragraphs)
+        assert any("Kreislauf: " in p.text for p in report.paragraphs)
+    print("Independently verified sample:",name,point_count,load_count,guarantee_count,len(ids))
