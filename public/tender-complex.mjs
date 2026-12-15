@@ -91,6 +91,7 @@ export function validateComplex(p){
   if(!metric||!finite(g.target)||g.target<0||(["cop","eer","ter"].includes(g.metric)&&g.target<=0))add(f+".target","Gültigen Garantiewert angeben.");
   if(!text(g.boundary)||!text(g.method)||!text(g.uncertaintyRule))add(f,"Systemgrenze, Prüfverfahren und Umgang mit Messunsicherheit festlegen.");
   if(g.circuitId!=null&&(!cmap.has(g.circuitId)||!items(points.find(b=>b?.id===g.pointId)?.loads).some(l=>l?.circuitId===g.circuitId)))add(f+".circuitId","Garantie muss zu einem aktiven Kreislauf des Betriebspunkts gehören.");
+  if(g.circuitId&&cmap.has(g.circuitId)&&((["heatKw","cop"].includes(g.metric)&&cmap.get(g.circuitId).role!=="heat")||(["coldKw","eer"].includes(g.metric)&&cmap.get(g.circuitId).role!=="cold")||(["ter","electricKw","soundPowerDba"].includes(g.metric))))add(f+".circuitId","Kennzahl passt nicht zur Kreislauffunktion bzw. gehört zur Gesamtanlage.");
   if(g.metric==="pressureDropKpa"&&!g.circuitId)add(f+".circuitId","Druckverlust einem Kreislauf zuordnen.");
   const point=points.find(b=>b?.id===g.pointId);if(point&&((["cop","heatKw"].includes(g.metric)&&point.mode==="cold")||(["eer","coldKw"].includes(g.metric)&&point.mode==="heat")||(g.metric==="ter"&&point.mode!=="energy")))add(f+".metric","Kennzahl passt nicht zum Betriebspunkt.");
   const key=[g.pointId,g.metric,g.circuitId??""].join("|");if(guaranteeKeys.has(key))add(f,"Doppelte Garantiedefinition.");guaranteeKeys.add(key);
@@ -113,7 +114,7 @@ export function compileComplex(p){
  const policies=new Map(items(p.topology).filter(t=>isObject(t)).map(t=>[t.feature,t]));
  const requirements=REQUIREMENTS.filter(r=>active.has(r.condition)||policies.get(r.condition)?.policy==="required"||policies.get(r.condition)?.policy==="permitted").map(r=>{
   const policy=policies.get(r.condition)?.policy;
-  return {...r,classification:policy==="permitted"?"conditional-on-offered-concept":"required",reason:policies.get(r.condition)?.reason??""};
+  return {...r,critical:r.id.startsWith("11."),classification:policy==="permitted"?"conditional-on-offered-concept":"required",reason:policies.get(r.condition)?.reason??""};
  }).sort((a,b)=>a.id.localeCompare(b.id,"en"));
  const guarantees=items(p.guarantees).filter(g=>isObject(g)&&Object.hasOwn(METRICS,g.metric)).map(g=>({...g,...METRICS[g.metric]}));
  return {schemaVersion:SCHEMA_VERSION,libraryVersion:LIBRARY_VERSION,status:LIBRARY_STATUS,issues,requirements,guarantees,topology:copy(items(p.topology)),project:copy(p)};

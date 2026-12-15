@@ -44,7 +44,7 @@ const finite=v=>typeof v==="number"&&Number.isFinite(v);
 const id=v=>typeof v==="string"&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(v);
 export const newReport=()=>({kind:"klima-wp-commissioning",version:VERSION,source:"standalone",project:{name:"",reference:"",location:"",type:"energy",asset:"",serial:"",date:"",client:"",planner:"",supplier:"",tester:""},options:{},results:{},customRequirements:[],guarantees:[],defects:[],contract:null,decision:"open",decisionReason:"",signatures:{client:"",supplier:"",planner:""}});
 function standardItems(r){return LIBRARY.filter(x=>x.condition==="all"||x.condition===r.project.type||r.options?.[x.condition]===true);}
-export function requirements(r){const base=standardItems(r);const contract=r.contract?.requirements??[];return [...base,...contract.map(x=>({id:"VT-"+x.id,chapter:"Vertragliche Anforderungen",requirement:x.text,criterion:x.verification,critical:false,suggestedResponsible:"Offen"})),...r.customRequirements.map(x=>({...x,chapter:"Zusätzliche Projektprüfungen",suggestedResponsible:"Offen"}))];}
+export function requirements(r){const base=standardItems(r);const contract=r.contract?.requirements??[];return [...base,...contract.map(x=>({id:"VT-"+x.id,chapter:"Vertragliche Anforderungen",requirement:x.text,criterion:x.verification,critical:x.critical===true||x.id.startsWith("11."),suggestedResponsible:"Offen"})),...r.customRequirements.map(x=>({...x,chapter:"Zusätzliche Projektprüfungen",suggestedResponsible:"Offen"}))];}
 export function guarantees(r){return r.contract?r.contract.guarantees:r.guarantees;}
 export function fromContract(snapshot){
  if(!obj(snapshot)||!str(snapshot.confirmation?.reference)||!str(snapshot.confirmation?.confirmedBy)||!str(snapshot.confirmation?.date)||!Array.isArray(snapshot.requirements)||!snapshot.requirements.length||!Array.isArray(snapshot.guarantees)||!obj(snapshot.project))throw Error("Bestätigter Vertragsstand erforderlich.");
@@ -61,6 +61,7 @@ export function reportSummary(r){
  if(v.status==="passed"&&!str(v.evidence)){issues.push(i.key+": Nachweis für Erfüllung fehlt.");valid=false;}
  if(v.status==="na"&&(!str(v.remarks)||i.critical||i.guarantee||i.key.startsWith("VT-"))){issues.push(i.key+": Nichtanwendbarkeit nicht ausreichend begründet oder nicht zulässig.");valid=false;}
  if(i.guarantee&&v.status==="passed"&&(!finite(i.target)||!str(i.metric)||!str(i.unit)||!str(i.boundary)||!str(i.method)||!str(i.uncertaintyRule)||!finite(v.actual)||!str(v.conditions)||!str(v.assessment))){issues.push(i.key+": Messwert, Messbedingungen und fachliche Bewertung fehlen.");valid=false;}
+ if(i.guarantee&&v.status==="passed"&&finite(i.target)&&finite(v.actual)&&((i.direction==="min"&&v.actual<i.target)||(i.direction==="max"&&v.actual>i.target))){issues.push(i.key+": Istwert liegt ausserhalb des Sollgrenzwerts. Messunsicherheitsregel und fachliche Entscheidung gesondert dokumentieren.");valid=false;}
  if(["failed","deferred"].includes(v.status)&&(!str(v.remarks)||!str(v.responsible)||!str(v.dueDate))){issues.push(i.key+": Abweichung, Zuständigkeit und Termin ergänzen.");valid=false;}
  if(v.status==="passed"&&valid)passed++;else if(v.status==="na"&&valid)na++;else if(v.status==="failed")failed++;else open++;
  }
