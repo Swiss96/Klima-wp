@@ -1,4 +1,4 @@
-name: DACH Worker preview
+name: DACH international SEO release
 on:
   push:
     branches: [feat/dach-b2b]
@@ -30,14 +30,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check preview isolation
+      - name: Check international release scope
         run: |
-          node -e 'const c=JSON.parse(require("fs").readFileSync("wrangler.dach.jsonc","utf8")); if(c.name!=="klima-wp-dach"||c.main!=="src/dach.js"||c.vars?.DACH_PUBLIC!=="false"||c.vars?.INT_PUBLIC!=="false"||c.routes||c.route)process.exit(1)'
+          node -e 'const c=JSON.parse(require("fs").readFileSync("wrangler.dach.jsonc","utf8")); if(c.name!=="klima-wp-dach"||c.main!=="src/dach.js"||c.vars?.DACH_PUBLIC!=="true"||c.vars?.INT_PUBLIC!=="true"||c.routes||c.route)process.exit(1)'
       - name: Run DACH regression tests
         run: node --test tests/dach.test.mjs tests/international-integration.test.mjs
+      - name: Verify existing public legal documents before SEO release
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const missing=[];
+          for(const [host,paths] of [['klima-wp.de',['/impressum','/datenschutz']],['klima-wp.at',['/impressum','/datenschutz']],['klima-wp.com',['/legal-notice','/privacy']]]){
+            for(const path of paths){
+              const r=await fetch('https://'+host+path,{signal:AbortSignal.timeout(20000)});
+              const html=await r.text();
+              const legal=html.match(/<div class="legal">([\s\S]*?)<\/div>/)?.[1]?.trim()||'';
+              if(r.status!==200||!legal||/Vorschau|legal information pending approval|rechtlich geprüfte Angaben vor Veröffentlichung ergänzen|^Test(?: |$)/i.test(legal)){
+                missing.push(host+path);
+                console.log('LEGAL DOCUMENT MISSING',host+path);
+              }else console.log('LEGAL DOCUMENT PRESENT (not a legal review)',host+path);
+            }
+          }
+          assert.deepEqual(missing,[],'Complete and approve missing legal documents in the existing Worker variables before deploying SEO release.');
+          NODE
       - name: Install Wrangler
         run: npm install --no-audit --no-fund
-      - name: Deploy preview only
+      - name: Deploy international Worker only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.DACH_CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -89,7 +107,7 @@ jobs:
           assert.equal(form.status,503,'Preview must not accept inquiries');
           const sitemap = await fetch(base+'/sitemap.xml',{signal:AbortSignal.timeout(15000)});
           assert.equal(sitemap.status,404,'Preview sitemap must not be public');
-          console.log('Preview checks passed; public launch remains disabled.');
+          console.log('Preview isolation checks passed.');
           NODE
       - name: Verify new public homepages
         run: |
@@ -105,6 +123,41 @@ jobs:
             console.log("NEW HOMEPAGE VERIFIED",host);
           }
           NODE
+      - name: Verify public indexing, canonical pages and sitemaps
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const hosts=['klima-wp.de','klima-wp.at','klima-wp.com'];
+          const get=p=>fetch(p,{signal:AbortSignal.timeout(20000)});
+          for(const host of hosts){
+            const base='https://'+host;
+            const robots=await get(base+'/robots.txt');
+            assert.equal(robots.status,200,host+' robots');
+            const txt=await robots.text();
+            assert.match(txt,/Allow: \//);
+            assert.ok(txt.includes('Sitemap: '+base+'/sitemap.xml'));
+            const map=await get(base+'/sitemap.xml');
+            assert.equal(map.status,200,host+' sitemap');
+            assert.match(map.headers.get('content-type')||'',/xml/);
+            const xml=await map.text(),urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+            assert.ok(urls.length>5,host);
+            assert.equal(new Set(urls).size,urls.length);
+            assert.ok(urls.includes(base+'/'));
+            for(const url of urls){
+              assert.equal(new URL(url).origin,base);
+              const res=await get(url),html=await res.text();
+              assert.equal(res.status,200,url);
+              assert.ok(!/noindex/i.test(res.headers.get('x-robots-tag')||''),url);
+              assert.ok(html.includes('name="robots" content="index,follow,max-image-preview:large"'),url);
+              assert.ok(html.includes('rel="canonical" href="'+url+'"'),url);
+            }
+            console.log('INDEXING ENABLED',host,urls.length,'canonical URLs');
+          }
+          for(const [host,path] of [['klima-wp.de','/'],['klima-wp.at','/'],['klima-wp.com','/']]){
+            const r=await get('https://'+host+path),html=await r.text();
+            for(const [lang,target] of [['de-DE','klima-wp.de'],['de-AT','klima-wp.at'],['en','klima-wp.com']])assert.ok(html.includes('hreflang="'+lang+'" href="https://'+target+'/"'),host);
+          }
+          NODE
       - name: Verify normal forms on public domains
         run: |
           node --input-type=module <<'NODE'
@@ -117,7 +170,7 @@ jobs:
             assert.ok(html.includes('src="/'+script+'"'),host);
             assert.ok(html.includes('type="file"'),host);
             assert.ok(!html.includes('class="notice"')&&!html.includes('id="draft-panel"'),host);
-            assert.match(r.headers.get('x-robots-tag')||'',/noindex/);
+            assert.ok(!/noindex/i.test(r.headers.get('x-robots-tag')||''),host);
             const empty=await fetch('https://'+host+'/api/form',{method:'POST',body:new FormData(),headers:{Origin:'https://'+host},signal:AbortSignal.timeout(15000)});
             assert.equal(empty.status,400,host+' API should accept normal submission but reject empty data');
             console.log('PUBLIC FORM VERIFIED',host);

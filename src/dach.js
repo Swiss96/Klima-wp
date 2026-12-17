@@ -464,7 +464,7 @@ function applicationLinks(en,preview=false){
  const list=en?englishApplications:localApplications;
  return `<section class="section"><div class="wrap"><p class="eyebrow">${en?"Application knowledge":"Anwendungswissen"}</p><h2>${en?"Engineering guidance for heat applications.":"Planungswissen für Wärmeanwendungen."}</h2><div class="grid">${Object.entries(list).map(([p,d])=>`<a class="heat-choice" href="${p+(en&&preview?"?market=com":"")}"><h3>${esc(d.heading)}</h3><p>${esc(d.lead)}</p><strong>${en?"Read engineering guide":"Fachbeitrag lesen"} ↗</strong></a>`).join("")}</div></div></section>`;
 }
-const equivalentEn={"/planungsrechner":"/engineering-calculators","/wissen/gewerbliche-warmwasserbereitung":"/commercial-hot-water","/wissen/waermenetze":"/district-heating"};
+const equivalentEn={"/":"/","/co2-waermepumpen":"/industrial-heat-pumps","/planungsrechner":"/engineering-calculators","/wissen/gewerbliche-warmwasserbereitung":"/commercial-hot-water","/wissen/waermenetze":"/district-heating"};
 function seoAlternates(path,market){
  const dePath=market==="com"?Object.keys(equivalentEn).find(p=>equivalentEn[p]===path):path;
  if(!dePath)return "";

@@ -193,3 +193,22 @@ test("approved app homepage localized with three original photographs and correc
   if(market!=="de")assert.ok(ph.includes("flow=app&amp;market="+market)||ph.includes("flow=app&market="+market),market);
  }
 });
+
+test("SEO release keeps legal gates and preview isolation, and all sitemap pages are canonical",async()=>{
+ const full={...legal,...internationalLegal};
+ for(const host of ["klima-wp.de","klima-wp.at","klima-wp.com"]){
+  const base="https://"+host;
+  const robots=await worker.fetch(new Request(base+"/robots.txt"),full);
+  assert.match(await robots.text(),/Allow: \//);
+  const map=await worker.fetch(new Request(base+"/sitemap.xml"),full);
+  assert.equal(map.status,200);
+  const urls=[...(await map.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+  assert.ok(urls.length>5);assert.equal(new Set(urls).size,urls.length);
+  for(const url of urls){assert.equal(new URL(url).origin,base);const r=await worker.fetch(new Request(url),full);assert.equal(r.status,200);assert.equal(r.headers.get("X-Robots-Tag"),null);const h=await r.text();assert.ok(h.includes('name="robots" content="index,follow,max-image-preview:large"'));assert.ok(h.includes('rel="canonical" href="'+url+'"'));}
+  const homepage=await worker.fetch(new Request(base+"/"),full);const h=await homepage.text();
+  for(const [lang,d] of [["de-DE","de"],["de-AT","at"],["en","com"]])assert.ok(h.includes('hreflang="'+lang+'" href="https://klima-wp.'+d+'/"'));
+  const incomplete={...full,DACH_PRIVACY:"",INT_PRIVACY:""};
+  const blocked=await worker.fetch(new Request(base+"/sitemap.xml"),incomplete);assert.equal(blocked.status,404);
+ }
+ for(const market of ["de","at","com"]){const base="https://preview.workers.dev";const q="?market="+market;const r=await worker.fetch(new Request(base+"/"+q),full);assert.match(r.headers.get("X-Robots-Tag"),/noindex/);assert.equal((await worker.fetch(new Request(base+"/sitemap.xml"+q),full)).status,404);assert.equal((await worker.fetch(new Request(base+"/api/form"+q,{method:"POST"}),full)).status,503);}
+});
