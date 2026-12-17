@@ -10,7 +10,7 @@ export function mountTenderPoints(getCurrent){
   list.replaceChildren();
   for(const [i,s] of points.entries()){
    const line=document.createElement("div");line.className="cycle-tender-row";const desc=document.createElement("div");const name=document.createElement("strong");name.textContent="BP"+String(i+1).padStart(2,"0")+" · "+s.name;desc.append(name);
-   const text=document.createElement("small");text.textContent=s.result.name+" · "+fmt(s.result.qc)+" kW Wärme / "+fmt(s.result.q0)+" kW Kälte · "+fmt(s.result.pTotal)+" kW el. · "+fmt(s.input.sourceIn)+"/"+fmt(s.input.sourceOut)+" °C → "+fmt(s.input.sinkIn)+"/"+fmt(s.input.sinkOut)+" °C";desc.append(text);line.append(desc);
+   const text=document.createElement("small");text.textContent=s.result.name+" · "+fmt(s.result.qc)+" kW Wärme brutto / "+fmt(s.result.q0)+" kW Kälte brutto · "+fmt(s.result.pTotal)+" kW el. · "+fmt(s.input.sourceIn)+"/"+fmt(s.input.sourceOut)+" °C → "+fmt(s.input.sinkIn)+"/"+fmt(s.input.sinkOut)+" °C";desc.append(text);line.append(desc);
    const remove=document.createElement("button");remove.type="button";remove.className="button secondary";remove.textContent="Entfernen";remove.setAttribute("aria-label",s.name+" entfernen");remove.onclick=()=>{points.splice(i,1);persist();draw();};line.append(remove);list.append(line);
   }
   $("cycle-tender-count").textContent=points.length+" gespeicherte Betriebspunkte";

@@ -82,6 +82,14 @@ export function validateComplex(p){
   }else if(b.mode==="energy")add(f+".balance","Externe Wärmeaufnahme/-abgabe und Systemgrenze noch bestätigen.","warning");
   if(b.loadPct!=null&&(!positive(b.loadPct)||b.loadPct>100))add(f+".loadPct","Teillast zwischen 0 und 100 Prozent definieren.");
  }
+ for(const b of points.filter(v=>v?.simulation)){
+ const s=b.simulation;
+ if(!s?.input||!s?.result||!Array.isArray(s.originalLoads))add("points."+b.id+".simulation","Ungültige Simulationsreferenz.");
+ else {add("points."+b.id+".simulation","Theoretischer Referenzpunkt: Hersteller muss Leistung und gemeinsame Anlagenkonfiguration nachweisen.","warning");
+ if(b.mode!==s.input.mode||b.electricKw!==s.originalElectricKw||JSON.stringify(b.loads)!==JSON.stringify(s.originalLoads))add("points."+b.id+".simulation","Betriebsdaten seit Simulation verändert; Modellwerte sind keine aktuelle Neuberechnung.","warning");
+ if(b.loads.some(l=>l.inletC==null||l.outletC==null))add("points."+b.id+".simulation","Separate Temperaturprofile für überschüssige Wärme bzw. nicht genutzte Kälte fehlen.");
+ }
+ }
  const guaranteeIds=new Set(), guaranteeKeys=new Set();
  for(const [i,g] of items(p.guarantees).entries()){
   const f="guarantees."+i;

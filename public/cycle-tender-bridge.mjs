@@ -46,13 +46,13 @@ export function buildTenderFromPoints(points,meta={}){
   else{
    add("cold",source,r.usefulCold,x.sourceIn,x.sourceOut);add("heat",sink,r.usefulHeat,x.sinkIn,x.sinkOut);
    // Separate non-useful energy flows lack verified separate temperature profiles.
-   add("source",{medium:source.medium,...source},r.q0-r.usefulCold,null,null);
-   add("rejection",{medium:sink.medium,...sink},r.qc-r.usefulHeat,null,null);
+   add("source",{medium:"other",mediumSpec:"Noch zu bestimmen (externer Restkältepfad)"},r.q0-r.usefulCold,null,null);
+   add("rejection",{medium:"other",mediumSpec:"Noch zu bestimmen (externer Restwärmepfad)"},r.qc-r.usefulHeat,null,null);
   }
   const open=loads.some(l=>l.inletC===null||l.outletC===null);
   p.points.push({id,name:s.name||modes[x.mode],mode:x.mode,loads,electricKw:r.pTotal,lossKw:s.lossKw,balance:open?"open":"closed",balanceBoundary:"Simulationsmodell: gesamte elektrische Aufnahme inkl. Hilfsenergie, Motor-/Hilfsverluste separat",balanceToleranceKw:.001,simulation:{...s,originalLoads:loads.map(l=>({...l})),originalElectricKw:r.pTotal,notice:open?"Externe Restwärme-/Kältepfade: separate Anschlüsse, Medien und Temperaturprofile fachlich festlegen.":"Temperaturen und Leistungen aus theoretischer Simulation; Anlagenanschlüsse fachlich bestätigen."}});
  }
- if(p.type==="energy")p.options.wr=true;
+ if(snap.some(s=>s.input.mode==="energy"))p.options.wr=true;
  // No mandatory topology, pressure rating, guaranteed performance or safety applicability inferred.
  p.simulationTransfer={version:1,source:"CO₂-Kreisprozess-Simulator",notice:"Theoretische Referenzwerte; kein Herstellerleistungsnachweis. Betriebspunkte und Systemgrenzen vor Ausschreibung fachlich bestätigen. Unterschiedliche optimierte Konzepte sind kein Nachweis einer gemeinsamen Maschine."};
  return p;

@@ -18,6 +18,7 @@ export function parseProject(raw){
  const p=JSON.parse(raw);
  if(!obj(p)||p.schemaVersion!==SCHEMA_VERSION||!Object.hasOwn(TYPE,p.type))throw Error("Unbekanntes Projektformat.");
  for(const k of ["circuits","points","guarantees","topology","residualRequirements"])if(!Array.isArray(p[k])||p[k].length>300||p[k].some(v=>!obj(v)))throw Error("Ungültige Projektliste: "+k);
+ if(p.points.some(b=>b.simulation!==undefined&&(!obj(b.simulation)||!obj(b.simulation.input)||!obj(b.simulation.result)||!Array.isArray(b.simulation.originalLoads)||b.simulation.originalLoads.length>300||b.simulation.originalLoads.some(l=>!obj(l)))))throw Error("Ungültige Simulationsreferenz.");
  if(p.points.some(b=>!Array.isArray(b.loads)||b.loads.length>300||b.loads.some(l=>!obj(l))))throw Error("Ungültige Betriebspunktdaten.");
  for(const k of ["options","interfaceOverrides","gltOverrides"])if(p[k]!=null&&!obj(p[k]))throw Error("Ungültige Projektoptionen.");
  for(const k of ["interfaceOverrides","gltOverrides"])if(Object.values(p[k]??{}).some(v=>!obj(v)))throw Error("Ungültige Schnittstellendaten.");
