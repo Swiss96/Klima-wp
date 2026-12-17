@@ -48,3 +48,21 @@ test("public planner loads consent and event hooks",async()=>{
  for(const event of ["planner_start","planner_site_step","planner_result_step","planner_measures_selected","planner_report_ready","planner_report_blocked"])assert.ok(js.includes(event));
  for(const event of ["planner_pdf_request","planner_pdf_accepted","planner_pdf_failed"])assert.ok(report.includes(event));
 });
+
+test("inquiry funnel is consent gated, scoped and accepts only fixed fields",()=>{
+ for(const choice of [null,"deny"]){const s=setup(choice,"/co2/anfrage");assert.equal(s.window.kwpMeasurement.trackInquiry("inquiry_start"),false);assert.equal(s.events().length,0);}
+ const s=setup("allow","/co2/anfrage");const track=s.window.kwpMeasurement.trackInquiry;
+ assert.equal(s.events()[0][1],"inquiry_view");
+ assert.equal(track("inquiry_start","private@example.com"),true);
+ assert.equal(track("inquiry_start"),false);
+ assert.equal(track("inquiry_submit_attempt"),true);
+ assert.equal(track("inquiry_validation_error","email"),true);
+ assert.equal(track("inquiry_validation_error","email"),false);
+ assert.equal(track("inquiry_validation_error","private@example.com"),false);
+ assert.equal(track("inquiry_request_sent"),true);
+ assert.equal(track("inquiry_mail_accepted"),true);
+ assert.equal(track("unknown"),false);
+ assert.equal(s.events().some(e=>JSON.stringify(e).includes("private@example.com")),false);
+ assert.deepEqual(s.events().find(e=>e[1]==="inquiry_validation_error")[2],{send_to:"G-W1M8VEWW8C",field_group:"email"});
+ assert.equal(setup("allow","/").window.kwpMeasurement.trackInquiry("inquiry_start"),false);
+});
