@@ -1,9 +1,9 @@
 name: SIA Fachplanerportal preflight
 on:
   push:
-    branches: [feature/sia-fachplanerportal, feature/simulator-tender]
+    branches: [feature/sia-fachplanerportal, feature/simulator-tender, feature/one-planner]
   pull_request:
-    paths: ['public/fachplanung.html','public/fachportal.css','public/index.html','public/wissen.html','public/tender*','public/cycle-tender-bridge.mjs','public/co2-cycle-tender-ui.mjs','public/co2-cycle-concept-ui.mjs','tests/cycle-tender*','public/commissioning*','public/co2-ausschreibungsplaner.html','public/co2-inbetriebnahme-abnahme.html','public/sitemap.xml','tests/sia-fachportal.test.mjs','tests/tender*.test.mjs','tests/commissioning*','tests/tender-browser.py','tests/tender-office-fixture.mjs','tests/tender-office-verify.py','.github/workflows/sia-fachportal.yml']
+    paths: ['public/fachplanung.html','src/seo-routes.js','wrangler.jsonc','public/co2-kreisprozess-simulator.html','public/fachportal.css','public/index.html','public/wissen.html','public/tender*','public/cycle-tender-bridge.mjs','public/co2-cycle-tender-ui.mjs','public/co2-cycle-concept-ui.mjs','tests/cycle-tender*','public/commissioning*','public/co2-ausschreibungsplaner.html','public/co2-inbetriebnahme-abnahme.html','public/sitemap.xml','tests/sia-fachportal.test.mjs','tests/tender*.test.mjs','tests/commissioning*','tests/tender-browser.py','tests/tender-office-fixture.mjs','tests/tender-office-verify.py','.github/workflows/sia-fachportal.yml']
 permissions:
   contents: read
 jobs:

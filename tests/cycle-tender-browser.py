@@ -20,24 +20,22 @@ with sync_playwright() as p:
           window.setPoint=(power)=>{const input={...defaults,power,aux:5};window.current={input,result:{id:'direct',name:'Direktexpansion',...scaleConcept(input,250000,350000,100000),wSpecific:100000,high:110,te:2,discharge:105}}};
           window.setPoint(350);window.collector=mountTenderPoints(()=>window.current);
         }""")
-        page.locator("#cycle-tender-name").fill("Winter")
-        page.locator("#cycle-tender-add").click()
-        page.evaluate("window.setPoint(175);window.collector.setReady()")
-        page.locator("#cycle-tender-name").fill("Teillast")
-        page.locator("#cycle-tender-add").click()
-        assert "2 gespeicherte" in page.locator("#cycle-tender-count").inner_text()
         with page.expect_download() as info: page.locator("#cycle-tender-save").click()
         draft=json.loads(info.value.path().read_text())
-        assert len(draft["points"])==2 and draft["points"][0]["name"]=="Winter"
+        assert len(draft["points"])==1 and draft["points"][0]["name"]=="Nennbetriebspunkt" and draft["points"][0]["loadPct"]==100
         # Route extensionless static URL in local test server without changing production routing.
         page.route(base+"/co2-ausschreibungsplaner?import=simulation",lambda r:r.fulfill(response=r.fetch(url=base+"/co2-ausschreibungsplaner.html")))
         page.locator("#cycle-tender-open").click()
         page.locator("#td-step-title").wait_for()
         assert page.locator("#td-steps button").count()==4
-        assert "Technische Daten" in page.locator("#td-step-title").inner_text()
-        assert "Winter" in page.locator("#td-editor").inner_text()
-        assert "Teillast" in page.locator("#td-editor").inner_text()
-        assert "Berechnete Referenzwerte" in page.locator("#td-editor").inner_text()
+        assert "Teillast und Redundanz" in page.locator("#td-step-title").inner_text()
+        assert "Nennbetriebspunkt" in page.locator("#td-editor").inner_text()
+        page.locator('[data-action="toggle-partload"][data-extra="50"]').click()
+        page.locator('[data-action="toggle-partload"][data-extra="25"]').click()
+        assert "175" in page.locator("#td-editor").inner_text()
+        page.locator("#td-redundancy").select_option("required")
+        page.locator('[data-path="failureScenario"]').fill("Ausfall einer Verdichtereinheit")
+        page.locator('[data-path="residualRequirements.0.kw"]').fill("175")
         page.locator("#td-prev").click()
         assert page.locator('[data-path="name"]').input_value()=="Bridge Test"
         page.locator("#td-next").click()
@@ -47,12 +45,17 @@ with sync_playwright() as p:
         page.locator("#td-next").click()
         assert "Ausschreibungsvorschau" in page.locator("#td-step-title").inner_text()
         assert "Simulationsreferenz" in page.locator("#td-editor").inner_text()
+        assert "Teillastanforderungen" in page.locator("#td-editor").inner_text()
+        assert "04.PL001" in page.locator("#td-editor").inner_text()
+        assert "04.RD001" in page.locator("#td-editor").inner_text()
         for action in ("docx","xlsx"):
             with page.expect_download() as d: page.locator('[data-action="'+action+'"]').click()
             with ZipFile(d.value.path()) as z:
                 assert z.testzip() is None
-                if action=="docx": assert "Simulationsreferenzen" in z.read("word/document.xml").decode()
-                else: assert "Simulationsreferenz" in z.read("xl/workbook.xml").decode()
+                if action=="docx":
+                    doc=z.read("word/document.xml").decode(); assert "Simulationsreferenzen" in doc and "Teillastanforderungen" in doc
+                else:
+                    book=z.read("xl/workbook.xml").decode(); assert "Simulationsreferenz" in book and "Teillast" in book
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),width
         assert not errors,errors
         assert not network,network

@@ -14,7 +14,7 @@ export function partLoadIssues(p){
   seen.add(key);
  }
  if(p.simulationTransfer?.nominal===true){
-  if(!["none","required"].includes(p.redundancySelection))add("redundancySelection","Redundanzbedarf ausdrücklich festlegen.","warning");
+  if(!["none","required"].includes(p.redundancySelection))add("redundancySelection","Redundanzbedarf ausdrücklich festlegen.");
   if(p.redundancySelection==="required"&&p.options?.redundancy!==true||p.redundancySelection==="none"&&(p.options?.redundancy===true||list(p.residualRequirements).length))add("redundancySelection","Redundanzauswahl und Restleistungsanforderungen widersprechen sich.");
   if(p.options?.redundancy){const b=list(p.points)[0],roles=[...new Set(usefulLoads(p,b).map(l=>l.circuit.role))];for(const role of roles)if(!list(p.residualRequirements).some(r=>r.pointId===b?.id&&r.role===role&&finite(r.kw)&&r.kw>0))add("residualRequirements","Restleistung für "+(role==="heat"?"Nutzwärme":"Nutzkälte")+" am Nennbetriebspunkt festlegen.");}
  }
