@@ -11,8 +11,10 @@
     "mailtest:cloud": "bash scripts/mailtest.sh",
     "mailtest:delete": "wrangler delete --config wrangler.mailtest.jsonc"
   },
-  "dependencies": {"jspdf":"4.2.1"},
+  "dependencies": {
+    "jspdf": "4.2.1"
+  },
   "devDependencies": {
-    "wrangler": "^4.36.0"
+    "wrangler": "^4.135.0"
   }
 }
