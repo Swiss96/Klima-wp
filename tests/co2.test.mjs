@@ -84,7 +84,7 @@ test("CO2 start page and separate service area",async()=>{const home=await readF
 
 test("SEO: retired offers return 410 and obsolete product routes return 301",async()=>{
  const retired=["waermepumpen","klima-kaltwasser","waermepumpen-inbetriebnahme","waermepumpen-wartung","waermepumpen-stoerung","klima-inbetriebnahme","klima-wartung","klima-stoerung","nulite","nulite-r290","nulite-modelle","nulite-fehlercodes","nulite-rs485-modbus","inbetriebnahme","wartung","stoerung"];
- const replacements={"co2/heat":"/co2-waermepumpen","co2/compact":"/co2-kaelteanlagen","co2/power":"/co2-kaelteanlagen","co2/industry":"/co2","co2/energy":"/co2-energiezentralen","co2/chill":"/co2-kaelteanlagen"};
+ const replacements={"fachplanung":"/co2-planungsrechner","co2/heat":"/co2-waermepumpen","co2/compact":"/co2-kaelteanlagen","co2/power":"/co2-kaelteanlagen","co2/industry":"/co2","co2/energy":"/co2-energiezentralen","co2/chill":"/co2-kaelteanlagen"};
  for(const route of [...retired,...Object.keys(replacements)])for(const suffix of ["",".html","/"]){
    const response=await worker.fetch(new Request("https://klima-wp.ch/"+route+suffix+"?utm_source=test"),{});
    if(retired.includes(route)){assert.equal(response.status,410);assert.equal(response.headers.get("X-Robots-Tag"),"noindex");}
