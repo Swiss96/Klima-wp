@@ -1,0 +1,52 @@
+name: Check international Cloudflare access
+on:
+  push:
+    branches: [feat/dach-b2b]
+    paths: ['.github/workflows/dach-access-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/feat/dach-b2b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: dach-preview
+    steps:
+      - name: Read-only permission checks
+        env:
+          CF_TOKEN: ${{ secrets.FULL_ACCESS_CHATTY }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error,urllib.parse
+          token,account=os.environ.get("CF_TOKEN"),os.environ.get("CF_ACCOUNT")
+          if not token or not account: raise SystemExit("Missing FULL_ACCESS_CHATTY or CLOUDFLARE_ACCOUNT_ID")
+          def probe(label,path):
+              req=urllib.request.Request("https://api.cloudflare.com/client/v4"+path,headers={"Authorization":"Bearer "+token})
+              try:
+                  with urllib.request.urlopen(req,timeout=12) as r: obj=json.load(r)
+                  print("CHECK",label,"OK" if obj.get("success") else "API ERROR",flush=True)
+                  return obj.get("result")
+              except urllib.error.HTTPError as e:
+                  print("CHECK",label,"HTTP",e.code,flush=True)
+              except Exception as e:
+                  print("CHECK",label,type(e).__name__,flush=True)
+          base="/accounts/"+account
+          verified=probe("account-token",base+"/tokens/verify")
+          if not isinstance(verified,dict) or verified.get("status")!="active": raise SystemExit("Account token not confirmed active")
+          probe("worker-scripts",base+"/workers/scripts")
+          bindings=probe("worker-domains",base+"/workers/domains")
+          if isinstance(bindings,list):
+              for host in ("klima-wp.de","www.klima-wp.de","klima-wp.at","www.klima-wp.at","klima-wp.com","www.klima-wp.com"):
+                  print("CHECK",host,"binding", "klima-wp-dach" if any(b.get("hostname")==host and b.get("service")=="klima-wp-dach" for b in bindings) else "not confirmed",flush=True)
+          for name in ("klima-wp.de","klima-wp.at","klima-wp.com"):
+              zones=probe(name+" zone","/zones?"+urllib.parse.urlencode({"name":name}))
+              if isinstance(zones,list):
+                  exact=[z for z in zones if z.get("name")==name and z.get("account",{}).get("id")==account]
+                  print("CHECK",name,"zone state",exact[0]["status"] if len(exact)==1 else "not visible in configured account",flush=True)
+                  if len(exact)==1:
+                      z="/zones/"+exact[0]["id"]
+                      probe(name+" DNS read",z+"/dns_records?per_page=1")
+                      probe(name+" routes read",z+"/workers/routes")
+          PY

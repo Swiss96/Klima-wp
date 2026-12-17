@@ -1,0 +1,178 @@
+name: DACH international SEO release
+on:
+  push:
+    branches: [feat/dach-b2b]
+    paths:
+      - 'src/dach.js'
+      - 'wrangler.dach.jsonc'
+      - 'tests/dach.test.mjs'
+      - 'tests/international-integration.test.mjs'
+      - 'public/assets/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dach-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dach-preview
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/feat/dach-b2b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: dach-preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check international release scope
+        run: |
+          node -e 'const c=JSON.parse(require("fs").readFileSync("wrangler.dach.jsonc","utf8")); if(c.name!=="klima-wp-dach"||c.main!=="src/dach.js"||c.vars?.DACH_PUBLIC!=="true"||c.vars?.INT_PUBLIC!=="true"||c.routes||c.route)process.exit(1)'
+      - name: Run DACH regression tests
+        run: node --test tests/dach.test.mjs tests/international-integration.test.mjs
+      - name: Verify existing public legal documents before SEO release
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const missing=[];
+          for(const [host,paths] of [['klima-wp.de',['/impressum','/datenschutz']],['klima-wp.at',['/impressum','/datenschutz']],['klima-wp.com',['/legal-notice','/privacy']]]){
+            for(const path of paths){
+              const r=await fetch('https://'+host+path,{signal:AbortSignal.timeout(20000)});
+              const html=await r.text();
+              const legal=html.match(/<div class="legal">([\s\S]*?)<\/div>/)?.[1]?.trim()||'';
+              if(r.status!==200||!legal||/Vorschau|legal information pending approval|rechtlich geprüfte Angaben vor Veröffentlichung ergänzen|^Test(?: |$)/i.test(legal)){
+                missing.push(host+path);
+                console.log('LEGAL DOCUMENT MISSING',host+path);
+              }else console.log('LEGAL DOCUMENT PRESENT (not a legal review)',host+path);
+            }
+          }
+          assert.deepEqual(missing,[],'Complete and approve missing legal documents in the existing Worker variables before deploying SEO release.');
+          NODE
+      - name: Install Wrangler
+        run: npm install --no-audit --no-fund
+      - name: Deploy international Worker only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DACH_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set both secrets in the dach-preview GitHub environment."
+            exit 1
+          fi
+          npx --no-install wrangler deploy --config wrangler.dach.jsonc
+      - name: Verify deployed preview
+        env:
+          PREVIEW_URL: https://klima-wp-dach.sweet-grass-0da4.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base = process.env.PREVIEW_URL;
+          const paths = ['/', '/co2-waermepumpen', '/co2-kaelteanlagen', '/co2-energiezentralen', '/fachpartner', '/ueber-uns', '/co2/anfrage', '/wissen', '/wissen/hochtemperatur-waermepumpen', '/wissen/abwaermenutzung', '/wissen/co2-kaltwassersaetze'];
+          for (const market of ['de','at']) {
+            for (const path of paths) {
+              const response = await fetch(base + path + '?market=' + market, {signal:AbortSignal.timeout(15000)});
+              assert.equal(response.status, 200, path);
+              assert.match(response.headers.get('x-robots-tag') || '', /noindex/);
+              const html = await response.text();
+              assert.ok(html.includes('lang="de-' + market.toUpperCase() + '"'), path);
+              assert.ok(html.includes('rel="canonical" href="https://klima-wp.' + market + path + '"'), path);
+              assert.ok(!/googletagmanager\.com|google-analytics\.com|googleadservices\.com/.test(html), 'Unexpected tracking');
+              console.log('OK', market, path);
+            }
+          }
+          for (const path of ['/', '/industrial-heat-pumps', '/high-temperature-heat-pumps', '/waste-heat-recovery', '/engineering-supply', '/about', '/request-quotation']) {
+            const response = await fetch(base + path + '?market=com', {signal:AbortSignal.timeout(15000)});
+            assert.equal(response.status, 200, path);
+            assert.match(response.headers.get('x-robots-tag') || '', /noindex/);
+            const html = await response.text();
+            assert.ok(html.includes('lang="en"'), path);
+            assert.ok(html.includes('rel="canonical" href="https://klima-wp.com' + path + '"'), path);
+            assert.ok(!/googletagmanager\.com|google-analytics\.com|googleadservices\.com/.test(html));
+            console.log('OK international', path);
+          }
+          const internationalForm = await fetch(base+'/api/form?market=com',{method:'POST',body:new FormData(),signal:AbortSignal.timeout(15000)});
+          assert.equal(internationalForm.status,503);
+          for (const image of ['klima-wp-logo-header.png','verdichter.webp','anlage.webp','waermetauscher.webp']) {
+            const response = await fetch(base+'/assets/'+image,{signal:AbortSignal.timeout(15000)});
+            assert.equal(response.status,200);
+            assert.match(response.headers.get('content-type')||'', /^image\//);
+            assert.ok((await response.arrayBuffer()).byteLength>1000);
+          }
+          const form = await fetch(base+'/api/form',{method:'POST',body:new FormData(),signal:AbortSignal.timeout(15000)});
+          assert.equal(form.status,503,'Preview must not accept inquiries');
+          const sitemap = await fetch(base+'/sitemap.xml',{signal:AbortSignal.timeout(15000)});
+          assert.equal(sitemap.status,404,'Preview sitemap must not be public');
+          console.log('Preview isolation checks passed.');
+          NODE
+      - name: Verify new public homepages
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          for(const [host,lang] of [["klima-wp.de","de-DE"],["klima-wp.at","de-AT"],["klima-wp.com","en"]]){
+            const r=await fetch("https://"+host+"/",{signal:AbortSignal.timeout(20000)}),h=await r.text();
+            assert.equal(r.status,200,host);
+            assert.ok(h.includes('lang="'+lang+'"'),host);
+            assert.equal((h.match(/<article class="app-tile app-/g)||[]).length,3,host);
+            assert.ok(h.includes("app-tile-category")&&h.includes("app-home-overview"),host);
+            assert.ok(!h.includes('<section class="hero">'),host);
+            console.log("NEW HOMEPAGE VERIFIED",host);
+          }
+          NODE
+      - name: Verify public indexing, canonical pages and sitemaps
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const hosts=['klima-wp.de','klima-wp.at','klima-wp.com'];
+          const get=p=>fetch(p,{signal:AbortSignal.timeout(20000)});
+          for(const host of hosts){
+            const base='https://'+host;
+            const robots=await get(base+'/robots.txt');
+            assert.equal(robots.status,200,host+' robots');
+            const txt=await robots.text();
+            assert.match(txt,/Allow: \//);
+            assert.ok(txt.includes('Sitemap: '+base+'/sitemap.xml'));
+            const map=await get(base+'/sitemap.xml');
+            assert.equal(map.status,200,host+' sitemap');
+            assert.match(map.headers.get('content-type')||'',/xml/);
+            const xml=await map.text(),urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+            assert.ok(urls.length>5,host);
+            assert.equal(new Set(urls).size,urls.length);
+            assert.ok(urls.includes(base+'/'));
+            for(const url of urls){
+              assert.equal(new URL(url).origin,base);
+              const res=await get(url),html=await res.text();
+              assert.equal(res.status,200,url);
+              assert.ok(!/noindex/i.test(res.headers.get('x-robots-tag')||''),url);
+              assert.ok(html.includes('name="robots" content="index,follow,max-image-preview:large"'),url);
+              assert.ok(html.includes('rel="canonical" href="'+url+'"'),url);
+            }
+            console.log('INDEXING ENABLED',host,urls.length,'canonical URLs');
+          }
+          for(const [host,path] of [['klima-wp.de','/'],['klima-wp.at','/'],['klima-wp.com','/']]){
+            const r=await get('https://'+host+path),html=await r.text();
+            for(const [lang,target] of [['de-DE','klima-wp.de'],['de-AT','klima-wp.at'],['en','klima-wp.com']])assert.ok(html.includes('hreflang="'+lang+'" href="https://'+target+'/"'),host);
+          }
+          NODE
+      - name: Verify normal forms on public domains
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          for(const [host,path,script] of [['klima-wp.com','/request-quotation','international-form.js'],['klima-wp.de','/co2/anfrage','dach-form.js'],['klima-wp.at','/co2/anfrage','dach-form.js']]){
+            const url='https://'+host+path;
+            const r=await fetch(url,{signal:AbortSignal.timeout(15000)});
+            const html=await r.text();
+            assert.equal(r.status,200);
+            assert.ok(html.includes('src="/'+script+'"'),host);
+            assert.ok(html.includes('type="file"'),host);
+            assert.ok(!html.includes('class="notice"')&&!html.includes('id="draft-panel"'),host);
+            assert.ok(!/noindex/i.test(r.headers.get('x-robots-tag')||''),host);
+            const empty=await fetch('https://'+host+'/api/form',{method:'POST',body:new FormData(),headers:{Origin:'https://'+host},signal:AbortSignal.timeout(15000)});
+            assert.equal(empty.status,400,host+' API should accept normal submission but reject empty data');
+            console.log('PUBLIC FORM VERIFIED',host);
+          }
+          NODE

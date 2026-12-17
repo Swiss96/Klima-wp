@@ -1,0 +1,31 @@
+name: One-time public enquiry delivery test
+on:
+  push:
+    branches: [feat/dach-b2b]
+    paths: ['.github/workflows/enquiry-delivery-test.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check live forms and submit one marked test enquiry
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          for(const [host,path,script] of [['klima-wp.com','/request-quotation','international-form.js'],['klima-wp.de','/co2/anfrage','dach-form.js'],['klima-wp.at','/co2/anfrage','dach-form.js']]){
+            const r=await fetch('https://'+host+path,{signal:AbortSignal.timeout(15000)}),html=await r.text();
+            assert.equal(r.status,200);
+            assert.ok(html.includes('src="/'+script+'"')&&html.includes('type="file"')&&!html.includes('class="notice"')&&!html.includes('id="draft-panel"'),host);
+            console.log('PUBLIC FORM VERIFIED',host);
+          }
+          const form=new FormData();
+          for(const [k,v] of Object.entries({firma:"TEST KLIMA-WP – keine Kundenanfrage",vorname:"Test",name:"KLIMA-WP",email:"info@klima-wp.ch",kundenrolle:"Other business",projektland:"Switzerland",standort_ort:"Chur (Test)",datennutzung:"Ja",heizleistung_kw:"120",bemerkungen:"Automatisierter einmaliger Versandtest der internationalen Website. Kein Auftrag."}))form.set(k,v);
+          const response=await fetch('https://klima-wp.com/api/form',{method:'POST',headers:{Origin:'https://klima-wp.com'},body:form,signal:AbortSignal.timeout(25000)});
+          const data=await response.json();
+          assert.equal(response.status,200,JSON.stringify(data));
+          assert.equal(data.success,true);
+          assert.match(data.reference,/^KWP-ANF-/);
+          console.log('EMAIL ACCEPTED',data.reference);
+          NODE

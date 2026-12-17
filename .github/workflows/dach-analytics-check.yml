@@ -1,0 +1,35 @@
+name: Verify existing Cloudflare traffic analytics
+on:
+  push:
+    branches: [feat/dach-b2b]
+    paths: ['.github/workflows/dach-analytics-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: dach-preview
+    steps:
+      - name: Read-only analytics access check (no traffic figures in public logs)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.FULL_ACCESS_CHATTY }}
+        run: |
+          node --input-type=module <<'NODE'
+          const headers={Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'};
+          const end=new Date(Date.now()-3600000).toISOString(),start=new Date(Date.now()-25*3600000).toISOString();
+          let failed=false;
+          for(const host of ['klima-wp.de','klima-wp.at','klima-wp.com']){
+            try{
+              const zr=await fetch('https://api.cloudflare.com/client/v4/zones?name='+host,{headers,signal:AbortSignal.timeout(15000)});
+              const z=await zr.json(),zone=z.result?.find(x=>x.name===host&&x.status==='active');
+              if(!zr.ok||!zone){console.log(host,'ZONE ACCESS FAILED',zr.status);failed=true;continue;}
+              const query='query Traffic($zone: string, $start: Time, $end: Time){viewer{zones(filter:{zoneTag:$zone}){httpRequestsAdaptiveGroups(limit:1,filter:{datetime_geq:$start,datetime_lt:$end,requestSource:"eyeball"}){count sum{visits}}}}}';
+              const r=await fetch('https://api.cloudflare.com/client/v4/graphql',{method:'POST',headers,body:JSON.stringify({query,variables:{zone:zone.id,start,end}}),signal:AbortSignal.timeout(15000)});
+              const data=await r.json(),rows=data.data?.viewer?.zones?.[0]?.httpRequestsAdaptiveGroups;
+              if(!r.ok||data.errors?.length||!Array.isArray(rows)){console.log(host,'ANALYTICS ACCESS FAILED',r.status);failed=true;continue;}
+              console.log(host,'TRAFFIC ANALYTICS ACCESS VERIFIED');
+            }catch{console.log(host,'ACCESS CHECK FAILED');failed=true;}
+          }
+          if(failed)process.exitCode=1;
+          NODE
