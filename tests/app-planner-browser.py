@@ -28,7 +28,11 @@ with sync_playwright() as p:
         assert page.locator(".app-photo img").count()==3
         page.wait_for_function("Array.from(document.querySelectorAll('.app-photo img')).every(i=>i.complete&&i.naturalWidth>0)")
         assert page.locator("main .section").count()==0
-        assert page.locator("main").evaluate("e=>e.getBoundingClientRect().height") < (650 if width==390 else 800)
+        assert page.locator(".app-launch").evaluate("e=>e.getBoundingClientRect().height") < (650 if width==390 else 800)
+        assert page.locator(".app-overview-steps li").count()==3
+        assert page.locator(".app-home-background article").count()==2
+        assert page.locator(".app-home-contact").count()==1
+        assert page.locator("main").evaluate("e=>e.getBoundingClientRect().height") > page.locator(".app-launch").evaluate("e=>e.getBoundingClientRect().height")
         assert page.locator("main .app-home-links a").count()==5
         width_ok()
         page.screenshot(path=str(out/f"01-start-{width}.png"),full_page=True)
