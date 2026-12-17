@@ -1,9 +1,9 @@
 import {calculate} from "./co2-planner.mjs";
 export const MODES={heat:"Wärmepumpe",cold:"Kälteanlage",energy:"Energiezentrale"};
 export const STORAGE="kwp-app-planning-v1";
-export const STEPS=["Leistung","Füllmenge","Aufstellungsart","Zugang und Geschoss","Raumgrösse","Schutzmassnahmen","Checkliste"];
+export const STEPS=["Leistung","Füllmenge","Aufstellungsart","Zugang","Geschoss","Tiefstes Geschoss","Vertiefungen","Raumgrösse","Schutzmassnahmen","Checkliste"];
 export const positive=v=>typeof v!=="boolean"&&String(v??"").trim()!==""&&Number.isFinite(Number(v))&&Number(v)>0;
-export function fresh(mode="heat"){return {version:1,mode:Object.hasOwn(MODES,mode)?mode:"heat",step:0,fields:{heatKw:"",manufacturerChargeKg:"",hdTargetBarG:"120",mediumPressure:"UNKNOWN",location:"",access:"",level:"",lowPoints:"UNKNOWN",roomAreaM2:"",roomHeightM:"",netVolumeM3:"",largestCircuitKg:""},chargeChoice:"",lowest:"UNKNOWN",selected:[],checks:{},status:"draft"};}
+export function fresh(mode="heat"){return {version:1,mode:Object.hasOwn(MODES,mode)?mode:"heat",step:0,fields:{heatKw:"",manufacturerChargeKg:"",hdTargetBarG:"120",mediumPressure:"UNKNOWN",location:"",access:"",level:"",lowPoints:"UNKNOWN",roomAreaM2:"",roomHeightM:"",netVolumeM3:"",largestCircuitKg:""},chargeChoice:"",lowest:"",lowAnswered:false,selected:[],checks:{},status:"draft"};}
 export function result(s){return calculate({...s.fields,application:s.mode==="cold"?"CHILLER":"HEAT_PUMP"},s.selected);}
 export function change(s,key,value){if(s.fields[key]!==value){s.fields[key]=value;s.selected=[];s.checks={};s.status="draft";}}
 export function validStep(s,n){
@@ -11,8 +11,11 @@ export function validStep(s,n){
  if(n===0)return positive(f.heatKw)&&Number(f.heatKw)<=100000;
  if(n===1)return s.chargeChoice==="estimate"||s.chargeChoice==="actual"&&positive(f.manufacturerChargeKg);
  if(n===2)return ["MACHINERY_ROOM","OTHER_INDOOR","OUTDOOR","ENCLOSURE","UNKNOWN"].includes(f.location);
- if(n===3)return !!f.access&&!!f.level&&["YES","NO","UNKNOWN"].includes(s.lowest)&&["YES","NO","UNKNOWN"].includes(f.lowPoints);
- if(n===4)return f.location==="OUTDOOR"||f.location==="UNKNOWN"||f.location==="ENCLOSURE"||s.geometryUnknown===true||positive(f.roomAreaM2)&&positive(f.roomHeightM)&&(!f.netVolumeM3||positive(f.netVolumeM3)&&Number(f.netVolumeM3)<=Number(f.roomAreaM2)*Number(f.roomHeightM))&&(!f.largestCircuitKg||positive(f.largestCircuitKg)&&Number(f.largestCircuitKg)<=result(s).pressure.charge.planningScenarioKg);
+ if(n===3)return !!f.access;
+ if(n===4)return !!f.level;
+ if(n===5)return ["YES","NO","UNKNOWN"].includes(s.lowest);
+ if(n===6)return s.lowAnswered===true;
+ if(n===7)return f.location==="OUTDOOR"||f.location==="UNKNOWN"||f.location==="ENCLOSURE"||s.geometryUnknown===true||positive(f.roomAreaM2)&&positive(f.roomHeightM)&&(!f.netVolumeM3||positive(f.netVolumeM3)&&Number(f.netVolumeM3)<=Number(f.roomAreaM2)*Number(f.roomHeightM))&&(!f.largestCircuitKg||positive(f.largestCircuitKg)&&Number(f.largestCircuitKg)<=result(s).pressure.charge.planningScenarioKg);
  return true;
 }
 export function checklist(s,r=result(s)){
