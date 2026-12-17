@@ -1,0 +1,25 @@
+name: Product tiles preflight
+on:
+  push:
+    branches: [feature/premium-product-tiles]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs
+      - run: python -m pip install playwright==1.56.0 && python -m playwright install chromium
+      - run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/product-tiles-http.log 2>&1 &
+          python tests/product-tiles-browser.py
+          python tests/app-planner-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-tiles-screenshots
+          path: test-output/product-tiles/
