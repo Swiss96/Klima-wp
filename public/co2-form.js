@@ -58,22 +58,36 @@
   }
   system.addEventListener("change",update); update(); validateFiles();
   button.disabled=false;
-  form.addEventListener("invalid",e=>{const details=e.target.closest("details");if(details)details.open=true;},true);
+  // Only fixed event names and whitelisted field identifiers; never input values.
+  function track(name,field){try{window.kwpMeasurement?.trackInquiry(name,field);}catch{}}
+  const namedFields=new Set(["system","projektart","firma","vorname","name","email","datennutzung","unterlagen"]);
+  function begin(e){if(e.target.name&&e.target.name!=="website"&&e.target.type!=="hidden")track("inquiry_start");}
+  form.addEventListener("input",begin);
+  form.addEventListener("change",begin);
+  button.addEventListener("click",()=>track("inquiry_submit_attempt"));
+  form.addEventListener("invalid",e=>{
+    const details=e.target.closest("details");if(details)details.open=true;
+    track("inquiry_submit_attempt");
+    track("inquiry_validation_error",namedFields.has(e.target.name)?e.target.name:details?"technical":"other");
+  },true);
   form.addEventListener("submit",async e=>{
     e.preventDefault();
     if(button.disabled) return;
+    track("inquiry_submit_attempt");
     validateFiles();
     if(!form.reportValidity()) return;
     button.disabled=true; result.textContent="Anfrage wird gesendet …";
     try{
+      track("inquiry_request_sent");
       const response=await fetch(form.action,{method:"POST",body:new FormData(form)});
       const data=await response.json();
       if(!response.ok||!data.success) throw new Error(data.error||"Die Anfrage konnte nicht gesendet werden.");
       result.textContent=(data.preview?"Test erfolgreich. Es wurde keine E-Mail versendet. Testreferenz: ":"Vielen Dank. Ihre Anfrage ist eingegangen. Referenz: ")+data.reference;
+      track(data.conversionEligible===true&&!data.preview?"inquiry_mail_accepted":"inquiry_response_unconfirmed");
       // Tracking must never change the outcome of a successful submission.
       try{window.kwpMeasurement?.trackQuote(data);}catch{}
       form.reset(); applyPreset(); update(); validateFiles(); result.focus();
-    }catch(err){result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen."; result.focus();}
+    }catch(err){track("inquiry_send_failed");result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen."; result.focus();}
     finally{button.disabled=false;}
   });
 })();
