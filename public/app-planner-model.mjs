@@ -2,7 +2,7 @@ import {calculate} from "./co2-planner.mjs";
 export const MODES={heat:"Wärmepumpe",cold:"Kälteanlage",energy:"Energiezentrale"};
 export const STORAGE="kwp-app-planning-v1";
 export const STEPS=["Leistung","Füllmenge","Aufstellungsart","Zugang","Geschoss","Tiefstes Geschoss","Vertiefungen","Raumgrösse","Schutzmassnahmen","Checkliste"];
-export const positive=v=>typeof v!=="boolean"&&String(v??"").trim()!==""&&Number.isFinite(Number(v))&&Number(v)>0;
+export const positive=v=>typeof v!=="boolean"&&/^\d{1,7}(?:\.\d{1,3})?$/.test(String(v??"").trim())&&Number(v)>0;
 export function fresh(mode="heat"){return {version:1,mode:Object.hasOwn(MODES,mode)?mode:"heat",step:0,fields:{heatKw:"",manufacturerChargeKg:"",hdTargetBarG:"120",mediumPressure:"UNKNOWN",location:"",access:"",level:"",lowPoints:"UNKNOWN",roomAreaM2:"",roomHeightM:"",netVolumeM3:"",largestCircuitKg:""},chargeChoice:"",lowest:"",lowAnswered:false,selected:[],checks:{},status:"draft"};}
 export function result(s){return calculate({...s.fields,application:s.mode==="cold"?"CHILLER":"HEAT_PUMP"},s.selected);}
 export function change(s,key,value){if(s.fields[key]!==value){s.fields[key]=value;s.selected=[];s.checks={};s.status="draft";}}
