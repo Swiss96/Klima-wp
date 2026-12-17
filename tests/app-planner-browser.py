@@ -23,6 +23,12 @@ with sync_playwright() as p:
         page.route("**/*",route)
         def width_ok():
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2"),(width,page.url)
+        for slug,mode in (("co2-waermepumpen","heat"),("co2-kaelteanlagen","cold"),("co2-energiezentralen","energy")):
+            page.goto(base+"/"+slug)
+            page.locator('main a[href="/co2-planungsrechner?mode='+mode+'&start=1"]').first.click()
+            page.locator("#app-question").wait_for()
+            assert "Schritt 1" in page.locator(".app-progress-meta").inner_text()
+            assert page.evaluate("JSON.parse(sessionStorage.getItem('kwp-app-planning-v1')).mode")==mode
         page.goto(base+"/")
         assert page.locator(".app-tile").count()==3
         assert page.locator(".app-photo img").count()==3
