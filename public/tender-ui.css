@@ -5,3 +5,5 @@
 
 /* The hidden file input must stay inside its label even in RTL/zoom and wide tables must remain local scroll regions. */
 .td-import input{inset:0 auto auto 0}.td-table-wrap{contain:inline-size}.tender{overflow-wrap:anywhere}.tender .td-layout{max-width:100%;min-width:0}@media(max-width:720px){body:has(.tender){max-width:100%;overflow-x:clip}.tender .td-layout{display:grid;grid-template-columns:minmax(0,1fr)}.td-layout>.td-summary{grid-column:auto}#td-steps button{min-width:0;overflow-wrap:anywhere}.tender .td-summary{max-width:100%}}@media print{.td-table-wrap{contain:none;overflow:visible}}
+
+.td-start-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.td-start-actions .button{white-space:normal}.td-card>summary{cursor:pointer;font-weight:650}.td-card[open]>summary{margin-bottom:12px}.td-card .td-card{margin-top:10px}.td-layout .td-table-wrap{max-width:100%}@media print{.td-start-actions{display:none!important}}

@@ -1,3 +1,4 @@
+import {mountTenderPoints} from "./co2-cycle-tender-ui.mjs";
 import {mountCycleReport} from "./co2-cycle-report-client.mjs";
 import {concepts} from "./co2-cycle-concepts.mjs";
 import {compareAnnual} from "./co2-cycle-economics.mjs";
@@ -137,7 +138,7 @@ export function makeConceptUI(getInput){
 
  function clear(){
   clearGuidance();
-  seq++;if(worker)worker.terminate();worker=null;data=null;preview=null;lastInput=null;$("concept-print").replaceChildren();$("concept-report").disabled=$("concept-inquiry").disabled=true;reportActions.invalidate();$("concept-economics-result").replaceChildren();
+  seq++;if(worker)worker.terminate();worker=null;data=null;preview=null;lastInput=null;$("concept-print").replaceChildren();$("concept-report").disabled=$("concept-inquiry").disabled=true;reportActions.invalidate();tenderPoints.setReady();$("concept-economics-result").replaceChildren();
   $("concept-status").dataset.phase="pending";$("concept-status").textContent="Konzeptsuche läuft – keine aktuellen Endergebnisse.";
   for(const id of ["concept-summary","concept-technical","concept-comparison","concept-state","concept-plot","concept-schematic","concept-components","concept-energy-flow","concept-symbols"])$(id).replaceChildren();
  }
@@ -299,6 +300,7 @@ export function makeConceptUI(getInput){
   return {report,project,ref,concept:r.name,mode:modeLabel,objective,score:r.score,revision:seq};
  }
  const reportActions=mountCycleReport({buildReport,isCurrent:ticket=>ticket===seq&&!!data?.selected});
+ const tenderPoints=mountTenderPoints(()=>data?.selected&&lastInput?{input:lastInput,result:data.selected}:null);
  function render(){
   const overview=$("concept-summary"),box=$("concept-technical"),comparison=$("concept-comparison");overview.replaceChildren();box.replaceChildren();comparison.replaceChildren();
   const {selected:r,best,rows}=data;
@@ -337,7 +339,7 @@ export function makeConceptUI(getInput){
   const select=$("concept-economic-reference"),oldReference=select.value;select.replaceChildren();
   for(const q of rows.filter(q=>Number.isFinite(q.score))){const o=html(select,"option",q.name);o.value=q.id}
   if([...select.options].some(o=>o.value===oldReference))select.value=oldReference;else if([...select.options].some(o=>o.value==="direct"))select.value="direct";
-  reportActions.setReady(!!r);renderEconomics();
+  reportActions.setReady(!!r);tenderPoints.setReady();renderEconomics();
   if(data.sensitivity?.length){
    const eff=data.efficiencies;
    html(comparison,"h3","Sensitivität der Modellwirkungsgrade");

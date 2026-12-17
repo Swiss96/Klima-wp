@@ -1,3 +1,4 @@
+import {SIM_HEADERS,simulationRows} from "./cycle-tender-bridge.mjs";
 import {SOURCES,NORM_STATUS} from "./tender-norms.mjs";
 import {compileComplex} from "./tender-complex.mjs";
 import {interfaceCandidates,gltCandidates} from "./tender-interfaces.mjs";
@@ -37,5 +38,6 @@ export function buildTenderData(p){
  for(const r of interfaces.filter(r=>r.scope==="offen"||!r.scope))lv.push(["LV-"+r.id,"Offen – nicht summieren",r.description,"",null,null,null,"Leistungsabgrenzung vor Preisbildung bestätigen"]);
  sheets.push(tab("Leistungsverzeichnis",["Position","Kategorie","Leistung","Einheit","Menge","EP CHF exkl. MWST","GP CHF exkl. MWST","Hinweis"],lv,[18,28,70,15,13,25,25,65]));
  sheets.push(tab("Normenregister",["ID","Referenz","Thema","Ausgabe / Stand","Anwendbarkeit","Verantwortlich","Nachweis","Begründung","Orientierungshilfe"],(p.normRegister??[]).map(n=>[n.id,n.reference,n.topic,n.edition,NORM_STATUS[n.status],n.responsible,n.evidence,n.reason,SOURCES.find(s=>s.id===n.id)?.url]),[14,30,55,25,23,25,55,55,65]));
+ const sim=simulationRows(p);if(sim.length)sheets.push(tab("Simulationsreferenz",SIM_HEADERS,sim,SIM_HEADERS.map((_,i)=>[1,3,49,50].includes(i)?46:22)));
  return {draft:d,notes,sheets,warnings};
 }
