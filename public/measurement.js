@@ -18,6 +18,21 @@
     if(!plannerPage&&!["planner_cta_click","project_cta_click"].includes(name))return false;
     plannerCounted.add(name);gtag("event",name,{send_to:ga});return true;
   }
+  const inquiryPage=/^\/co2\/anfrage(?:\.html)?\/?$/.test(location.pathname||"");
+  const inquiryEvents=new Set(["inquiry_view","inquiry_start","inquiry_submit_attempt","inquiry_request_sent","inquiry_send_failed","inquiry_mail_accepted","inquiry_response_unconfirmed"]);
+  const inquiryFields=new Set(["system","projektart","firma","vorname","name","email","datennutzung","unterlagen","technical","other"]);
+  const inquiryCounted=new Set();
+  function trackInquiry(name,field){
+    if(choice!=="allow"||!loaded||!inquiryPage)return false;
+    const validation=name==="inquiry_validation_error";
+    if(!validation&&!inquiryEvents.has(name))return false;
+    if(validation&&!inquiryFields.has(field))return false;
+    const dedupe=validation?name+":"+field:name;
+    if(inquiryCounted.has(dedupe))return false;
+    inquiryCounted.add(dedupe);
+    gtag("event",name,validation?{send_to:ga,field_group:field}:{send_to:ga});
+    return true;
+  }
   function start(){
     if(loaded)return;
     loaded=true;
@@ -28,9 +43,11 @@
     const tag=document.createElement("script");
     tag.async=true;tag.src="https://www.googletagmanager.com/gtag/js?id="+ga;document.head.append(tag);
     if(plannerPage)trackPlanner("planner_view");
+    if(inquiryPage)trackInquiry("inquiry_view");
   }
   window.kwpMeasurement={
     trackPlanner,
+    trackInquiry,
     trackQuote(data){
       if(choice!=="allow"||!loaded||!data||data.success!==true||data.conversionEligible!==true||data.preview||typeof data.reference!=="string"||!/^KWP-ANF-[A-Z0-9-]+$/.test(data.reference)||counted.has(data.reference))return false;
       counted.add(data.reference);

@@ -5,12 +5,12 @@ import worker from "../src/index.js";
 
 const families=["COOL","CHILL","HEAT","ENERGY","OPEN"];
 const base={_form_type:"co2_projekt",projektart:"Neuanlage",firma:"Testbetrieb",vorname:"Test",name:"Person",standort_ort:"7000 Chur",email:"test@example.com",datennutzung:"Ja",system:"HEAT"};
-async function send(patch={},files=[]){
+async function send(patch={},files=[],failMail=false){
   const form=new FormData();
   for(const [k,v] of Object.entries({...base,...patch}))form.append(k,v);
   for(const file of files)form.append("unterlagen",file);
   const mails=[];
-  const response=await worker.fetch(new Request("https://klima-wp.ch/api/form",{method:"POST",body:form}),{EMAIL:{send:async mail=>{mails.push(mail);return {messageId:"test"};}}});
+  const response=await worker.fetch(new Request("https://klima-wp.ch/api/form",{method:"POST",body:form}),{EMAIL:{send:async mail=>{if(failMail)throw Error("private@example.com");mails.push(mail);return {messageId:"test"};}}});
   return {status:response.status,body:await response.json(),mails};
 }
 for(const system of families)test("CO2: "+system,async()=>{
@@ -99,3 +99,17 @@ test("SEO: retired offers return 410 and obsolete product routes return 301",asy
 
 
 test("Frühe Projektanfrage ohne fixen Standort und Projektart",async()=>{const r=await send({projektart:"Noch offen",standort_ort:""});assert.equal(r.status,200);assert.equal(r.body.conversionEligible,true);assert.equal(r.mails.length,1);assert.ok(r.mails[0].text.includes("Projektart: Noch offen"));});
+
+test("form operational logs distinguish mail, spam, rejection and failure without form data",async()=>{
+ const entries=[],original=console.info;
+ console.info=(entry)=>entries.push(entry);
+ try{
+  assert.equal((await send()).status,200);
+  assert.equal((await send({website:"private@example.com"})).status,200);
+  assert.equal((await send({email:"invalid"})).status,400);
+  assert.equal((await send({},[],true)).status,500);
+ }finally{console.info=original;}
+ for(const event of ["kwp_form_received","kwp_form_mail_accepted","kwp_form_spam_blocked","kwp_form_rejected","kwp_form_mail_failed"])assert.ok(entries.some(e=>e.event===event),event);
+ for(const e of entries){assert.deepEqual(Object.keys(e).sort(),["event","form_type","status"]);assert.equal(e.form_type,"co2_projekt");}
+ assert.ok(!JSON.stringify(entries).includes("private@example.com"));
+});

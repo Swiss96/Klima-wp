@@ -2395,6 +2395,15 @@ async function handleForm(
   request,
   env
 ) {
+  // Operational outcomes only: no values, contact data, references or raw errors.
+  let formKind = "unknown";
+  function formLog(event, status) {
+    try { console.info({ event, form_type: formKind, status }); } catch {}
+  }
+  function rejectForm(message, status) {
+    formLog("kwp_form_rejected", status);
+    return jsonError(message, status);
+  }
   const contentType =
     request.headers.get("content-type") || "";
 
@@ -2403,7 +2412,7 @@ async function handleForm(
       .toLowerCase()
       .startsWith("multipart/form-data")
   ) {
-    return jsonError(
+    return rejectForm(
       "Ungültiges Anfrageformat.",
       415
     );
@@ -2418,7 +2427,7 @@ async function handleForm(
     Number.isFinite(contentLength) &&
     contentLength > MAX_REQUEST_BYTES
   ) {
-    return jsonError(
+    return rejectForm(
       "Die Anfrage ist zu gross.",
       413
     );
@@ -2437,7 +2446,7 @@ async function handleForm(
       error
     );
 
-    return jsonError(
+    return rejectForm(
       "Das Formular konnte nicht verarbeitet werden.",
       400
     );
@@ -2451,7 +2460,7 @@ async function handleForm(
       .toLowerCase();
 
   if (!ALLOWED_FORM_TYPES.has(type)) {
-    return jsonError(
+    return rejectForm(
       "Ungültiger Formulartyp.",
       400
     );
@@ -2469,10 +2478,13 @@ async function handleForm(
       ? "klima"
       : "waermepumpe";
 
+  formKind = type;
+  formLog("kwp_form_received", 0);
+
   // Pflichtbestätigung für beide Inbetriebnahmeformulare, auch bei direktem API-Aufruf.
   if (type === "inbetriebnahme" &&
       value(form, "elektro_erstpruefung_bestaetigt") !== "Ja") {
-    return jsonError(
+    return rejectForm(
       "Bitte bestätigen Sie die durchgeführte und protokollierte elektrische Erstprüfung sowie die Freigabe zur Inbetriebnahme.",
       400
     );
@@ -2495,6 +2507,7 @@ async function handleForm(
       form.get("website") || ""
     ).trim()
   ) {
+    formLog("kwp_form_spam_blocked", 200);
     return Response.json({
       success: true,
       reference
@@ -2509,7 +2522,7 @@ async function handleForm(
     validateTextFields(form);
 
   if (textValidationError) {
-    return jsonError(
+    return rejectForm(
       textValidationError,
       400
     );
@@ -2519,7 +2532,7 @@ async function handleForm(
   if (type === "co2_projekt") {
     const systems = new Set(["COOL","OPEN","COMPACT","POWER","ENERGY","HEAT","CHILL","INDUSTRY"]);
     if (!systems.has(value(form, "system")) || !["Neuanlage","Anlagenersatz","Erweiterung","Noch offen"].includes(value(form,"projektart")) || !value(form,"firma") || !value(form,"vorname") || !value(form,"name") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja") {
-      return jsonError("Bitte ergänzen Sie System, Projektart, Kontaktdaten und Einwilligung.", 400);
+      return rejectForm("Bitte ergänzen Sie System, Projektart, Kontaktdaten und Einwilligung.", 400);
     }
   }
 
@@ -2542,7 +2555,7 @@ async function handleForm(
           termin1
         )
       ) {
-        return jsonError(
+        return rejectForm(
           "Der gewählte Wunschtermin ist inzwischen bereits belegt. Bitte wählen Sie einen anderen Termin.",
           409,
           {
@@ -2565,7 +2578,7 @@ async function handleForm(
           termin2
         )
       ) {
-        return jsonError(
+        return rejectForm(
           "Der gewählte Ersatztermin ist inzwischen bereits belegt. Bitte wählen Sie einen anderen Termin.",
           409,
           {
@@ -2588,7 +2601,7 @@ async function handleForm(
         error
       );
 
-      return jsonError(
+      return rejectForm(
         "Die Terminverfügbarkeit konnte momentan nicht geprüft werden. Bitte versuchen Sie es später nochmals.",
         503,
         {
@@ -2607,7 +2620,7 @@ async function handleForm(
     };
     for (const [key, [min,max]] of Object.entries(numericFields)) {
       const raw=value(form,key);
-      if (raw && (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw) || !Number.isFinite(Number(raw)) || Number(raw)<min || Number(raw)>max)) return jsonError("Bitte prüfen Sie die numerischen technischen Angaben.",400);
+      if (raw && (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw) || !Number.isFinite(Number(raw)) || Number(raw)<min || Number(raw)>max)) return rejectForm("Bitte prüfen Sie die numerischen technischen Angaben.",400);
     }
   }
 
@@ -2641,7 +2654,7 @@ async function handleForm(
     fileCount += 1;
 
     if (fileCount > MAX_FILE_COUNT) {
-      return jsonError(
+      return rejectForm(
         "Zu viele Dateien. Maximal 5 Dateien pro Anfrage.",
         413
       );
@@ -2651,7 +2664,7 @@ async function handleForm(
       validateUpload(item);
 
     if (uploadError) {
-      return jsonError(
+      return rejectForm(
         uploadError,
         415
       );
@@ -2664,7 +2677,7 @@ async function handleForm(
       totalUploadBytes >
       MAX_TOTAL_UPLOAD_BYTES
     ) {
-      return jsonError(
+      return rejectForm(
         "Die Anhänge sind insgesamt zu gross. Maximal 5 MB pro Anfrage.",
         413
       );
@@ -2832,6 +2845,7 @@ async function handleForm(
         attachments
       });
 
+    formLog("kwp_form_mail_accepted", 200);
     return Response.json({
       success: true,
 
@@ -2849,12 +2863,7 @@ async function handleForm(
   }
 
   catch (error) {
-    console.error(
-      "Email sending failed",
-      error?.code,
-      error?.message,
-      error
-    );
+    formLog("kwp_form_mail_failed", 500);
 
     return jsonError(
       "Die Anfrage konnte momentan nicht gesendet werden. Bitte versuchen Sie es später nochmals.",
