@@ -25,6 +25,11 @@ with sync_playwright() as p:
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2"),(width,page.url)
         page.goto(base+"/")
         assert page.locator(".app-tile").count()==3
+        assert page.locator(".app-photo img").count()==3
+        page.wait_for_function("Array.from(document.querySelectorAll('.app-photo img')).every(i=>i.complete&&i.naturalWidth>0)")
+        assert page.locator("main .section").count()==0
+        assert page.locator("main").evaluate("e=>e.getBoundingClientRect().height") < (650 if width==390 else 800)
+        assert page.locator("main .app-home-links a").count()==5
         width_ok()
         page.screenshot(path=str(out/f"01-start-{width}.png"),full_page=True)
         page.locator(".app-heat summary").click()
