@@ -1,4 +1,10 @@
 {
+  "previews": {
+    "vars": {
+      "KWP_PREVIEW": "true",
+      "PLANNER_REPORT_BRIDGE_ENABLED": "false"
+    }
+  },
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "klima-wp",
   "main": "src/index.js",
@@ -108,11 +114,5 @@
   },
   "vars": {
     "PLANNER_REPORT_BRIDGE_ENABLED": "true"
-  },
-  "previews": {
-    "vars": {
-      "KWP_PREVIEW": "true",
-      "PLANNER_REPORT_BRIDGE_ENABLED": "false"
-    }
   }
 }
