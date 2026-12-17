@@ -1,0 +1,2 @@
+# Simulator → Ausschreibung
+Vier Schritte, erweiterte Ansicht bleibt verfügbar. Betriebspunkte bewusst sammeln (max. 50), lokale Übergabe per sessionStorage oder JSON. Referenzwerte in separatem Excel-Blatt und Word-Tabelle. Kein Herstellerleistungsnachweis, keine automatischen Garantien, keine PS-Ableitung. Bei kombinierten Nutzlasten bleiben nicht verifizierte externe Temperaturprofile offen. Keine Projektübertragung an Server bei der Ausschreibungserstellung. Bestehender E-Mail/PDF-Berichtsprozess unverändert.
