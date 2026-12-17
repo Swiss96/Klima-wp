@@ -34,7 +34,14 @@ with sync_playwright() as p:
         assert page.locator(".app-photo img").count()==3
         page.wait_for_function("Array.from(document.querySelectorAll('.app-photo img')).every(i=>i.complete&&i.naturalWidth>0)")
         assert page.locator("main .section").count()==0
-        assert page.locator(".app-launch").evaluate("e=>e.getBoundingClientRect().height") < (650 if width==390 else 800)
+        height=page.locator(".app-launch").evaluate("e=>e.getBoundingClientRect().height")
+        assert height < (650 if width==390 else 800),(width,height)
+        positions=page.locator(".app-tile").evaluate_all("els=>els.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y}))")
+        if width==1440:
+            assert len({round(p["y"]) for p in positions})==1,positions
+            assert positions[0]["x"]<positions[1]["x"]<positions[2]["x"],positions
+        else:
+            assert positions[0]["y"]<positions[1]["y"]<positions[2]["y"],positions
         assert page.locator(".app-overview-steps li").count()==3
         assert page.locator(".app-home-background article").count()==2
         assert page.locator(".app-home-contact").count()==1
