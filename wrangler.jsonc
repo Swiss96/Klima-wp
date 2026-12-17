@@ -1,4 +1,10 @@
 {
+  "previews": {
+    "vars": {
+      "KWP_PREVIEW": "true",
+      "PLANNER_REPORT_BRIDGE_ENABLED": "false"
+    }
+  },
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "klima-wp",
   "main": "src/index.js",
@@ -15,6 +21,9 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/api/*",
+      "/fachplanung",
+      "/fachplanung.html",
+      "/fachplanung/",
       "/waermepumpen",
       "/waermepumpen.html",
       "/waermepumpen/",
@@ -85,7 +94,16 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
-  "ratelimits": [{"name":"CYCLE_REPORT_LIMIT","namespace_id":"1003","simple":{"limit":5,"period":60}}],
+  "ratelimits": [
+    {
+      "name": "CYCLE_REPORT_LIMIT",
+      "namespace_id": "1003",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ],
   "send_email": [
     {
       "name": "EMAIL"

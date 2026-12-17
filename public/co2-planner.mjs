@@ -20,7 +20,7 @@ export function calculate(fields={},selected=[]){
 }
 
 const root=typeof document!=="undefined"?document.querySelector("#co2-planner-app"):null;
-if(root)start(root);
+if(root&&new URLSearchParams(location.search).get("view")==="expert"){root.hidden=false;start(root);}
 function start(root){
  const select=(name,label,options)=>'<label>'+label+'<select name="'+name+'">'+options.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join("")+'</select></label>';
  const input=(name,label,placeholder="")=>'<label>'+label+'<input name="'+name+'" inputmode="decimal" autocomplete="off" placeholder="'+placeholder+'"></label>';

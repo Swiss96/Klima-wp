@@ -1,3 +1,4 @@
+import {partLoadIssues,performanceRequirements} from "./tender-partload.mjs";
 import {normIssues} from "./tender-norms.mjs";
 import {REQUIREMENTS,LIBRARY_VERSION,LIBRARY_STATUS} from "./tender-library.mjs";
 import {flags} from "./tender-engine.mjs";
@@ -108,7 +109,7 @@ export function validateComplex(p){
  if(!items(p.guarantees).length)add("guarantees","Vertragliche Garantiewerte noch festlegen. Simulationswerte sind keine Garantien.","warning");
  if(options.redundancy&&(!text(p.failureScenario)||!items(p.residualRequirements).length))add("residualRequirements","Ausfallszenario und geforderte Restleistung je relevantem Betriebspunkt definieren.");
  for(const [i,r] of items(p.residualRequirements).entries())if(!isObject(r)||!pointIds.has(r.pointId)||!positive(r.kw)||!["heat","cold"].includes(r.role)||!text(r.scenario))add("residualRequirements."+i,"Ausfallszenario, Leistung, Nutzungsart und Betriebspunkt prüfen.");
- return [...issues,...normIssues(p.normRegister)];
+ return [...issues,...partLoadIssues(p),...normIssues(p.normRegister)];
 }
 export function compileComplex(p){
  const issues=validateComplex(p);
@@ -124,7 +125,7 @@ export function compileComplex(p){
  const requirements=REQUIREMENTS.filter(r=>active.has(r.condition)||policies.get(r.condition)?.policy==="required"||policies.get(r.condition)?.policy==="permitted").map(r=>{
   const policy=policies.get(r.condition)?.policy;
   return {...r,critical:r.id.startsWith("11."),classification:policy==="permitted"?"conditional-on-offered-concept":"required",reason:policies.get(r.condition)?.reason??""};
- }).sort((a,b)=>a.id.localeCompare(b.id,"en"));
+ }).concat(performanceRequirements(p)).sort((a,b)=>a.id.localeCompare(b.id,"en"));
  const guarantees=items(p.guarantees).filter(g=>isObject(g)&&Object.hasOwn(METRICS,g.metric)).map(g=>({...g,...METRICS[g.metric]}));
  return {schemaVersion:SCHEMA_VERSION,libraryVersion:LIBRARY_VERSION,status:LIBRARY_STATUS,issues,requirements,guarantees,topology:copy(items(p.topology)),project:copy(p)};
 }

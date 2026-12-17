@@ -2393,7 +2393,8 @@ function buildText(
 
 async function handleForm(
   request,
-  env
+  env,
+  preview = false
 ) {
   // Operational outcomes only: no values, contact data, references or raw errors.
   let formKind = "unknown";
@@ -2459,6 +2460,7 @@ async function handleForm(
       .trim()
       .toLowerCase();
 
+  if (preview && type !== "co2_projekt") return rejectForm("Im Testbetrieb sind nur CO₂-Projektanfragen verfügbar.", 403);
   if (!ALLOWED_FORM_TYPES.has(type)) {
     return rejectForm(
       "Ungültiger Formulartyp.",
@@ -2710,6 +2712,10 @@ async function handleForm(
     });
   }
 
+  if(preview) {
+    formLog("kwp_form_preview_validated",200);
+    return Response.json({success:true,preview:true,conversionEligible:false,reference:"TEST-"+reference},{headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex"}});
+  }
   const calendarAttachment =
     buildCalendarAttachment(
       form,
@@ -2886,6 +2892,12 @@ export default {
       new URL(request.url);
 
 
+    const preview = env.KWP_PREVIEW === "true" || !["klima-wp.ch","www.klima-wp.ch"].includes(url.hostname);
+    // Fail closed before any mail, calendar or ERP service is reached.
+    if(preview && (url.pathname === "/api" || url.pathname.startsWith("/api/"))) {
+      if(url.pathname === "/api/form" && request.method === "POST") return handleForm(request,{},true);
+      return jsonError("Testumgebung: Diese Serverfunktion ist deaktiviert. Berichte lokal drucken.",403,{preview:true});
+    }
     if(url.pathname==="/api/cycle/report") return handleCycleReport(request,env);
     const plannerResponse = await plannerBridge(request, env);
     if (plannerResponse) return plannerResponse;
