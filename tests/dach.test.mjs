@@ -126,7 +126,7 @@ test("expanded English high-temperature and waste heat pages",async()=>{
 test("localized planning tools and checklist routes",async()=>{
  const env={ENQUIRY_PUBLIC:"true"};
  for(const [host,calc,check,lang] of [["klima-wp.de","/planungsrechner","/projektcheckliste","de-DE"],["klima-wp.at","/planungsrechner","/projektcheckliste","de-AT"],["klima-wp.com","/engineering-calculators","/project-checklist","en"]]){
-  const home=await worker.fetch(new Request("https://"+host+"/"),env),h=await home.text();assert.ok(h.includes('href="'+calc+'"'));assert.ok(h.includes('href="'+check+'"'));
+  const home=await worker.fetch(new Request("https://"+host+"/"),env),h=await home.text();assert.ok(h.includes('class="app-grid"'));assert.ok(h.includes('https://klima-wp.ch/co2-kreisprozess-simulator'));
   const r=await worker.fetch(new Request("https://"+host+calc),env),body=await r.text();assert.equal(r.status,200);assert.ok(body.includes('lang="'+lang+'"'));for(const id of ["volume","energy","recovery"])assert.ok(body.includes('data-calculator="'+id+'"'));assert.ok(body.includes('src="/planning-tools.js"'));assert.match(r.headers.get("X-Robots-Tag"),/noindex/);
   if(lang==="en")assert.ok(body.includes('<option>USD</option>'));else assert.ok(body.includes('name="currency" value="EUR"'));
   const p=await worker.fetch(new Request("https://"+host+check),env),b=await p.text();assert.equal(p.status,200);assert.ok(b.includes('id="print-checklist"'));assert.ok(b.includes('class="print-only check-value"'));assert.ok(!b.includes('action="/api/form"'));
@@ -174,4 +174,22 @@ test("regional SEO metadata, linked guides and reciprocal alternates",async()=>{
  const at=await (await worker.fetch(new Request("https://klima-wp.at/fachpartner"),env)).text();
  assert.ok(de.includes("CO₂-Systempartner für TGA-Planer und SHK-Fachbetriebe"));assert.ok(at.includes("CO₂-Systempartner für HKLS und Kältetechnik"));
  const intl=await (await worker.fetch(new Request("https://klima-wp.com/"),env)).text();assert.ok(intl.includes('href="/commercial-hot-water"'));assert.ok(intl.includes('href="/district-heating"'));
+});
+
+test("approved app homepage localized with three original photographs and correct enquiry presets",async()=>{
+ for(const [market,lang] of [["de","de-DE"],["at","de-AT"],["com","en"]]){
+  const host="https://klima-wp."+market,env={ENQUIRY_PUBLIC:"true"},r=await worker.fetch(new Request(host+"/"),env),h=await r.text();
+  assert.equal(r.status,200);assert.ok(h.includes('lang="'+lang+'"'));assert.equal((h.match(/<article class="app-tile app-/g)||[]).length,3);assert.equal((h.match(/<details name="app-products">/g)||[]).length,3);
+  for(const img of ["verdichter.webp","anlage.webp","waermetauscher.webp"])assert.ok(h.includes('src="/assets/'+img+'"'));
+  assert.ok(h.includes("app-home-overview"));assert.ok(h.includes("app-home-background"));assert.ok(!h.includes('<section class="hero">'));
+  if(market==="com"){assert.match(h,/Industrial heat pump/);assert.match(h,/High-temperature heat pump/);assert.match(h,/Waste heat recovery/);assert.ok(h.includes("Design tool (German)"));assert.ok(h.includes("source=waste&amp;flow=app"));}
+  else for(const [system,mode] of [["HEAT","heat"],["COOL","cold"],["ENERGY","energy"]]){
+   assert.ok(h.includes("system="+system+"&amp;flow=app"));assert.ok(h.includes("mode="+mode+"&amp;start=1"));
+   const res=await worker.fetch(new Request(host+"/co2/anfrage?system="+system+"&flow=app"),env),f=await res.text();
+   assert.ok(f.includes('value="'+system+'" selected'));assert.ok(f.includes('maxlength="5000" required'));assert.ok(!f.includes("<details open>"));
+  }
+  const preview=await worker.fetch(new Request("https://preview.workers.dev/?market="+market),env),ph=await preview.text();
+  assert.match(preview.headers.get("X-Robots-Tag"),/noindex/);
+  if(market!=="de")assert.ok(ph.includes("flow=app&amp;market="+market)||ph.includes("flow=app&market="+market),market);
+ }
 });
