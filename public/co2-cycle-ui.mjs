@@ -53,4 +53,8 @@ const worker=new Worker("/co2-cycle-worker.mjs",{type:"module"});
 worker.onmessage=({data})=>{if(data.diagram)conceptUI.setBackground(data.diagram)};
 worker.postMessage({diagramOnly:true});
 function schedule(){conceptUI.invalidate();clearTimeout(timer);timer=setTimeout(()=>conceptUI.start({...input},null),200)}
+const journeyParams=new URLSearchParams(location.search);
+const journeyMode=journeyParams.get("mode");
+if(["heat","cold","energy"].includes(journeyMode)){input.mode=journeyMode;input.powerType=journeyMode==="cold"?"q0":"qc";}
+const journeyPower=Number(journeyParams.get("power"));if(Number.isFinite(journeyPower)&&journeyPower>0&&journeyPower<=100000)input.power=journeyPower;
 refresh();schedule();

@@ -28,6 +28,16 @@
     if(params.get("project")==="replacement") form.elements.projektart.value="Anlagenersatz";
   }
   applyPreset();
+  if(params.get("flow")==="app"&&valid.includes(preset)){
+    document.body.classList.add("app-inquiry");
+    const label=({HEAT:"Wärmepumpe",COOL:"Kälteanlage",CHILL:"Kälteanlage",ENERGY:"Energiezentrale"})[preset]||"Anlage";
+    document.querySelector("main h1").textContent=label+" anfragen";
+    const info=document.querySelector(".inquiry-section h2");if(info)info.textContent="Ihre Anfrage";
+    const section=form.querySelector("fieldset");if(section)section.hidden=true;
+    form.elements.bemerkungen.required=true;
+    const text=form.elements.bemerkungen.closest("label");if(text&&text.firstChild.nodeType===3)text.firstChild.textContent="Was benötigen Sie? *";
+    form.elements.bemerkungen.placeholder="Beschreiben Sie kurz Ihre Anlage oder Ihr Vorhaben.";
+  }
   const role = document.getElementById("kw-role");
   if (role && new URLSearchParams(location.search).get("partner")==="1") { const marker=document.createElement("input"); marker.type="hidden"; marker.name="anfragekanal"; marker.value="Fachpartner"; form.appendChild(marker); }
   const fileInput=form.elements.unterlagen;

@@ -18,7 +18,7 @@ const retired = new Set([
   "/stoerung"
 ]);
 const replacements = new Map([
-  ["/fachplanung","/co2-kreisprozess-simulator"],
+  ["/fachplanung","/co2-planungsrechner"],
   [
     "/co2/heat",
     "/co2-waermepumpen"
