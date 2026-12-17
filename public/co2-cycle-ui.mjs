@@ -55,7 +55,7 @@ worker.postMessage({diagramOnly:true});
 function schedule(){conceptUI.invalidate();clearTimeout(timer);timer=setTimeout(()=>conceptUI.start({...input},null),200)}
 const journeyParams=new URLSearchParams(location.search);
 const journeyMode=journeyParams.get("mode");
-if(["heat","cold","energy"].includes(journeyMode)){input.mode=journeyMode;input.powerType=journeyMode==="cold"?"q0":"qc";}
+if(["heat","cold","energy"].includes(journeyMode)){input.mode=journeyMode;input.powerType=journeyMode==="cold"?"q0":"qc";if(journeyMode==="cold")Object.assign(input,{sourceIn:12,sourceOut:7,sinkIn:25,sinkOut:35});if(journeyMode==="energy")Object.assign(input,{sourceIn:12,sourceOut:7,sinkIn:10,sinkOut:65});}
 const journeyPower=Number(journeyParams.get("power"));if(Number.isFinite(journeyPower)&&journeyPower>0&&journeyPower<=100000)input.power=journeyPower;
 try{const s=JSON.parse(sessionStorage.getItem("kwp-app-planning-v1")||"null"),n=$("app-cycle-context");if(n&&s?.mode===journeyMode&&["skipped","draft-complete"].includes(s.status)){n.hidden=false;n.textContent=s.status==="skipped"?"Vorplanung übersprungen – Standort und Schutzkonzept bleiben offen.":"Vorplanungsnotiz vorhanden – Sicherheits- und Herstellernachweise bleiben offen.";}}catch{}
 refresh();schedule();
