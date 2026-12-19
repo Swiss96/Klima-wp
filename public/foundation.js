@@ -7,3 +7,6 @@
 
 // Clearly label branch previews and discourage real contact data.
 (()=>{if(["klima-wp.ch","www.klima-wp.ch"].includes(location.hostname))return;const notice=document.createElement("div");notice.setAttribute("role","note");notice.style.cssText="background:#fff1d3;color:#67430b;padding:8px 12px;text-align:center;font-size:13px;font-weight:600";notice.textContent="TESTVERSION · Keine E-Mails oder ERP-Zugriffe · Bitte nur Testdaten verwenden";document.body.prepend(notice);})();
+
+// All standard CO2 pages share the same accessible world switch; home has static markup.
+(()=>{const header=document.querySelector(".site-header .header-inner"),brand=header?.querySelector(".brand");if(!brand||header.querySelector(".kwp-world-switch"))return;const wrap=document.createElement("div");wrap.innerHTML="<div class=\"kwp-world-switch\" role=\"group\" aria-label=\"Kältemittel und Produktwelt\" data-world=\"r744\"><span class=\"kwp-world-thumb\" aria-hidden=\"true\"></span><a href=\"/nulite\">R290</a><a href=\"/#geschaeftskunden\" aria-current=\"true\">CO₂ / R744</a></div>";brand.after(wrap.firstElementChild);})();
