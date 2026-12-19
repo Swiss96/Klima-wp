@@ -8,16 +8,14 @@ const retired = new Set([
   "/klima-inbetriebnahme",
   "/klima-wartung",
   "/klima-stoerung",
-  "/nulite",
-  "/nulite-r290",
-  "/nulite-modelle",
   "/nulite-fehlercodes",
-  "/nulite-rs485-modbus",
   "/inbetriebnahme",
   "/wartung",
   "/stoerung"
 ]);
 const replacements = new Map([
+  ["/nulite-r290","/nulite#modelle"],
+  ["/nulite-modelle","/nulite#modelle"],
   ["/fachplanung","/co2-planungsrechner"],
   [
     "/co2/heat",
