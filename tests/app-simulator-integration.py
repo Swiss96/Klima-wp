@@ -21,6 +21,7 @@ with sync_playwright() as p:
         return r.continue_()
     page.route("**/*",route)
     page.goto(base+"/")
+    page.locator('a.audience-business').click()
     page.locator(".app-heat summary").click()
     page.get_by_role("link",name="Wärmepumpe auslegen").click()
     page.locator('[data-field="heatKw"]').fill("350")
