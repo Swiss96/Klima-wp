@@ -25,7 +25,8 @@ const ALLOWED_FORM_TYPES = new Set([
   "inbetriebnahme",
   "wartung",
   "stoerung",
-  "co2_projekt"
+  "co2_projekt",
+  "nulite_anfrage"
 ]);
 
 const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
@@ -65,6 +66,7 @@ const formTitles = {
   stoerung: "Neue Störungsmeldung",
   anfrage: "Neue Anfrage",
   co2_projekt: "Neue CO₂-Projektanfrage",
+  nulite_anfrage: "Neue Nulite-Anfrage",
 };
 
 
@@ -2460,7 +2462,7 @@ async function handleForm(
       .trim()
       .toLowerCase();
 
-  if (preview && type !== "co2_projekt") return rejectForm("Im Testbetrieb sind nur CO₂-Projektanfragen verfügbar.", 403);
+  if (preview && !["co2_projekt","nulite_anfrage"].includes(type)) return rejectForm("Im Testbetrieb sind nur Projektanfragen verfügbar.", 403);
   if (!ALLOWED_FORM_TYPES.has(type)) {
     return rejectForm(
       "Ungültiger Formulartyp.",
@@ -2493,6 +2495,7 @@ async function handleForm(
   }
 
   const bereichTitle =
+    type === "nulite_anfrage" ? "Nulite" :
     type === "co2_projekt" ? "CO₂-Systeme" :
     bereich === "klima"
       ? "Klima & Kaltwasser"
@@ -2531,6 +2534,7 @@ async function handleForm(
   }
 
 
+  if (type === "nulite_anfrage" && (!value(form,"kundenrolle") || !value(form,"modell") || !value(form,"vorname") || !value(form,"name") || !value(form,"ort") || !value(form,"projektbeschreibung") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja")) return rejectForm("Bitte ergänzen Sie die erforderlichen Angaben und die Einwilligung.",400);
   if (type === "co2_projekt") {
     const systems = new Set(["COOL","OPEN","COMPACT","POWER","ENERGY","HEAT","CHILL","INDUSTRY"]);
     if (!systems.has(value(form, "system")) || !["Neuanlage","Anlagenersatz","Erweiterung","Noch offen"].includes(value(form,"projektart")) || !value(form,"firma") || !value(form,"vorname") || !value(form,"name") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja") {
@@ -2795,6 +2799,9 @@ async function handleForm(
       );
   }
 
+  else if (type === "nulite_anfrage") {
+    html = buildStandardEmail(form, title, reference, attachments);
+  }
   else if (type === "co2_projekt") {
     html = buildCo2Email(form, title, reference, attachments);
   }
