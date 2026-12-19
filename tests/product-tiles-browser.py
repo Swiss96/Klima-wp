@@ -8,7 +8,7 @@ with sync_playwright() as p:
         page=browser.new_page(viewport={"width":width,"height":900},reduced_motion="reduce")
         page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(base+"/") else r.abort())
         page.goto(base+"/")
-        page.locator('a.audience-business').click()
+        page.locator('button.audience-business').click()
         page.wait_for_function("Array.from(document.querySelectorAll('.app-photo img')).every(i=>i.complete&&i.naturalWidth>0)")
         assert page.locator(".app-tile").count()==3
         assert page.locator(".app-tile-category").count()==3

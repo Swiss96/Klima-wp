@@ -30,7 +30,7 @@ with sync_playwright() as p:
             assert "Schritt 1" in page.locator(".app-progress-meta").inner_text()
             assert page.evaluate("JSON.parse(sessionStorage.getItem('kwp-app-planning-v1')).mode")==mode
         page.goto(base+"/")
-        page.locator('a.audience-business').click()
+        page.locator('button.audience-business').click()
         assert page.locator(".app-tile").count()==3
         assert page.locator(".app-photo img").count()==3
         page.wait_for_function("Array.from(document.querySelectorAll('.app-photo img')).every(i=>i.complete&&i.naturalWidth>0)")
