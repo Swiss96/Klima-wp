@@ -83,12 +83,12 @@ test("CO2 start page and separate service area",async()=>{const home=await readF
 
 
 test("SEO: retired offers return 410 and obsolete product routes return 301",async()=>{
- const retired=["waermepumpen","klima-kaltwasser","waermepumpen-inbetriebnahme","waermepumpen-wartung","waermepumpen-stoerung","klima-inbetriebnahme","klima-wartung","klima-stoerung","nulite","nulite-r290","nulite-modelle","nulite-fehlercodes","nulite-rs485-modbus","inbetriebnahme","wartung","stoerung"];
- const replacements={"fachplanung":"/co2-planungsrechner","co2/heat":"/co2-waermepumpen","co2/compact":"/co2-kaelteanlagen","co2/power":"/co2-kaelteanlagen","co2/industry":"/co2","co2/energy":"/co2-energiezentralen","co2/chill":"/co2-kaelteanlagen"};
+ const retired=["waermepumpen","klima-kaltwasser","waermepumpen-inbetriebnahme","waermepumpen-wartung","waermepumpen-stoerung","klima-inbetriebnahme","klima-wartung","klima-stoerung","nulite-fehlercodes","inbetriebnahme","wartung","stoerung"];
+ const replacements={"nulite-r290":"/nulite#modelle","nulite-modelle":"/nulite#modelle","fachplanung":"/co2-planungsrechner","co2/heat":"/co2-waermepumpen","co2/compact":"/co2-kaelteanlagen","co2/power":"/co2-kaelteanlagen","co2/industry":"/co2","co2/energy":"/co2-energiezentralen","co2/chill":"/co2-kaelteanlagen"};
  for(const route of [...retired,...Object.keys(replacements)])for(const suffix of ["",".html","/"]){
    const response=await worker.fetch(new Request("https://klima-wp.ch/"+route+suffix+"?utm_source=test"),{});
    if(retired.includes(route)){assert.equal(response.status,410);assert.equal(response.headers.get("X-Robots-Tag"),"noindex");}
-   else{assert.equal(response.status,301);assert.equal(response.headers.get("Location"),"https://klima-wp.ch"+replacements[route]+"?utm_source=test");}
+   else{assert.equal(response.status,301);const expected=new URL(replacements[route],"https://klima-wp.ch");expected.search="?utm_source=test";assert.equal(response.headers.get("Location"),expected.href);}
  }
  const map=await readFile(new URL("../public/sitemap.xml",import.meta.url),"utf8");
  const rootMap=await readFile(new URL("../sitemap.xml",import.meta.url),"utf8");assert.equal(map,rootMap);
@@ -112,4 +112,20 @@ test("form operational logs distinguish mail, spam, rejection and failure withou
  for(const event of ["kwp_form_received","kwp_form_mail_accepted","kwp_form_spam_blocked","kwp_form_rejected","kwp_form_mail_failed"])assert.ok(entries.some(e=>e.event===event),event);
  for(const e of entries){assert.deepEqual(Object.keys(e).sort(),["event","form_type","status"]);assert.equal(e.form_type,"co2_projekt");}
  assert.ok(!JSON.stringify(entries).includes("private@example.com"));
+});
+
+test("Nulite: restored SEO routes and model inquiry",async()=>{
+ for(const path of ["/nulite","/nulite-rs485-modbus"]){
+   for(const suffix of ["",".html","/"]){
+     const response=await worker.fetch(new Request("https://klima-wp.ch"+path+suffix),{ASSETS:{fetch:async()=>new Response("static",{status:200})}});
+     assert.equal(response.status,200);
+   }
+ }
+ const fields={_form_type:"nulite_anfrage",kundenrolle:"Privatkunde",modell:"NL-FLM30-100II/R290",ort:"7000 Chur",projektbeschreibung:"Heizungsersatz <script>"};
+ const r=await send(fields);assert.equal(r.status,200);assert.equal(r.mails.length,1);assert.match(r.mails[0].subject,/Nulite/);assert.ok(r.mails[0].text.includes(fields.modell));assert.ok(r.mails[0].html.includes("&lt;script&gt;"));
+ assert.equal((await send({...fields,datennutzung:""})).status,400);
+ assert.equal((await send({...fields,email:"invalid"})).status,400);
+ const form=new FormData();for(const [k,v] of Object.entries({...base,...fields}))form.append(k,v);
+ const preview=await worker.fetch(new Request("https://preview.example/api/form",{method:"POST",body:form}),{KWP_PREVIEW:"true",EMAIL:{send:()=>{throw Error("Must not send");}}});
+ assert.equal(preview.status,200);assert.equal((await preview.json()).preview,true);
 });
