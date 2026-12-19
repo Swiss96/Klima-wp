@@ -1,5 +1,6 @@
 (() => {
   "use strict";
+  function footerSettingsTarget(){const footer=document.querySelector("footer");if(!footer)return document.body;const existing=footer.querySelector("[data-footer-privacy]");if(existing)return existing;const row=document.createElement("div");row.className="kwp-footer-legacy-utility";row.setAttribute("data-footer-privacy","");footer.append(row);return row;}
   if (!["klima-wp.ch","www.klima-wp.ch"].includes(location.hostname)) return;
   const key="kwp-measurement-v1", ga="G-W1M8VEWW8C", ads="AW-18603099184";
   const denied={ad_storage:"denied",analytics_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"};
@@ -74,7 +75,7 @@
     panel.innerHTML='<strong>Optionale Erfolgsmessung</strong><p>Mit Ihrer Einwilligung verwenden wir Google Analytics und Google Ads zur Reichweiten- und Werbeerfolgsmessung. Google kann dafür Cookies und Nutzungsdaten verarbeiten. Keine personalisierte Werbung durch unsere Einstellungen. Sie können die Website und alle Formulare auch ohne Einwilligung nutzen. <a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener noreferrer">Datenschutz bei Google</a>.</p><div class="kwp-measurement-actions"><button type="button" data-choice="deny">Ablehnen</button><button type="button" data-choice="allow">Zustimmen</button></div>';
     panel.hidden=choice==="allow"||choice==="deny";
     const settings=document.createElement("button");
-    settings.type="button";settings.className="kwp-measurement-settings";settings.textContent="Datenschutz-Einstellungen";
+    settings.type="button";settings.className="kwp-measurement-settings";settings.textContent="Datenschutz · Google";
     settings.addEventListener("click",()=>{panel.hidden=false;panel.querySelector("button").focus();});
     panel.addEventListener("click",event=>{
       const value=event.target.closest("button[data-choice]")?.dataset.choice;
@@ -85,8 +86,7 @@
       else{gtag("consent","update",denied);clearMeasurementCookies();if(wasLoaded)location.reload();}
     });
     document.body.append(panel);
-    const footer=document.querySelector("footer");
-    if(footer)footer.append(settings);else document.body.append(settings);
+    footerSettingsTarget().append(settings);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })();
@@ -95,6 +95,7 @@
 // Independent consent; never replay the planner, inquiry, checklists or ERP.
 (()=>{
   "use strict";
+  function footerSettingsTarget(){const footer=document.querySelector("footer");if(!footer)return document.body;const existing=footer.querySelector("[data-footer-privacy]");if(existing)return existing;const row=document.createElement("div");row.className="kwp-footer-legacy-utility";row.setAttribute("data-footer-privacy","");footer.append(row);return row;}
   const projectId="zpu12iz8cz"; // KLIMA-WP Clarity project.
   if(!/^[a-z0-9]{5,32}$/i.test(projectId)||!["klima-wp.ch","www.klima-wp.ch"].includes(location.hostname))return;
   const key="kwp-clarity-consent-v1";
@@ -116,10 +117,10 @@
     }
     const panel=document.createElement("section");panel.className="kwp-measurement-panel";panel.hidden=true;panel.style.bottom="auto";panel.style.top="16px";panel.setAttribute("aria-label","Optionale Nutzungsanalyse");
     panel.innerHTML='<strong>Optionale Nutzungsanalyse (Microsoft Clarity)</strong><p>Mit Ihrer gesonderten Einwilligung können Klicks, Scrollverhalten und Sitzungen auf ausgewählten Informationsseiten aufgezeichnet werden. Auslegungshilfe, Projektanfragen und Formulare sind ausgeschlossen. Microsoft kann Nutzungs- und Verbindungsdaten international verarbeiten. Keine Pflicht zur Zustimmung. <a href="https://privacy.microsoft.com/de-de/privacystatement" target="_blank" rel="noopener noreferrer">Datenschutz bei Microsoft</a>.</p><div class="kwp-measurement-actions"><button type="button" data-clarity-choice="deny">Ablehnen</button><button type="button" data-clarity-choice="allow">Zustimmen</button></div>';
-    const settings=document.createElement("button");settings.className="kwp-measurement-settings";settings.type="button";settings.textContent="Clarity-Datenschutz-Einstellungen";
+    const settings=document.createElement("button");settings.className="kwp-measurement-settings";settings.type="button";settings.textContent="Datenschutz · Clarity";
     settings.addEventListener("click",()=>{panel.hidden=false;panel.querySelector("button").focus();});
     panel.addEventListener("click",e=>{const next=e.target.closest("[data-clarity-choice]")?.dataset.clarityChoice;if(!["allow","deny"].includes(next))return;choice=next;try{localStorage.setItem(key,next);}catch{}panel.hidden=true;if(next==="allow")start();else{if(started)window.clarity("consentv2",{ad_Storage:"denied",analytics_Storage:"denied"});clearCookies();if(started)location.reload();}});
-    document.body.append(panel);(document.querySelector("footer")||document.body).append(settings);
+    document.body.append(panel);footerSettingsTarget().append(settings);
     // Never reuse the existing Google consent for Clarity.
     if(eligible&&choice!== "allow"&&choice!=="deny")panel.hidden=false;
     start();
