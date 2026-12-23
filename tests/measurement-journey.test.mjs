@@ -66,3 +66,32 @@ test("inquiry funnel is consent gated, scoped and accepts only fixed fields",()=
  assert.deepEqual(s.events().find(e=>e[1]==="inquiry_validation_error")[2],{send_to:"G-W1M8VEWW8C",field_group:"email"});
  assert.equal(setup("allow","/").window.kwpMeasurement.trackInquiry("inquiry_start"),false);
 });
+
+
+test("internal browsing mode persists, blocks both analytics providers, and restores original consent on opt-in",()=>{
+ const stored=new Map([["kwp-measurement-v1","allow"],["kwp-clarity-consent-v1","allow"]]);
+ const localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)};
+ function visit(search){
+  const window={},appended=[],listeners=[];
+  const element=()=>({style:{},setAttribute(){},addEventListener(){},append(){}});
+  const document={readyState:"loading",head:{append(el){appended.push(el)}},body:{append(){}},createElement:element,querySelector(){return null},addEventListener(event,fn){if(event==="DOMContentLoaded")listeners.push(fn)}};
+  new Function("window","location","document","localStorage",source)(window,{hostname:"klima-wp.ch",pathname:"/",search,hash:""},document,localStorage);
+  listeners.forEach(fn=>fn());
+  return {window,appended};
+ }
+ for(const search of ["?kwp_internal=1",""]){
+  const s=visit(search);
+  assert.equal(s.window.gtag,undefined);
+  assert.equal(s.window.clarity,undefined);
+  assert.equal(s.window.kwpMeasurement,undefined);
+  assert.equal(s.appended.length,0);
+ }
+ assert.equal(stored.get("kwp-measurement-v1"),"allow");
+ assert.equal(stored.get("kwp-clarity-consent-v1"),"allow");
+ const reset=visit("?kwp_internal=0");
+ assert.equal(typeof reset.window.gtag,"function");
+ assert.equal(stored.has("kwp-internal-traffic-v1"),false);
+ const normal=visit("");
+ assert.equal(typeof normal.window.clarity,"function");
+ assert.equal(typeof normal.window.gtag,"function");
+});
