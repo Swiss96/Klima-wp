@@ -1,3 +1,15 @@
+// Voluntary browser-local internal traffic opt-out. Does not change consent or form delivery.
+// Enable once with ?kwp_internal=1, disable with ?kwp_internal=0.
+(() => {
+  const internalKey="kwp-internal-traffic-v1";
+  let internal=false;
+  try { internal=localStorage.getItem(internalKey)==="1"; } catch {}
+  const mode=/(?:^\?|&)kwp_internal=([01])(?:&|$)/.exec(location.search||"")?.[1];
+  if(mode==="1"||mode==="0"){
+    internal=mode==="1";
+    try { if(internal)localStorage.setItem(internalKey,"1");else localStorage.removeItem(internalKey); } catch {}
+  }
+  if(internal)return;
 (() => {
   "use strict";
   function footerSettingsTarget(){const footer=document.querySelector("footer");if(!footer)return document.body;const existing=footer.querySelector("[data-footer-privacy]");if(existing)return existing;const row=document.createElement("div");row.className="kwp-footer-legacy-utility";row.setAttribute("data-footer-privacy","");footer.append(row);return row;}
@@ -126,4 +138,6 @@
     start();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
+})();
+
 })();
