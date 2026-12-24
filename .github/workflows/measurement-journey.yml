@@ -1,6 +1,13 @@
 name: Measurement journey
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'public/measurement.js'
+      - 'public/co2-planner*.mjs'
+      - 'public/co2-planungsrechner.html'
+      - 'tests/measurement-journey.test.mjs'
+      - '.github/workflows/measurement-journey.yml'
   push:
     branches: [main]
     paths:
@@ -24,6 +31,7 @@ jobs:
       - run: node --test tests/measurement-journey.test.mjs
       - run: npm run test:co2
       - name: Verify deployed scripts without sending analytics
+        if: github.event_name != 'pull_request'
         run: |
           curl -fsSL --max-time 20 https://klima-wp.ch/co2-planungsrechner -o /tmp/planner.html
           grep -q 'measurement.js?v=20261207-1' /tmp/planner.html
