@@ -1,4 +1,5 @@
 import { plannerBridge } from "./planner-bridge.js";
+import {storeWebsiteInquiry,inquiryFormFields} from "./website-inquiry-bridge.js";
 import { seoRoute } from "./seo-routes.js";
 import { handleCycleReport } from "./cycle-report.js";
 const RECIPIENT = "info@klima-wp.ch";
@@ -2831,6 +2832,14 @@ async function handleForm(
       ? candidateReplyEmail
       : undefined;
 
+  const erpStatus=await storeWebsiteInquiry(env,new URL(request.url).hostname,{
+    reference,kind:type,title:String(title).slice(0,200),
+    fields:{...inquiryFormFields(form),bereich},
+    attachments:attachments.map(a=>({filename:a.filename,type:a.type}))
+  });
+  if(erpStatus==="failed")formLog("kwp_form_erp_failed",503);
+  if(erpStatus==="stored")formLog("kwp_form_erp_stored",200);
+
   try {
     const result =
       await env.EMAIL.send({
@@ -2852,7 +2861,7 @@ async function handleForm(
 
         html,
 
-        text,
+        text:erpStatus==="failed"?text+"\n\nERP-Eingang nicht bestätigt. Bitte Anfrage manuell im ERP erfassen.":text,
 
         attachments
       });
@@ -2877,6 +2886,8 @@ async function handleForm(
   catch (error) {
     formLog("kwp_form_mail_failed", 500);
 
+    // The inquiry is already durably stored; don't invite duplicate submissions.
+    if(erpStatus==="stored")return Response.json({success:true,reference,...(type==="co2_projekt"?{conversionEligible:true}:{})},{headers:{"Cache-Control":"no-store"}});
     return jsonError(
       "Die Anfrage konnte momentan nicht gesendet werden. Bitte versuchen Sie es später nochmals.",
       500
