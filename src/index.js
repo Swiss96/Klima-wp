@@ -2859,7 +2859,7 @@ async function handleForm(
 
         subject,
 
-        html,
+        html:erpStatus==="failed"?html+"<p><strong>ERP-Eingang nicht bestätigt. Bitte Anfrage manuell im ERP erfassen.</strong></p>":html,
 
         text:erpStatus==="failed"?text+"\n\nERP-Eingang nicht bestätigt. Bitte Anfrage manuell im ERP erfassen.":text,
 
