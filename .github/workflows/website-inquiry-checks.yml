@@ -1,0 +1,29 @@
+name: Website inquiry checks (no deploy)
+on:
+  pull_request:
+    paths:
+      - 'src/index.js'
+      - 'src/website-inquiry-bridge.js'
+      - 'src/cycle-report.js'
+      - 'tests/website-inquiry-*.test.mjs'
+      - '.github/workflows/website-inquiry-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Check Worker syntax
+        run: |
+          node --check src/index.js
+          node --check src/website-inquiry-bridge.js
+          node --check src/cycle-report.js
+      - name: Inquiry delivery and signature regression
+        run: node --test tests/website-inquiry-*.test.mjs
+      - name: Existing form and analytics regression
+        run: node --test tests/co2.test.mjs tests/measurement-journey.test.mjs

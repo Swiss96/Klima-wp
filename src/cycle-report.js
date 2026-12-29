@@ -1,3 +1,4 @@
+import {storeWebsiteInquiry} from "./website-inquiry-bridge.js";
 const ORIGINS=new Set(["https://klima-wp.ch","https://www.klima-wp.ch"]);
 const MAX=2500000;
 const response=(error,status)=>Response.json({success:false,error},{status,headers:{"Cache-Control":"no-store"}});
@@ -39,7 +40,16 @@ export async function handleCycleReport(request,env,{buildPdf}={}){
  let pdf;try{const make=buildPdf||(await import("./cycle-report-pdf.js")).buildCyclePdf;pdf=await make(p,ref,env);if(!(pdf instanceof Uint8Array)||pdf.length>3000000||pdf.length<100)throw Error("pdf")}catch{return response("PDF konnte nicht erstellt werden. Es wurde keine E-Mail gesendet.",500)}
  const title=p.action==="inquiry"?"CO₂-Projektanfrage":"CO₂-Berichtsexport – Projektkontakt";
  const filename=ref+".pdf";
- try{await env.EMAIL.send({to:"info@klima-wp.ch",from:{email:"auftraege@klima-wp.ch",name:"KLIMA-WP Simulator"},replyTo:p.email,subject:title+" · "+ref,text:[title,ref,"Projekt: "+p.project,"Projektreferenz: "+p.reference,"E-Mail: "+p.email,"Betriebsart: "+p.mode,"Konzept: "+p.concept,p.objective+": "+p.score,"Art: "+(p.action==="inquiry"?"Aktive Anfrage":"Berichtsexport, keine verbindliche Anfrage"),"Browserberechnung, nicht serverseitig nachgerechnet. Bericht im Anhang."].join("\n"),attachments:[{content:pdf,filename,type:"application/pdf"}]})}catch{return response("Mailversand nicht bestätigt. Bitte keine unmittelbare Mehrfachanfrage auslösen.",502)}
+ // A PDF export alone is not an active sales inquiry.
+ const erpStatus=p.action==="inquiry"?await storeWebsiteInquiry(env,url.hostname,{
+  reference:ref,kind:"simulator_projekt",title:p.project,
+  fields:{email:p.email,project:p.project,reference:p.reference,concept:p.concept,mode:p.mode,objective:p.objective,score:p.score,
+   calculation_note:"Browserberechnung, nicht serverseitig nachgerechnet",blocks:p.blocks.filter(b=>b.kind!=="image")},
+  attachments:[{filename,type:"application/pdf"}]
+ }):"disabled";
+ if(erpStatus==="failed")console.warn("kwp_cycle_erp_failed");
+
+ try{await env.EMAIL.send({to:"info@klima-wp.ch",from:{email:"auftraege@klima-wp.ch",name:"KLIMA-WP Simulator"},replyTo:p.email,subject:title+" · "+ref,text:[title,ref,"Projekt: "+p.project,"Projektreferenz: "+p.reference,"E-Mail: "+p.email,"Betriebsart: "+p.mode,"Konzept: "+p.concept,p.objective+": "+p.score,"Art: "+(p.action==="inquiry"?"Aktive Anfrage":"Berichtsexport, keine verbindliche Anfrage"),"Browserberechnung, nicht serverseitig nachgerechnet. Bericht im Anhang.",...(erpStatus==="failed"?["ERP-Eingang nicht bestätigt. Bitte Anfrage manuell im ERP erfassen."]:[])].join("\n"),attachments:[{content:pdf,filename,type:"application/pdf"}]})}catch{if(erpStatus==="stored"){console.warn("kwp_cycle_mail_failed_after_storage");return Response.json({success:true,reference:ref},{headers:{"Cache-Control":"no-store"}});}return response("Mailversand nicht bestätigt. Bitte keine unmittelbare Mehrfachanfrage auslösen.",502)}
  if(p.action==="inquiry")return Response.json({success:true,reference:ref},{headers:{"Cache-Control":"no-store"}});
  return new Response(pdf,{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+filename+'"',"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 }
