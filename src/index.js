@@ -2537,9 +2537,15 @@ async function handleForm(
   if (type === "nulite_projekt" && (value(form,"system") !== "HEAT" || !value(form,"vorname") || !value(form,"name") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja")) return rejectForm("Bitte ergänzen Sie Kontaktdaten und Einwilligung.",400);
   if (type === "co2_projekt") {
     const systems = new Set(["COOL","OPEN","COMPACT","POWER","ENERGY","HEAT","CHILL","INDUSTRY"]);
-    if (!systems.has(value(form, "system")) || !["Neuanlage","Anlagenersatz","Erweiterung","Noch offen"].includes(value(form,"projektart")) || !value(form,"firma") || !value(form,"vorname") || !value(form,"name") || !isValidEmail(value(form,"email")) || value(form,"datennutzung") !== "Ja") {
-      return rejectForm("Bitte ergänzen Sie System, Projektart, Kontaktdaten und Einwilligung.", 400);
-    }
+    const missing = [];
+    if (!systems.has(value(form,"system"))) missing.push("Anlagentyp");
+    if (!["Neuanlage","Anlagenersatz","Erweiterung","Noch offen"].includes(value(form,"projektart"))) missing.push("Projektart");
+    if (!value(form,"firma")) missing.push("Firma");
+    if (!value(form,"vorname")) missing.push("Vorname");
+    if (!value(form,"name")) missing.push("Nachname");
+    if (!isValidEmail(value(form,"email"))) missing.push("gültige E-Mail-Adresse");
+    if (value(form,"datennutzung") !== "Ja") missing.push("Einwilligung");
+    if (missing.length) return rejectForm("Bitte ergänzen Sie: " + missing.join(", ") + ".", 400);
   }
 
   /* =======================================================

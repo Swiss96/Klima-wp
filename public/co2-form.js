@@ -85,11 +85,24 @@
     if(button.disabled) return;
     track("inquiry_submit_attempt");
     validateFiles();
+    // Hidden project fields must still be valid and included in the payload.
+    const projectSection=system.closest("fieldset");
+    const projectType=form.elements.projektart;
+    if(!valid.includes(system.value)||!["Neuanlage","Anlagenersatz","Erweiterung","Noch offen"].includes(projectType.value)){
+      projectSection.hidden=false;
+      result.textContent="Bitte wählen Sie Anlagentyp und Projektart.";
+      form.reportValidity();
+      system.focus();
+      return;
+    }
     if(!form.reportValidity()) return;
+    const payload=new FormData(form);
+    payload.set("system",system.value);
+    payload.set("projektart",projectType.value);
     button.disabled=true; result.textContent="Anfrage wird gesendet …";
     try{
       track("inquiry_request_sent");
-      const response=await fetch(form.action,{method:"POST",body:new FormData(form)});
+      const response=await fetch(form.action,{method:"POST",body:payload});
       const data=await response.json();
       if(!response.ok||!data.success) throw new Error(data.error||"Die Anfrage konnte nicht gesendet werden.");
       result.textContent=(data.preview?"Test erfolgreich. Es wurde keine E-Mail versendet. Testreferenz: ":"Vielen Dank. Ihre Anfrage ist eingegangen. Referenz: ")+data.reference;
@@ -97,7 +110,7 @@
       // Tracking must never change the outcome of a successful submission.
       try{window.kwpMeasurement?.trackQuote(data);}catch{}
       form.reset(); applyPreset(); update(); validateFiles(); result.focus();
-    }catch(err){track("inquiry_send_failed");result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen."; result.focus();}
+    }catch(err){if(/Anlagentyp|Projektart|System/.test(err.message||""))system.closest("fieldset").hidden=false;track("inquiry_send_failed");result.textContent=err.message||"Versand fehlgeschlagen. Bitte erneut versuchen."; result.focus();}
     finally{button.disabled=false;}
   });
 })();
