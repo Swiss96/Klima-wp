@@ -30,3 +30,18 @@ test("form fields preserve repeated values and omit internal markers and honeypo
  const f=new FormData();f.append("firma","Muster AG");f.append("status","A");f.append("status","B");f.append("_form_type","co2_projekt");f.append("website","");f.append("leer"," ");
  assert.deepEqual(inquiryFormFields(f),{firma:"Muster AG",status:["A","B"]});
 });
+
+test("diagnostics distinguish short secret, missing binding, HTTP rejection and transport failure without exposing credentials",async(t)=>{
+ const mock=t.mock.method(console,"warn",()=>{});
+ const secret="test-only-secret-".repeat(4);
+ const env={WEBSITE_INQUIRY_BRIDGE_ENABLED:"true",WEBSITE_INQUIRY_SHARED_SECRET:secret,PLANNER_BACKEND:{async fetch(){return Response.json({ok:false},{status:401});}}};
+ assert.equal(await storeWebsiteInquiry({...env,WEBSITE_INQUIRY_SHARED_SECRET:"short"},"klima-wp.ch",input),"failed");
+ assert.equal(await storeWebsiteInquiry({...env,PLANNER_BACKEND:undefined},"klima-wp.ch",input),"failed");
+ assert.equal(await storeWebsiteInquiry(env,"klima-wp.ch",input),"failed");
+ assert.equal(await storeWebsiteInquiry({...env,PLANNER_BACKEND:{async fetch(){throw new Error(secret);}}},"klima-wp.ch",input),"failed");
+ const args=mock.mock.calls.map(c=>c.arguments);
+ assert.deepEqual(args.map(a=>a[1].stage),["secret_missing_or_too_short","service_binding_missing","receiver_rejected","service_call_exception","service_call_exception"]);
+ assert.equal(args[2][1].status,401);
+ assert.ok(!JSON.stringify(args).includes(secret));
+ assert.ok(!JSON.stringify(args).includes(input.fields.firma));
+});
